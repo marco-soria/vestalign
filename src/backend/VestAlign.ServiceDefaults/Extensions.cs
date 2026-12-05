@@ -16,6 +16,7 @@ public static class Extensions
 {
     private const string HealthEndpointPath = "/health";
     private const string AlivenessEndpointPath = "/alive";
+    private static readonly TimeSpan HealthCheckTimeout = TimeSpan.FromSeconds(5);
 
     // VestAlign's own meters, for example "VestAlign.Suitability".
     private const string VestAlignMeters = "VestAlign.*";
@@ -90,6 +91,16 @@ public static class Extensions
         builder.Services.AddHealthChecks()
             // Add a default liveness check to ensure app is responsive
             .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
+
+        // A check without its own timeout gets one: the Aspire EF Core check runs CanConnectAsync through the retrying
+        // execution strategy, which keeps /health waiting for minutes when the database is down instead of a 503.
+        builder.Services.PostConfigure<HealthCheckServiceOptions>(options =>
+        {
+            foreach (var registration in options.Registrations.Where(r => r.Timeout == Timeout.InfiniteTimeSpan))
+            {
+                registration.Timeout = HealthCheckTimeout;
+            }
+        });
 
         return builder;
     }
