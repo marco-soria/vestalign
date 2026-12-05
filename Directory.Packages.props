@@ -5,15 +5,19 @@
     <!-- Resolved on 2026-12-05 on NuGet (scripts/Get-LatestNuGetVersion.ps1 plus the full version list per package).
          Stable versions only. Starting point: FinGuard's Directory.Packages.props of 2026-11-24.
          Deviations from FinGuard:
-         - AspireVersion 17.0.1 (FinGuard 17.0.0): newer stable patch on the same line; its net10.0 dependencies stay on
-           10.0.15. It also covers Aspire.Npgsql.EntityFrameworkCore.PostgreSQL, so FinGuard's separate
-           AspireNpgsqlEfVersion is dropped: one $(AspireVersion) for every Aspire package.
+         - AspireVersion stays 17.0.0 although Aspire.Hosting.* 17.0.1 is stable: the machine has one Aspire CLI,
+           shared with FinGuard, and it must match the AppHost's Aspire version. Move VestAlign, FinGuard and the CLI to
+           17.0.1 together, before the joint V1 brief (owner decision, 2026-12-05).
          - Scalar.AspNetCore 3.4.3 (FinGuard 3.3.0) and xunit.v3 4.0.4 (FinGuard 4.0.3): newer stable on the same line.
          - Added Microsoft.Extensions.Caching.Hybrid 10.11.1 (HybridCache in memory) and PdfPig 0.1.16 (prospectus text,
            ADR-0007).
          - Not taken from FinGuard: Wolverine, Dapper, CsvHelper, Azure.*, Aspire.Hosting.Azure.*, Ollama, AI packages,
            Azure Monitor exporter, Microsoft.Extensions.Diagnostics.Testing. -->
-    <AspireVersion>17.0.1</AspireVersion>
+    <AspireVersion>17.0.0</AspireVersion>
+    <!-- 17.0.0 never shipped stable for this package; 17.0.1's net10.0 dependencies stay on 10.0.x and it has no
+         Aspire.Hosting dependency, so it runs beside AspireVersion 17.0.0 (as FinGuard). Moves to AspireVersion with
+         the 17.0.1 bump. -->
+    <AspireNpgsqlEfVersion>17.0.1</AspireNpgsqlEfVersion>
     <!-- Latest stable 10.x; the 11.x line targets .NET 11 and is out of scope for net10.0. -->
     <MicrosoftNet10Version>10.0.15</MicrosoftNet10Version>
     <!-- Latest stable 10.x of the Microsoft.Extensions.* "extensions" train; 11.x pulls .NET 11 abstractions into net10.0. -->
@@ -27,7 +31,7 @@
     <PackageVersion Include="Aspire.Hosting.JavaScript" Version="$(AspireVersion)" />
     <!-- Docker Compose publish target (ADR-0005). -->
     <PackageVersion Include="Aspire.Hosting.Docker" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(AspireNpgsqlEfVersion)" />
   </ItemGroup>
   <ItemGroup Label="Data">
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(MicrosoftNet10Version)" />
