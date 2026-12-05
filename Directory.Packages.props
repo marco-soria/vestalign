@@ -1,0 +1,77 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+    <!-- Resolved on 2026-12-05 on NuGet (scripts/Get-LatestNuGetVersion.ps1 plus the full version list per package).
+         Stable versions only. Starting point: FinGuard's Directory.Packages.props of 2026-11-24.
+         Deviations from FinGuard:
+         - AspireVersion 17.0.1 (FinGuard 17.0.0): newer stable patch on the same line; its net10.0 dependencies stay on
+           10.0.15. It also covers Aspire.Npgsql.EntityFrameworkCore.PostgreSQL, so FinGuard's separate
+           AspireNpgsqlEfVersion is dropped: one $(AspireVersion) for every Aspire package.
+         - Scalar.AspNetCore 3.4.3 (FinGuard 3.3.0) and xunit.v3 4.0.4 (FinGuard 4.0.3): newer stable on the same line.
+         - Added Microsoft.Extensions.Caching.Hybrid 10.11.1 (HybridCache in memory) and PdfPig 0.1.16 (prospectus text,
+           ADR-0007).
+         - Not taken from FinGuard: Wolverine, Dapper, CsvHelper, Azure.*, Aspire.Hosting.Azure.*, Ollama, AI packages,
+           Azure Monitor exporter, Microsoft.Extensions.Diagnostics.Testing. -->
+    <AspireVersion>17.0.1</AspireVersion>
+    <!-- Latest stable 10.x; the 11.x line targets .NET 11 and is out of scope for net10.0. -->
+    <MicrosoftNet10Version>10.0.15</MicrosoftNet10Version>
+    <!-- Latest stable 10.x of the Microsoft.Extensions.* "extensions" train; 11.x pulls .NET 11 abstractions into net10.0. -->
+    <MicrosoftExtensions10Version>10.11.1</MicrosoftExtensions10Version>
+  </PropertyGroup>
+  <ItemGroup Label="Aspire">
+    <!-- The AppHost uses Microsoft.NET.Sdk with explicit Aspire.Hosting.AppHost and Aspire.Hosting.Dotnet (as FinGuard). -->
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="$(AspireVersion)" />
+    <!-- Docker Compose publish target (ADR-0005). -->
+    <PackageVersion Include="Aspire.Hosting.Docker" Version="$(AspireVersion)" />
+    <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(AspireVersion)" />
+  </ItemGroup>
+  <ItemGroup Label="Data">
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(MicrosoftNet10Version)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(MicrosoftNet10Version)" />
+    <!-- Transitive pin: keeps Relational on MicrosoftNet10Version while Npgsql EF and EF Core patches ship separately
+         (FinGuard: Npgsql EF 10.0.3 resolved 10.0.14, MSB3277; 10.0.4 needs >= 10.0.15). -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(MicrosoftNet10Version)" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- Community package; snake_case naming. -->
+    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
+  </ItemGroup>
+  <ItemGroup Label="Service defaults">
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="$(MicrosoftExtensions10Version)" />
+    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="$(MicrosoftExtensions10Version)" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="$(MicrosoftExtensions10Version)" />
+  </ItemGroup>
+  <ItemGroup Label="API">
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(MicrosoftNet10Version)" />
+    <!-- Exact pin: frequent patch releases. 3.x is the current stable line; net10.0 target, no dependencies. -->
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.3" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(MicrosoftNet10Version)" />
+  </ItemGroup>
+  <ItemGroup Label="Observability">
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+  </ItemGroup>
+  <ItemGroup Label="Documents">
+    <!-- Package id is PdfPig (author UglyToad, Apache-2.0; namespace UglyToad.PdfPig). The NuGet id "UglyToad.PdfPig"
+         has no stable version. 0.1.16 is the latest stable; 0.1.17 is alpha only. No dependencies on net8.0+. -->
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+  <ItemGroup Label="Analyzers">
+    <!-- Stable 5.x requires Roslyn 5.6+; SDK 10.0.403 ships Roslyn 5.9. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
+  </ItemGroup>
+  <ItemGroup Label="Tests">
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(MicrosoftNet10Version)" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="$(MicrosoftExtensions10Version)" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <PackageVersion Include="TngTech.ArchUnitNET" Version="0.13.5" />
+  </ItemGroup>
+</Project>
