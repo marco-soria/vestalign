@@ -102,7 +102,7 @@ Separate SPA and API app registrations, email one-time code, self-service sign-u
 
 ---
 
-## VestAlign status (planned, 2026-12-05)
+## VestAlign status (updated by Brief #2, 2026-12-05)
 
 Copied from FinGuard's `docs/vps-joint-deploy-contract.md` v3. Everything above this line is the contract as agreed;
 VestAlign does not edit it. This table is updated by each VestAlign brief and taken to the FinGuard planning project
@@ -113,11 +113,11 @@ at the end of Phase 5.
 | 1   | Planned | Brief #2 (AppHost) and #7 (`Aspire.Hosting.Docker` aligned with the Aspire version, `Deploy:Target=compose`) |
 | 2   | Planned | Brief #7: `web` (nginx-unprivileged by digest) serves `/` and forwards `/api/`, `/health`, `/alive` to `api:8080` |
 | 3   | Planned | Brief #7: `deploy/compose/.env.example`; `VESTALIGN_DB_CONNECTION_STRING` |
-| 4   | Planned | Brief #2: `/health` checks the database, `/alive` self check, anonymous, no model call |
+| 4   | Met (local) | `VestAlign.ServiceDefaults/Extensions.cs` `MapDefaultEndpoints`: `/health` (all checks incl. the EF Core database check, 5 s default check timeout) and `/alive` (self), anonymous, `no-store`, every environment, no model call |
 | 5   | Planned | Brief #5: migrations at startup under `pg_advisory_lock` |
-| 6   | Planned | Brief #2/#7: database and role `vestalign`, schema `vestalign` |
+| 6   | Met (local) | AppHost database `vestalign`; Api connection name `vestalign` (`VestAlign.Infrastructure/DependencyInjection.cs`); default schema `vestalign` (`VestAlignDbContext`). Role `vestalign` on the VPS: Brief #7 |
 | 7   | Planned | Brief #5 (API `ForwardedHeaders`, `ForwardLimit = 1`, known network `10.90.0.0/24`) and #7 (`TRUSTED_PROXY_CIDR`, single `X-Forwarded-For`) |
-| 8   | Planned | Brief #2 stdout logs + OTLP from env; JSON console in Brief #21 |
+| 8   | Partly | `VestAlign.ServiceDefaults/Extensions.cs`: console logs to stdout with message templates; OTLP exporter only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. JSON console in Brief #21 |
 | 9   | Planned | Brief #6: authority/audience/scope from env, `/dev/token` only in Development |
 | 10  | Planned | Brief #3/#7: `runtime-config.json` written at container start |
 | 11  | Planned | Brief #7: non-root images, base images pinned by digest, pnpm multi-stage build |
