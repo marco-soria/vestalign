@@ -1,0 +1,82 @@
+# Development environment
+
+## Prerequisites (Windows)
+- Docker Desktop, running (PostgreSQL for Aspire and for the integration tests).
+- .NET SDK from `global.json` (10.0.403, `rollForward: latestFeature`, Microsoft.Testing.Platform runner).
+- Node.js 24 LTS (`.node-version`).
+- pnpm through Corepack (`corepack enable`); from Brief #3 the version comes from `packageManager` in
+  `src/frontend/vestalign-web/package.json`. Never npm, yarn or npx.
+- Aspire CLI as a .NET global tool, at the AppHost's Aspire version (`AspireVersion` in `Directory.Packages.props`,
+  17.0.0 today). It must be the only Aspire CLI on the machine, and it is shared with FinGuard: both repositories move
+  to a new Aspire version together. Do not use `aspire update --self`: it is for the script and native installs, not
+  for a .NET tool:
+  ```powershell
+  dotnet tool install -g Aspire.Cli --version 17.0.0   # first install
+  dotnet tool update  -g Aspire.Cli --version <new>    # when AspireVersion changes (both repos)
+  aspire --version
+  aspire doctor                                        # environment check
+  ```
+- Local tools: `dotnet tool restore` installs `dotnet-ef` from `.config/dotnet-tools.json` (same version as EF Core).
+
+## Package versions
+Central package management: every version lives in `Directory.Packages.props`; projects reference packages without a
+version. Resolve a version at the time you need it, stable only:
+```powershell
+pwsh scripts/Get-LatestNuGetVersion.ps1 -Id Microsoft.EntityFrameworkCore   # latest stable on any line
+```
+The script returns the newest stable version overall. Stay on the line the file names (for example 10.x for
+`Microsoft.*` packages: 11.x pulls .NET 11 abstractions into `net10.0`); the comments in `Directory.Packages.props`
+record each rule and every deviation from FinGuard.
+
+## Secrets
+No secrets in the repo. Since Aspire 17 the AppHost parameters (for example the generated
+`Parameters:postgres-password`) live in the Aspire secret store, not in .NET user secrets:
+`%USERPROFILE%\.aspire\secrets\<UserSecretsId>\Development.json`. Manage them with
+`aspire secret list|get|set|delete|path --apphost src/backend/VestAlign.AppHost/VestAlign.AppHost.csproj` once the
+AppHost exists (Brief #2). Never print a value in a shared transcript.
+
+## Shells
+- **PowerShell 7 (recommended).** Every command in `AGENTS.md` is written for it.
+- **Git Bash works**, with one difference: `Aspire.Cli` is a native tool, so the .NET SDK writes an `aspire.cmd` shim
+  in `%USERPROFILE%\.dotnet\tools`, not an `aspire.exe`. Git Bash finds `.exe` files without the extension but not
+  `.cmd`, so type `aspire.cmd`, or add `alias aspire=aspire.cmd` to `~/.bashrc`. `scripts/dev-session.ps1` runs with
+  `pwsh` from either shell.
+
+## Run (from Brief #2)
+```powershell
+dotnet tool restore
+aspire run          # owner; agents use: pwsh scripts/dev-session.ps1 -StartAspire
+```
+The dashboard URL (with login token) is printed on start; the `web` URL is in the dashboard.
+
+## Session script (`scripts/dev-session.ps1`)
+Work-session hygiene for agents. Both state files live in `.git`, so they are never committed.
+
+| Switch | What it does |
+| --- | --- |
+| `-Snapshot` | Records what already runs (processes, containers) in `.git/vestalign-session-baseline.txt`. First step of every brief. |
+| `-StartAspire` | The only way an agent starts Aspire: `aspire start` for this repo, recorded in `.git/vestalign-agent-processes.txt` (PID, start time, branch). Prints the dashboard URL. |
+| `-DevAuth` | With `-StartAspire`, on a machine configured for Entra: development sign-in for this run only (useful from Brief #6, see below). |
+| `-Report` | Default. Lists this repo's AppHosts, Api / ng serve / DCP processes, Playwright browsers, Testcontainers and Aspire containers, marked baseline / agent / new / unknown owner. |
+| `-Stop` | Stops agent-recorded AppHosts gracefully, then every other "new" item, then runs `dotnet build-server shutdown`. Never removes Docker volumes, never stops baseline items, leaves an unknown-owner AppHost alone. |
+| `-WhatIf` | With any switch: shows what would happen and changes nothing. |
+
+```powershell
+pwsh scripts/dev-session.ps1 -Snapshot
+pwsh scripts/dev-session.ps1 -StartAspire
+pwsh scripts/dev-session.ps1 -Report
+pwsh scripts/dev-session.ps1 -Stop -WhatIf
+pwsh scripts/dev-session.ps1 -Stop
+```
+
+`-DevAuth` sets `Entra__TenantId` to a single space for `aspire start` only (an empty value is deleted on Windows; the
+AppHost will read whitespace as no tenant, pinned by an AppHost test in Brief #6) and moves
+`src/frontend/vestalign-web/public/runtime-config.local.json` to `runtime-config.local.json.devauth-bak` while Aspire
+runs. A failed start restores the file at once; otherwise `-Stop` restores it. `-Snapshot` and `-Report` warn while the
+file is moved aside. User secrets are never touched.
+
+Checks: `pwsh scripts/dev-session.test.ps1` runs a throwaway copy of the script with fake `aspire`, `docker` and
+`dotnet`, so nothing starts and nothing is stopped.
+
+## Close a session
+`pwsh scripts/dev-session.ps1 -Stop`, then the Close-out block (`AGENTS.md`, "Closing a work session").

@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history so the decisions guard can diff against the base branch.
+          fetch-depth: 0
+      - name: docs/decisions.md is append-only
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # A changed line counts as one deletion plus one addition, so any deletion means an edit or a removal.
+          deleted=$(git diff --numstat "origin/${BASE_REF}...HEAD" -- docs/decisions.md | awk '{ print $2 }')
+          if [ -n "$deleted" ] && [ "$deleted" != "0" ]; then
+            echo "::error::docs/decisions.md is append-only: add a new delta that supersedes the entry instead of editing it."
+            exit 1
+          fi
+      - name: Only pnpm-lock.yaml is allowed
+        run: |
+          found=$(git ls-files '*package-lock.json' '*yarn.lock' '*npm-shrinkwrap.json')
+          if [ -n "$found" ]; then
+            echo "::error::Forbidden lockfiles (use pnpm): $found"
+            exit 1
+          fi
+
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      dotnet: ${{ steps.detect.outputs.dotnet }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: detect
+        run: |
+          if [ -n "$(git ls-files '*.slnx')" ]; then echo "dotnet=true" >> "$GITHUB_OUTPUT"; else echo "dotnet=false" >> "$GITHUB_OUTPUT"; fi
+          if [ -f src/frontend/vestalign-web/package.json ]; then echo "frontend=true" >> "$GITHUB_OUTPUT"; else echo "frontend=false" >> "$GITHUB_OUTPUT"; fi
+
+  backend:
+    needs: detect
+    if: needs.detect.outputs.dotnet == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore
+      - run: dotnet format --verify-no-changes --no-restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release
+
+  frontend:
+    needs: detect
+    if: needs.detect.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/frontend/vestalign-web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          # pnpm version from the packageManager field.
+          package_json_file: src/frontend/vestalign-web/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: src/frontend/vestalign-web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run --if-present lint
+      - run: pnpm run --if-present test
+      - run: pnpm run build
+
+  # compose-smoke and images.yml arrive with Brief #7 (docs/ci-cd.md).
+  ci-gate:
+    if: always()
+    needs: [hygiene, detect, backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any required job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "::error::One or more jobs failed or were cancelled."
+          exit 1
+      - run: echo "All jobs succeeded or were skipped."

@@ -1,0 +1,27 @@
+version: 2
+
+# Development phases: monthly, one grouped PR per ecosystem, no major version updates.
+# Majors (.NET 11, a new Aspire major, ...) are adopted in dedicated briefs.
+# `update-types` in `ignore` scopes the rule to version updates only: Dependabot security updates
+# still open immediately, including for majors when the fix needs one.
+# The npm (pnpm) and docker ecosystems are added when src/frontend/vestalign-web exists (Briefs #3 and #7).
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      nuget-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions-all:
+        patterns: ["*"]

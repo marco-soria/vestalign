@@ -4,6 +4,31 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-05 (Brief #1 execution: repo hygiene)
+
+Brief #1 executed on `chore/repo-hygiene`: editor and line-ending settings, Central Package Management, the local
+`dotnet-ef` tool, the dev session script, base CI and docs. Versions resolved on NuGet on 2026-12-05, stable only.
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-032 | Central Package Management with `CentralPackageTransitivePinningEnabled`; `PackageVersion` entries only until the projects exist. `Microsoft.*` packages stay on the 10.x lines (EF Core and ASP.NET Core 10.0.15, `Microsoft.Extensions.*` 10.11.1): the 11.x lines pull .NET 11 abstractions into `net10.0`. Every deviation from FinGuard is commented in `Directory.Packages.props` | Same rule as FinGuard |
+| VA-D-033 | `AspireVersion` stays 17.0.0 although `Aspire.Hosting.*` 17.0.1 is stable: it matches the one Aspire CLI on the machine, shared with FinGuard. `Aspire.Npgsql.EntityFrameworkCore.PostgreSQL` stays 17.0.1, as in FinGuard (17.0.0 never shipped stable) | Owner decision; deviation from the brief's "newer stable on the same line" rule; VA-R-008 |
+| VA-D-034 | The PDF library is NuGet `PdfPig` 0.1.16 (author UglyToad, Apache-2.0; namespace `UglyToad.PdfPig`). The NuGet id `UglyToad.PdfPig` named in the brief has no stable version | ADR-0007 |
+| VA-D-035 | Base CI: `hygiene` (append-only `docs/decisions.md`, pnpm lockfile only), `detect` (`*.slnx`, `src/frontend/vestalign-web/package.json`), `backend`, `frontend`, `ci-gate` (`if: always()`, the only required check). Actions pinned by SHA, read-only token, superseded runs cancelled. `dev-session.ps1` keeps `-Snapshot`, `-StartAspire`, `-DevAuth`, `-Report`, `-Stop`, `-WhatIf`; `-WithAi` returns with the context narrator | |
+| VA-D-036 | actionlint runs in CI from Brief #7, in the job that adds `compose-smoke` and `images.yml`; until then it runs locally (pinned image digest, command in `docs/ci-cd.md`) | |
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-008 | The Aspire version is held back at 17.0.0. Move VestAlign, FinGuard and the shared Aspire CLI to 17.0.1 or later together, before the joint V1 brief | VA-D-033 |
+
+### Open questions
+None open.
+
+### Next step
+Brief #2, solution skeleton: its first `*.slnx` turns on the `backend` CI job.
+
 ## Delta 2026-12-05 (session 2: open questions closed, pgvector in scope)
 
 Owner answers to VA-Q-001..003 and a scope change for pgvector. Supersedes VA-D-012, VA-R-001, VA-R-004 and the
