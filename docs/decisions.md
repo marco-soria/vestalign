@@ -1,0 +1,88 @@
+# VestAlign — decisions log
+
+Paste this file into the Claude Project knowledge and update it at the end of every session ("Decisions delta").
+Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
+`VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
+
+## Delta 2026-12-05 (session 2: open questions closed, pgvector in scope)
+
+Owner answers to VA-Q-001..003 and a scope change for pgvector. Supersedes VA-D-012, VA-R-001, VA-R-004 and the
+"Optional" row of the baseline roadmap (section 7). ADR-0008 is written with the brief that starts the semantic
+search phase; it supersedes the last decision bullet of ADR-0007.
+
+### Planning decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-022 | The `Catalog.Admin` app role does not exist yet; Brief #6 adds it to the `VestAlign API` registration and documents the assignment in the Entra runbook | Closes VA-Q-001 |
+| VA-D-023 | Wellington (VWELX) and Wellesley (VWINX) stay in the universe | Closes VA-Q-002 |
+| VA-D-024 | Brief #1 clones FinGuard read-only into `$env:TEMP\finguard-ref` (`--depth 1`); nothing in the repo refers to it | Closes VA-Q-003 |
+| VA-D-025 | **pgvector is in the final scope** (not optional). Order unchanged: deterministic section citations first (Phase 3), semantic features after them. Supersedes VA-D-012 | Owner decision |
+| VA-D-026 | **Embeddings are computed offline, never at runtime.** A local tool (Aspire + Ollama in development only, as FinGuard ADR-0015) embeds the prospectus chunks once and writes a seed file; the VPS app only loads vectors and runs pgvector queries. No model, no API key, no extra memory in production | Owner proposal, accepted |
+| VA-D-027 | Because a free-text query would need a query embedding at runtime, v1 offers only features whose vectors all exist offline: **"Similar instruments"** (nearest neighbours of a recommended fund, filtered by the user's eligibility rules) and **"Explore by risk topic"** (a curated list of topics such as interest-rate, credit, currency or concentration risk; their query embeddings are precomputed with the same model). Free-text semantic search waits for the joint Phase 6 AI decision | Planner evaluation |
+| VA-D-028 | Semantic results never change the profile, eligibility or ranking (ADR-0002): they are an exploration aid shown below the recommendation, with the same citation format | ADR-0002 |
+| VA-D-029 | Chunks: one or more per N-1A section, deterministic id `<ticker>:<document sha256 prefix>:<section>:<index>`; the seed stores id, model name, model digest, dimension and vector, never the text. At import, vectors whose document SHA differs from the ingested prospectus are skipped and reported as stale | VA-R-006 |
+| VA-D-030 | The embedding model (license, dimension, size) is chosen and pinned in the brief that builds the offline tool; HNSW index with cosine distance; `Pgvector.EntityFrameworkCore` only in `Infrastructure` | Version check at brief time |
+| VA-D-031 | Roadmap: new Phase 3b "Semantic exploration" after Phase 3: #17 offline chunk embedding tool + seed import (`CREATE EXTENSION vector` migration), #18 similar instruments + risk topics API and UI. Narrative becomes #19–#20, readiness #21. Cut order if time runs short: the context narrator first, then the risk-topic explorer | Supersedes VA-R-004 |
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-005 | The shared VPS PostgreSQL **must** run `pgvector/pgvector:pg18-*` (pinned by digest). Amendment request VA-AR-001 is now required, not conditional; take it to the FinGuard planning project | Supersedes VA-R-001 |
+| VA-R-006 | A refreshed prospectus changes its SHA and invalidates its vectors until the offline tool runs again; the UI hides semantic results for that fund instead of showing stale ones | |
+| VA-R-007 | The committed seed holds vectors derived from Vanguard prospectus text (no text). Low risk; if the owner prefers, publish the seed as a release asset instead of committing it | Decide in #17 |
+
+### Open questions
+None open.
+
+### Next step
+Owner: create the repository and the planning commit (`docs/github-setup.md` steps 1–5), then run Brief #1.
+
+## Delta 2026-12-05 (session 1: kickoff planning)
+
+Inputs: the owner's draft blueprint, the kickoff notes, `vps-joint-deploy-contract.md` v3, FinGuard's repository
+(`main` after Brief #29). Outputs: `docs/planning-baseline.md`, ADR-0001 to ADR-0007, `AGENTS.md`, `CLAUDE.md`,
+`.claude/`, `docs/github-setup.md`, the instrument sample, Brief #1.
+
+### Planning decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-001 | Layered monolith with Clean Architecture: `Domain`, `Application`, `Infrastructure`, `Api` | ADR-0001 |
+| VA-D-002 | Profile, eligibility, ranking and citations are deterministic; the template writes the narrative; an optional model adds one validated context paragraph | ADR-0002, FinGuard ADR-0015 lesson |
+| VA-D-003 | Custom mediator with logging, validation and unit-of-work behaviors; own `IValidator<T>`, no FluentValidation; no MediatR, no Wolverine | ADR-0003 |
+| VA-D-004 | EF Core for writes (aggregate repositories) and reads (read services with `AsNoTracking`); `Application` has no EF Core reference; no Dapper | ADR-0004. Replaces the draft's "EF Core in Application" ambiguity |
+| VA-D-005 | Ownership by `owner_id` filtered explicitly in every repository and read service; no tenants | ADR-0004, ADR-0006 |
+| VA-D-006 | Local first, then the joint VPS deployment; contract v3 rows 1–14 are acceptance criteria; naming from the kickoff notes (subnet `10.90.0.0/24`, `vestalign` database and role, GHCR `vestalign-api` / `vestalign-web`) | ADR-0005 |
+| VA-D-007 | Entra External ID, own tenant `vestalignid`; scope `access_as_user`; app role `Catalog.Admin`; dev token issuer in Development only | ADR-0006 |
+| VA-D-008 | Questionnaire v1 (5 capacity + 5 tolerance questions, 0–4 points), levels at 25/50/75, capacity caps, final = min(capacity, tolerance), consistency notice | Baseline 3 |
+| VA-D-009 | Profile parameters: max Vanguard risk level 2/3/4/5 and target equity share 20/40/60/80 % for Conservative/Moderate/Balanced/AggressiveGrowth | Baseline 3.2 |
+| VA-D-010 | Instrument universe: dated manifest of 37 Vanguard funds and ETFs (snapshot 2026-12-05); tax-exempt funds and duplicate share classes excluded | Baseline 4, `samples/instruments/` |
+| VA-D-011 | Prospectus ingestion by upload or fetch from the allow-listed host `personal1.vanguard.com`; N-1A section split; citations by section, no retrieval model | ADR-0007. Replaces the draft's embeddings-first RAG |
+| VA-D-012 | pgvector: local image `pgvector/pgvector:pg18-*` from day one; extension and semantic search only in the optional phase | ADR-0004, ADR-0007 |
+| VA-D-013 | Recommendation = primary pick by target equity share + shortlist (diversified before concentrated, risk distance, cost, ticker, one per category); golden cases in baseline 5; immutable snapshot | Baseline 5 |
+| VA-D-014 | Angular 22 SPA only (no SSR): contract row 10 serves a static build with `runtime-config.json` | Replaces the draft's "SSR/SPA compatible" |
+| VA-D-015 | API versioning with a `/api/v1` route group (FinGuard D-302 style); `Asp.Versioning.Http` only when a second version exists | Over-engineering call-out on the draft |
+| VA-D-016 | HTTP resilience only for outbound `HttpClient`s (prospectus fetch, model); JWKS retrieval stays with the JWT bearer handler | Draft listed Entra JWKS |
+| VA-D-017 | No `Money` value object (no amounts are collected); value objects: `RiskScore`, `RiskLevel`, `HorizonBand`, `ExpenseRatio`, `EquityShare` | Draft listed `Money` |
+| VA-D-018 | Architecture tests with ArchUnitNET (same as FinGuard); `NetArchTest.Rules` has had no release since 2021 | Draft listed NetArchTest |
+| VA-D-019 | Workflow copied from FinGuard: one brief = one branch = one PR, squash merge, PR title = Conventional Commit, `ci-gate` required, `decisions.md` append-only checked by CI, `scripts/dev-session.ps1` and Close-out block | `docs/github-setup.md` |
+| VA-D-020 | Repository public (`marco-soria/vestalign`), MIT license, like FinGuard: rulesets work on GitHub Free for public repositories | FinGuard D-26 |
+| VA-D-021 | Claude Code only (no Cursor rules) unless the owner adds Cursor later | Assumption |
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-001 | The shared VPS PostgreSQL must run a pgvector-enabled image if the optional search ships. Raise as a contract amendment request in the FinGuard project (superset of `postgres:18`, no effect on FinGuard) | Baseline 9 |
+| VA-R-002 | Vanguard names, URLs and expense ratios change; the seed is a dated snapshot; ingestion handles 404 | |
+| VA-R-003 | PDF section splitting depends on headings; test two layouts (ETF and mutual fund) and tolerate missing sections | |
+| VA-R-004 | About one month to readiness; cut order: optional pgvector search, then the context narrator | |
+
+### Open questions
+| ID | Question | Default if unanswered |
+| --- | --- | --- |
+| VA-Q-001 | Does the Entra setup "completed through Step 7" already include the `Catalog.Admin` app role? | Add it in Brief #6 |
+| VA-Q-002 | Keep Wellington and Wellesley (active, no fixed equity share) in the universe? | Keep: they show that the shortlist mixes index and active funds |
+| VA-Q-003 | Is FinGuard cloned locally (for copying files)? | Brief #1 clones it read-only into `$env:TEMP\finguard-ref` |
+
+### Next step
+Owner: create the GitHub repository (`docs/github-setup.md`, steps 1–6), commit these planning files as the initial
+commit, then run Brief #1 (`docs/briefs/brief-01-repo-hygiene.md`) in Claude Code.

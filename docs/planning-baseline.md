@@ -1,0 +1,230 @@
+# VestAlign — planning baseline
+
+Source of truth for product scope, domain rules and the roadmap. `docs/decisions.md` records every change to it
+(newest delta wins). Written 2026-12-05 (planning session 1).
+
+## 1. Product
+
+VestAlign is an educational investment suitability engine. A signed-in user answers a fixed questionnaire; VestAlign
+computes a **risk profile** deterministically; it then matches the profile against a curated **instrument universe**
+(a sample of Vanguard funds and ETFs with their summary prospectuses) and returns a **recommendation**: one primary
+pick, a short ranked list, the reasons for each, citations from the prospectus, and a short narrative.
+
+Inspired by, not compliant with: FINRA Rule 2111 / SEC Regulation Best Interest (customer investment profile:
+age, financial situation, objectives, experience, time horizon, liquidity needs, risk tolerance) and MiFID II
+Art. 25(2) with the ESMA suitability guidelines (knowledge and experience, financial situation including the ability
+to bear losses, objectives including risk tolerance).
+
+**Educational disclaimer (mandatory).** Every profile and recommendation response carries a `disclaimer` field and
+every UI view shows a persistent banner:
+
+> VestAlign is an educational demonstration. It does not provide investment, legal or tax advice and is not
+> affiliated with or endorsed by The Vanguard Group. Fund data is a snapshot of public information and may be out
+> of date.
+
+Language: everything in the repo and the UI is English. The owner talks to the planner in Spanish.
+
+## 2. Architecture (summary; ADRs are binding)
+
+| Topic | Decision | ADR |
+| --- | --- | --- |
+| Style | Layered monolith, Clean Architecture: `Domain` ← `Application` ← `Infrastructure` / `Api` | 0001 |
+| Core rule | Profile, eligibility, ranking and citations are deterministic; the model only adds one validated context paragraph | 0002 |
+| Use cases | Custom mediator (commands, queries, pipeline behaviors), `Result<T>` for expected failures; no MediatR, no Wolverine | 0003 |
+| Persistence | EF Core 10 + Npgsql; aggregate repositories for writes, read services with `AsNoTracking` for queries; `Application` has no EF Core reference | 0004 |
+| Delivery | Local with Aspire, then the joint VPS deployment with FinGuard (contract v3); no Azure hosting | 0005 |
+| Identity | Entra External ID, own tenant `vestalignid`; data owned by the user (no tenants); `Catalog.Admin` app role | 0006 |
+| Instruments | Curated manifest + summary prospectus ingestion from an allow-listed host; citations by prospectus section, no retrieval model | 0007 |
+
+Solution layout:
+```
+src/backend/
+  VestAlign.AppHost/            Aspire orchestration (PostgreSQL with pgvector image, api, web)
+  VestAlign.ServiceDefaults/    OpenTelemetry, health checks, resilience
+  VestAlign.Domain/             entities, value objects, domain services, domain events, Result/Error; no dependencies
+  VestAlign.Application/        use cases (Features/<Area>/<UseCase>), ports, mediator, behaviors
+  VestAlign.Infrastructure/     EF Core DbContext, migrations, repositories, read services, PDF extraction, narrators, cache
+  VestAlign.Api/                Minimal API endpoints (/api/v1), auth, ProblemDetails, rate limiting, OpenAPI + Scalar
+src/frontend/vestalign-web/     Angular 22 SPA (pnpm), served by the nginx entry container
+tests/
+  VestAlign.Domain.UnitTests/  VestAlign.Application.UnitTests/  VestAlign.Api.IntegrationTests/
+  VestAlign.ArchitectureTests/  VestAlign.AppHost.Tests/
+```
+
+## 3. Risk profile (Phase 1)
+
+### 3.1 Questionnaire v1
+Single choice only, stored as option codes. Every question has a stable code; options carry points 0–4. The
+questionnaire and its scoring table are one versioned **Suitability Policy** (`policy_version`, starting at `1`);
+every assessment stores the version it used and a snapshot of its answers. No free text, no amounts, no birth date:
+data minimization.
+
+**Capacity (objective)**
+
+| Code | Question | Options (points) |
+| --- | --- | --- |
+| `C1_HORIZON` | When do you expect to withdraw most of this money? | `LT1` <1 year (0), `Y1_2` 1–2 (1), `Y3_5` 3–5 (2), `Y6_10` 6–10 (3), `Y11_20` 11–20 (4), `GT20` >20 (4) |
+| `C2_EMERGENCY_FUND` | Months of essential expenses covered by cash savings outside this investment? | `NONE` (0), `LT3` (1), `M3_6` (3), `GT6` (4) |
+| `C3_SHARE_OF_ASSETS` | Share of your investable assets (excluding your home) that this investment represents? | `GT75` (0), `P50_75` (1), `P25_50` (3), `LT25` (4) |
+| `C4_INCOME_STABILITY` | How stable is your income over the next years? | `NONE_OR_UNCERTAIN` (0), `VARIABLE` (1), `STABLE` (3), `VERY_STABLE` (4) |
+| `C5_LIQUIDITY_NEED` | Will you need part of this money for a known expense before your horizon? | `MORE_THAN_HALF` (0), `LESS_THAN_HALF` (2), `NO` (4) |
+
+**Tolerance (subjective, closed choices)**
+
+| Code | Question | Options (points) |
+| --- | --- | --- |
+| `T1_DRAWDOWN_REACTION` | If this investment lost 20% in one year, you would… | `SELL_ALL` (0), `SELL_SOME` (1), `HOLD` (3), `BUY_MORE` (4) |
+| `T2_PRIMARY_GOAL` | Your main goal for this money? | `PRESERVE` (0), `INCOME` (1), `GROWTH_AND_INCOME` (3), `LONG_TERM_GROWTH` (4) |
+| `T3_RANGE_CHOICE` | Which one-year range of outcomes (hypothetical, illustrative) would you accept? | `A` best +6% / worst −2% (0), `B` +12% / −8% (1), `C` +20% / −16% (3), `D` +30% / −28% (4) |
+| `T4_LOSS_EXPERIENCE` | Have you held investments through a fall of 15% or more? | `NEVER_INVESTED` (0), `NO_SUCH_FALL` (1), `YES_SOLD` (1), `YES_HELD` (4) |
+| `T5_KNOWLEDGE` | Which statement best describes your investing knowledge? | `NONE` (0), `BASIC` stocks vs bonds (1), `GOOD` diversification and fees (3), `ADVANCED` (4) |
+
+### 3.2 Scoring (deterministic, pure domain code)
+1. `CapacityScore` = sum of C1..C5 points × 100 / 20; `ToleranceScore` = sum of T1..T5 × 100 / 20. Integers 0–100
+   (`RiskScore` value object; integer arithmetic, no rounding ambiguity).
+2. Score → level: 0–24 `Conservative`, 25–49 `Moderate`, 50–74 `Balanced`, 75–100 `AggressiveGrowth`.
+3. **Capacity caps** (applied to the capacity level, each recorded as a reason code):
+   - `C1_HORIZON = LT1` → at most `Conservative` (`Cap.HorizonUnderOneYear`)
+   - `C1_HORIZON = Y1_2` → at most `Moderate` (`Cap.HorizonUnderThreeYears`)
+   - `C1_HORIZON = Y3_5` → at most `Balanced` (`Cap.HorizonUnderSixYears`)
+   - `C2_EMERGENCY_FUND = NONE` → at most `Moderate` (`Cap.NoEmergencyFund`)
+   - `C5_LIQUIDITY_NEED = MORE_THAN_HALF` → at most `Conservative` (`Cap.HighLiquidityNeed`)
+4. **Final profile = min(capacity level, tolerance level).** Capacity always caps tolerance (ESMA: risk tolerance
+   does not replace the ability to bear losses).
+5. **Consistency notice:** when the tolerance level is two or more levels above the capped capacity level, the
+   result carries `Notice.ToleranceExceedsCapacity` (educational text, no effect on the profile).
+6. The result stores: both scores, both levels, applied caps, the binding axis (`Capacity`, `Tolerance` or `Both`),
+   notices, `policy_version`, and the horizon band (needed by eligibility).
+
+Profile parameters (part of the policy):
+
+| Profile | Max instrument risk (Vanguard 1–5) | Target equity share |
+| --- | --- | --- |
+| Conservative | 2 | 20% |
+| Moderate | 3 | 40% |
+| Balanced | 4 | 60% |
+| AggressiveGrowth | 5 | 80% |
+
+**Tests that prove it:** unit tests per question table and per cap; boundary tables at every score edge (24/25,
+49/50, 74/75; all-minimum = 0, all-maximum = 100); property test "final ≤ capacity level"; a golden set of ~12
+personas with expected profile, caps and notices; integration test through HTTP: submit → 201 with the profile,
+another user gets 404 on that assessment (ownership isolation); architecture test: `Domain` has no dependencies.
+
+### 3.3 Assessments
+- An assessment is submitted in one request (all answers), validated (every question answered once, known codes,
+  current policy version), scored, and stored **immutable**. A user can take it again; the latest completed one is
+  the current profile. History is paged.
+- Answers are personal financial data: never logged, never sent to a model, never exported in telemetry.
+- A user can delete all their assessments (`DELETE /api/v1/me/data`), Phase 5.
+
+## 4. Instrument universe (Phase 2)
+
+- Seed: `samples/instruments/vanguard-sample-2026-12-05.json`, 37 Vanguard funds and ETFs (5 at risk 1, 6 at 2, 7
+  at 3, 13 at 4, 6 at 5) covering money market, short and core bonds, long Treasuries, allocation funds
+  (LifeStrategy, Wellesley, Wellington, Balanced Index), Target Retirement, broad US and international equity,
+  factor and dividend ETFs, real estate, sectors and emerging markets. See `samples/instruments/README.md`.
+- Attributes from Vanguard: ticker, fund id, name, vehicle, style/type/category, expense ratio (+ as-of date), risk
+  level 1–5, minimum initial investment, inception date, URLs.
+- Attributes from VestAlign (versioned **catalog policy**): `horizonClass` → minimum horizon in years:
+  `Cash` 0, `ShortTermBond` 1, `CoreBond` 3, `ConservativeAllocation` 3, `LongTermBond` 5, `ModerateAllocation` 5,
+  `BroadEquity` 5, `TargetDate` (special rule, 3.2 below), `ConcentratedEquity` 7. `equitySharePercent` only for fixed
+  policy allocation funds.
+- Admin (`Catalog.Admin` role) can list, activate/deactivate an instrument (optimistic concurrency with `xmin`,
+  `If-Match`/`ETag`, `409` / `412` on conflict) and **ingest its summary prospectus**:
+  - fetched only from the manifest URL and only from the allow-listed host `personal1.vanguard.com` (SSRF guard: https,
+    no redirects to other hosts, 10 MB limit, `application/pdf`), or uploaded as a PDF by the admin;
+  - text extracted with a PDF library; split into the standard Form N-1A summary sections (Investment Objective, Fees
+    and Expenses, Portfolio Turnover, Principal Investment Strategies, Principal Risks, Annual Total Returns,
+    Investment Advisor, Portfolio Managers, Purchase and Sale of Fund Shares, Tax Information, Payments to Financial
+    Intermediaries);
+  - stored with SHA-256, fetch time, page count and source URL; re-ingesting the same hash is a no-op.
+- PDFs and prospectus text are never committed to the repo. Tests use a synthetic prospectus written for the tests.
+
+## 5. Recommendation (Phase 3)
+
+Input: the current assessment (profile, horizon band, policy version) and the active catalog. Output stored as an
+immutable **recommendation snapshot** (instrument attributes copied, catalog policy version, suitability policy
+version), so history stays reproducible after the catalog changes.
+
+1. **Eligibility** (every rule recorded per instrument as pass/fail reason codes):
+   - `Active` and not closed;
+   - `vanguardRiskLevel ≤ profile.MaxRiskLevel`;
+   - `minHorizonYears(horizonClass) ≤ horizonBand.LowerBoundYears` (`LT1` = 0, `Y1_2` = 1, `Y3_5` = 3, `Y6_10` = 6,
+     `Y11_20` = 11, `GT20` = 21);
+   - `TargetDate`: eligible only when `targetYear − currentYear` falls inside the user's horizon band (band `GT20` has
+     no upper bound); the current year comes from `TimeProvider`.
+2. **Primary pick**: among eligible instruments with `equitySharePercent`, the one closest to the profile's target
+   equity share; ties: lower expense ratio, then ticker. None eligible → no primary pick (stated, not an error).
+3. **Shortlist** (up to 5, excluding the primary pick): sort eligible instruments by diversification (instruments of
+   horizon class `ConcentratedEquity` — sectors, small cap, emerging markets, real estate — after all others), then
+   risk distance (`MaxRiskLevel − riskLevel`, ascending), then expense ratio, then ticker; keep at most one instrument
+   per `vanguardCategory`.
+4. **Reasons**: fixed reason codes with parameters (e.g. `Eligible.RiskWithinProfile(3, 3)`,
+   `Eligible.HorizonCovered(5, 6)`, `Ranked.LowCost(0.03)`), rendered by the template.
+5. **Citations**: for each recommended instrument, the `Investment Objective` and `Principal Risks` sections of its
+   latest ingested summary prospectus (excerpt limit, source URL, document date). Missing prospectus → a link only.
+   No search model is involved.
+
+**Tests:** eligibility table per rule; ranking golden cases per profile, computed from the 2026-12-05 seed with
+current year 2026 (dry run in planning session 1):
+
+| Profile, horizon | Primary pick | Shortlist |
+| --- | --- | --- |
+| Conservative, 1–2 y | none (no allocation fund covers 1 year) | BSV, VTIP, VUSXX |
+| Conservative, 6–10 y | VASIX | BND, VGIT, VTINX, BSV, VTIP |
+| Moderate, 3–5 y | VSCGX | VTHRX, VWINX, BND, VGIT, VTINX |
+| Balanced, 6–10 y | VBIAX (beats VSMGX on cost) | VOO, VTV, VUG, VT, VASGX |
+| AggressiveGrowth, >20 y | VASGX | VEA, VOO, VTV, VUG, VT |
+
+Also: target-date window cases with a fake clock; integration test with the seed loaded in
+Testcontainers; snapshot unchanged after the catalog changes.
+
+## 6. Narrative (Phase 4)
+
+Same lesson as FinGuard ADR-0015 (a small local model stated wrong statuses while passing number checks):
+- `TemplateNarrator` writes the whole narrative: profile, binding axis, caps, primary pick, reasons, disclaimer.
+- Optional `IContextNarrator` (Microsoft.Extensions.AI; local Ollama in development only) adds **one** paragraph of
+  general context. Validated: no digits, no tickers, no profile or risk-level words, no fund names, plain text, one
+  paragraph, length limits. Failure, timeout or no model → template only. Runs after the request (background worker
+  over a `pending` row), never inside it.
+- The model receives only fixed facts (profile name, asset-class names), never answers or free text.
+- Compose / VPS: template only until the joint Phase 6 AI decision (contract, D-456).
+
+## 7. Roadmap
+
+A brief is one PR. Briefs are numbered in VestAlign's own sequence. Target: ready for the joint deployment in about
+four to five weeks.
+
+| Phase | Briefs (scope) | Exit criteria |
+| --- | --- | --- |
+| 0 Foundations | #1 repo hygiene, CPM, base CI; #2 solution skeleton (Clean Architecture projects, AppHost with PostgreSQL, ServiceDefaults, `/health` `/alive`, OpenAPI + Scalar); #3 Angular 22 SPA (pnpm, theme tokens, disclaimer banner, `runtime-config.json`); #4 test stack + architecture tests; #5 building blocks (Result, mediator, behaviors, ProblemDetails, startup migrations under advisory lock, rate limiting, forwarded headers); #6 identity (Entra JWT, dev auth, `/api/v1/me`, MSAL in the SPA); #7 Compose readiness (entry container, Compose publish, compose-smoke, `images.yml`) | `aspire run` works; sign-in works locally; compose-smoke green in CI; images on GHCR |
+| 1 Risk profile | #8 suitability domain + policy v1; #9 submit assessment + history API; #10 questionnaire and result UI + E2E | Golden personas green; profile visible in UI |
+| 2 Instruments | #11 catalog model + seed import; #12 prospectus ingestion (fetch/upload, sections); #13 catalog UI + admin actions (`xmin`) | 37 instruments listed; sections stored for the seed |
+| 3 Recommendation | #14 eligibility + ranking + snapshot; #15 citations; #16 recommendation UI | Golden ranking cases green; citations shown |
+| 4 Narrative | #17 template narrator; #18 optional context narrator (local Ollama) + validator | Narrative always present; model optional |
+| 5 Readiness | #19 hardening (data deletion, JSON logs, memory measurement, E2E), "VestAlign status" table rows 1–14 | Contract rows met or explicitly deferred; handover to the FinGuard project (joint briefs V1–V3) |
+| Optional | Semantic prospectus search with pgvector (embeddings provider = joint Phase 6 decision) | Not required for the deployment |
+
+## 8. Verified facts (2026-12-05)
+
+| Area | Finding | Source |
+| --- | --- | --- |
+| Angular | v22 released June 2026; Angular moved to a 12-month major cycle, v23 targeted for June 2027. Stay on 22 | angular.love, ecorpit.com |
+| PostgreSQL + pgvector | Official image tags `pgvector/pgvector:pg18-trixie` / `pg18-bookworm`; pin by digest at scaffold time | pgvector Docker docs (via pgedge mirror) |
+| EF Core vector | `Pgvector.EntityFrameworkCore` 0.3.0 supports EF Core 9 and 10 (only needed for the optional pgvector phase) | nuget.org |
+| Architecture tests | `NetArchTest.Rules` last release 1.3.2 (2021); use `TngTech.ArchUnitNET` (same as FinGuard) | nuget.org |
+| GitHub | Rulesets and branch protection are available for public repositories on GitHub Free | docs.github.com |
+| Vanguard data | Public fund list exposes risk level 1–5, expense ratio + date, minimum, category; summary prospectus at `personal1.vanguard.com/pub/Pdf/sp<fundId>.pdf` | Read in the browser, 2026-12-05 |
+| FinGuard stack | .NET SDK 10.0.403, Aspire 17.0.0 (`Aspire.Hosting.Docker` 17.0.0), Npgsql EF 10.0.4, Scalar 3.3.0, xUnit v3, Testcontainers 4.17.0 | FinGuard `Directory.Packages.props`, `global.json` |
+
+Versions are re-resolved by Brief #1 with `scripts/Get-LatestNuGetVersion.ps1`; stable only.
+
+## 9. Risks
+
+- **VA-R-001** Shared PostgreSQL image: VestAlign needs pgvector only for the optional phase. The joint server should
+  run `pgvector/pgvector:pg18-*` (a superset of `postgres:18`). Raise as a contract amendment in the FinGuard project.
+- **VA-R-002** Vanguard data and URLs change (fund renames already happened, e.g. "Morningstar" index names).
+  The seed is a dated snapshot; ingestion fails gracefully on 404.
+- **VA-R-003** PDF section splitting depends on headings; tolerate missing sections and test with two layouts.
+- **VA-R-004** Schedule: about a month to readiness; the optional pgvector phase and the context narrator are first
+  to cut.

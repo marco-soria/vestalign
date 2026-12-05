@@ -1,0 +1,28 @@
+# ADR-0002: Deterministic suitability engine, AI only adds context
+
+- Status: Accepted
+- Date: 2026-12-05
+
+## Context
+A wrong risk profile or an unsuitable fund in a recommendation is a product failure. Models are non-deterministic and
+can be steered by input text. FinGuard learned (FinGuard ADR-0015, D-293) that a small local model rewriting a
+narrative stated wrong statuses while passing number checks.
+
+## Decision
+- Scoring, caps, the final profile, eligibility, ranking, reasons and citations are pure, deterministic code with
+  versioned policies. Every result stores the policy versions it used and its reason codes.
+- The `TemplateNarrator` writes the complete narrative, including every name, level and reason, and the disclaimer.
+- An optional model may add one context paragraph. It receives only fixed facts (profile name, asset-class names),
+  never questionnaire answers, free text or prospectus text. Its output passes a validator (no digits, tickers,
+  fund names, profile or risk-level words, markup; one paragraph; length limits) or is discarded.
+- No model in CI, tests or the Compose deployment until the joint Phase 6 AI decision.
+
+## Consequences
+- Reproducible, auditable results; tests never depend on a model.
+- Small prompt-injection surface.
+- The AI part is modest by design; its value is showing the guardrails.
+
+## Alternatives considered
+- Model chooses or ranks funds: rejected (accuracy, auditability, injection).
+- Model rewrites the whole narrative with validation: rejected after FinGuard's evidence.
+- No AI: rejected, an optional narrative is part of the portfolio goal.
