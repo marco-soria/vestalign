@@ -1,0 +1,48 @@
+# VestAlign
+
+An educational investment suitability engine. A signed-in user answers a fixed questionnaire. VestAlign computes a
+risk profile deterministically and matches it against a curated universe of Vanguard funds and ETFs. It returns a
+primary pick, a ranked shortlist, the reasons for each, citations from the summary prospectus and a short narrative.
+Suitability, eligibility, ranking and citations are pure, deterministic code; a model may only add context
+([ADR-0002](docs/adr/0002-deterministic-suitability-ai-explains.md)). It is a portfolio project, built local first and
+later deployed beside FinGuard on one VPS.
+
+> **Educational disclaimer.** VestAlign is an educational demonstration. It does not provide investment, legal or tax
+> advice and is not affiliated with or endorsed by The Vanguard Group. Fund data is a snapshot of public information
+> and may be out of date.
+
+## Status
+
+| Phase | State | Scope |
+| --- | --- | --- |
+| 0 Foundations | In progress | Repo hygiene, central package management, base CI (Brief #1); solution skeleton, Angular app, test stack, building blocks, identity, Compose readiness (Briefs #2–#7) |
+| 1 Risk profile | Planned | Suitability domain and policy v1, assessment API and history, questionnaire and result UI |
+| 2 Instruments | Planned | Instrument catalog and seed import, prospectus ingestion, catalog UI |
+| 3 Recommendation | Planned | Eligibility, ranking, immutable snapshots, citations, recommendation UI |
+| 4 Narrative | Planned | Template narrator; optional context narrator (local model) with a validator |
+| 5 Readiness | Planned | Hardening and the joint deployment contract rows |
+
+## Stack
+.NET 10 (Minimal APIs, EF Core 10 + Npgsql), PostgreSQL 18, Aspire 17, Angular 22, Entra External ID. Versions are
+pinned in [`Directory.Packages.props`](Directory.Packages.props) (central package management) and
+[`global.json`](global.json).
+
+## Prerequisites (Windows)
+- PowerShell 7, Git, GitHub CLI.
+- Docker Desktop, running.
+- .NET SDK from `global.json` (10.0.403, `rollForward: latestFeature`).
+- Node.js 24 LTS (`.node-version`) and pnpm through Corepack (`corepack enable`). Never npm, yarn or npx.
+- Aspire CLI as a .NET global tool, at the AppHost's Aspire version.
+
+Details, the session script and the shells: [docs/dev-environment.md](docs/dev-environment.md).
+
+## Documentation
+- [Planning baseline](docs/planning-baseline.md): product, domain rules, roadmap, risks.
+- [Architecture decision records](docs/adr/README.md) (binding).
+- [Decisions log](docs/decisions.md) (append-only).
+- [Joint VPS deployment contract](docs/vps-joint-deploy-contract.md).
+- [CI/CD](docs/ci-cd.md).
+- [GitHub setup and Git workflow](docs/github-setup.md).
+
+## License
+[MIT](LICENSE).
