@@ -15,7 +15,7 @@ later deployed beside FinGuard on one VPS.
 
 | Phase | State | Scope |
 | --- | --- | --- |
-| 0 Foundations | In progress | Repo hygiene, central package management, base CI (Brief #1); solution skeleton, Angular app, test stack, building blocks, identity, Compose readiness (Briefs #2–#7) |
+| 0 Foundations | In progress | Done: repo hygiene, central package management, base CI (Brief #1); Clean Architecture solution skeleton, Aspire AppHost with PostgreSQL 18 + pgvector, `/health` and `/alive` (Brief #2). Next: Angular app, test stack, building blocks, identity, Compose readiness (Briefs #3–#7) |
 | 1 Risk profile | Planned | Suitability domain and policy v1, assessment API and history, questionnaire and result UI |
 | 2 Instruments | Planned | Instrument catalog and seed import, prospectus ingestion, catalog UI |
 | 3 Recommendation | Planned | Eligibility, ranking, immutable snapshots, citations, recommendation UI |
@@ -35,6 +35,15 @@ pinned in [`Directory.Packages.props`](Directory.Packages.props) (central packag
 - Aspire CLI as a .NET global tool, at the AppHost's Aspire version.
 
 Details, the session script and the shells: [docs/dev-environment.md](docs/dev-environment.md).
+
+## Quick start
+```powershell
+pwsh scripts/dev-session.ps1 -StartAspire   # PostgreSQL + api; prints the dashboard URL
+# GET http://localhost:5217/health  (readiness, checks the database)
+# GET http://localhost:5217/alive   (liveness)
+# http://localhost:5217/scalar      (API docs, Development only)
+pwsh scripts/dev-session.ps1 -Stop          # stops everything; the data volume is kept
+```
 
 ## Documentation
 - [Planning baseline](docs/planning-baseline.md): product, domain rules, roadmap, risks.

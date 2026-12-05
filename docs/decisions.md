@@ -4,6 +4,28 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-05 (Brief #2 execution: solution skeleton)
+
+Brief #2 executed on `feat/solution-skeleton`: `VestAlign.slnx`, the four Clean Architecture layers, ServiceDefaults,
+the Aspire AppHost with PostgreSQL 18 + pgvector, `/health` and `/alive`, OpenAPI + Scalar behind `Api:Docs:Enabled`.
+No packages added to CPM.
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-037 | The AppHost registers the Api with `AddDotnetProject("api", "../VestAlign.Api/VestAlign.Api.csproj")` from `Aspire.Hosting.Dotnet` and has no `ProjectReference` to the Api | Deviation from the brief table: `AddProject<TProject>` is obsolete in Aspire 17.0.0 (CS0618, an error under warnings as errors). Same as FinGuard D-222 |
+| VA-D-038 | Local PostgreSQL image `pgvector/pgvector:pg18-trixie` pinned with `WithImageSHA256` to the multi-arch OCI index digest `sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa` (PostgreSQL 18.7, pgvector 0.8.7, resolved 2026-12-05); data volume `vestalign-postgres-data` | VA-R-005. Refresh the digest deliberately |
+| VA-D-039 | ServiceDefaults gives every health check registration without its own timeout a 5 s timeout | Without it `/health` hung for more than 120 s with the database stopped: Aspire's EF Core check runs `CanConnectAsync` through the retrying execution strategy. VA-R-010 |
+| VA-D-040 | CI runs `dotnet test` only when `tests/**/*.csproj` exists (`hashFiles` guard, commented as temporary) | With zero test projects the Microsoft.Testing.Platform runner prints "No test projects were found." and exits 1. VA-R-009 |
+| VA-D-041 | `src/backend/BannedSymbols.txt` bans `DateTime`/`DateTimeOffset` `Now`/`UtcNow` and `EnableSensitiveDataLogging`; FinGuard's `IgnoreQueryFilters` entries are not taken | VestAlign filters by owner in repositories and read services, not with global query filters |
+| VA-D-042 | `ApiRoutes.V1()` maps the empty `/api/v1` group; each class library has a `public static class AssemblyMarker` | For Brief #5+ endpoints and Brief #4 architecture tests |
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-009 | The CI `dotnet test` guard hides a missing test project. Brief #4 **must** remove it | VA-D-040 |
+| VA-R-010 | With the database down `/health` returns 503 after about 15 s, not 5 s: the Npgsql connect timeout (default 15 s) does not honour the check's cancellation. A probe with a shorter timeout sees a timeout instead of a 503. Revisit in Brief #7 (for example `Timeout=` in the connection string) | VA-D-039 |
+
 ## Delta 2026-12-05 (Brief #1 execution: repo hygiene)
 
 Brief #1 executed on `chore/repo-hygiene`: editor and line-ending settings, Central Package Management, the local

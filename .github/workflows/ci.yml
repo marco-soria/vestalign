@@ -63,7 +63,9 @@ jobs:
       - run: dotnet restore
       - run: dotnet format --verify-no-changes --no-restore
       - run: dotnet build --no-restore -c Release
-      - run: dotnet test --no-build -c Release
+      # Temporary until Brief #4 (VA-D-040): remove the guard so a missing test project fails CI.
+      - if: hashFiles('tests/**/*.csproj') != ''
+        run: dotnet test --no-build -c Release
 
   frontend:
     needs: detect

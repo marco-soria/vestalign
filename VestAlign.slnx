@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/backend/">
+    <Project Path="src/backend/VestAlign.Api/VestAlign.Api.csproj" />
+    <Project Path="src/backend/VestAlign.AppHost/VestAlign.AppHost.csproj" />
+    <Project Path="src/backend/VestAlign.Application/VestAlign.Application.csproj" />
+    <Project Path="src/backend/VestAlign.Domain/VestAlign.Domain.csproj" />
+    <Project Path="src/backend/VestAlign.Infrastructure/VestAlign.Infrastructure.csproj" />
+    <Project Path="src/backend/VestAlign.ServiceDefaults/VestAlign.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+</Solution>
