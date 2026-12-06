@@ -48,19 +48,7 @@ describe('QuestionnairePage', () => {
   const radio = (element: HTMLElement, question: string, option: string) =>
     element.querySelector<HTMLInputElement>(
       `#q-${question} input[type="radio"][value="${option}"]`,
-    ) ??
-    Array.from(
-      element.querySelectorAll<HTMLInputElement>(`#q-${question} input[type="radio"]`),
-    ).find(
-      (input) =>
-        input.closest('mat-radio-button')?.textContent?.trim() === labelOf(question, option),
     )!;
-
-  const labelOf = (question: string, option: string) =>
-    QUESTIONNAIRE_V1.sections
-      .flatMap((s) => s.questions)
-      .find((q) => q.code === question)!
-      .options.find((o) => o.code === option)!.label;
 
   async function answer(
     fixture: { whenStable(): Promise<unknown> },
