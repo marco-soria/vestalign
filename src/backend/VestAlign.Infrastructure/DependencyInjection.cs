@@ -5,9 +5,11 @@ using Microsoft.Extensions.Hosting;
 using VestAlign.Application.Abstractions.Authentication;
 using VestAlign.Application.Abstractions.Persistence;
 using VestAlign.Application.Features.Assessments;
+using VestAlign.Application.Features.Catalog;
 using VestAlign.Application.Features.Users;
 using VestAlign.Infrastructure.Assessments;
 using VestAlign.Infrastructure.Authentication;
+using VestAlign.Infrastructure.Catalog;
 using VestAlign.Infrastructure.Persistence;
 using VestAlign.Infrastructure.Users;
 
@@ -35,6 +37,12 @@ public static class DependencyInjection
         builder.Services.AddScoped<IUserReadService, UserReadService>();
         builder.Services.AddScoped<IAssessmentRepository, AssessmentRepository>();
         builder.Services.AddScoped<IAssessmentReadService, AssessmentReadService>();
+        builder.Services.AddHybridCache();
+        builder.Services.AddSingleton<ICatalogManifestSource, EmbeddedCatalogManifestSource>();
+        builder.Services.AddScoped<IInstrumentRepository, InstrumentRepository>();
+        builder.Services.AddScoped<ICatalogSnapshotRepository, CatalogSnapshotRepository>();
+        builder.Services.AddScoped<ICatalogReadService, CatalogReadService>();
+        builder.Services.AddScoped<ICatalogCache, HybridCatalogCache>();
         return builder;
     }
 

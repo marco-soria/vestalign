@@ -44,7 +44,7 @@ public sealed class StartupMigrationTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Startup_TwoInstancesConcurrently_BothWaitOnTheLockAndApplyEachMigrationOnce()
+    public async Task Startup_TwoInstancesConcurrently_BothWaitOnTheLockAndApplyEachMigrationAndImportOnce()
     {
         var connectionString = await TestDatabase.CreateAsync(postgres.ConnectionString, _ct);
         await using var first = new VestAlignApiFactory(connectionString);
@@ -63,6 +63,9 @@ public sealed class StartupMigrationTests(PostgresFixture postgres)
         var expected = Migrations(first).Count;
         Assert.Equal(expected, await TestDatabase.ScalarAsync(connectionString, HistoryCount, _ct));
         Assert.Equal(expected, await TestDatabase.ScalarAsync(connectionString, DistinctHistoryCount, _ct));
+        // The catalog import runs inside the same lock: one snapshot, every instrument once (Brief #11).
+        Assert.Equal(1, await TestDatabase.ScalarAsync(connectionString, "SELECT count(*) FROM vestalign.catalog_snapshots", _ct));
+        Assert.Equal(37, await TestDatabase.ScalarAsync(connectionString, "SELECT count(*) FROM vestalign.instruments", _ct));
         // Unlock ran on the session that took the lock: nothing is left held.
         Assert.Equal(0, await Locks(connectionString, granted: true));
     }
