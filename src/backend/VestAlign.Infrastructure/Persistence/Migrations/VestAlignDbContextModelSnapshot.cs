@@ -270,6 +270,66 @@ namespace VestAlign.Infrastructure.Persistence.Migrations
                     b.ToTable("instruments", "vestalign");
                 });
 
+            modelBuilder.Entity("VestAlign.Domain.Prospectuses.ProspectusDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("sha256")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("IngestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ingested_at");
+
+                    b.Property<Guid>("InstrumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instrument_id");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_current");
+
+                    b.Property<int>("PageCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("page_count");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Source", "VestAlign.Domain.Prospectuses.ProspectusDocument.Source#ProspectusSource", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("source_kind");
+
+                            b1.Property<string>("Url")
+                                .HasColumnType("text")
+                                .HasColumnName("source_url");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_prospectus_documents");
+
+                    b.HasIndex("InstrumentId", "Hash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_prospectus_documents_instrument_sha256");
+
+                    b.ToTable("prospectus_documents", "vestalign");
+                });
+
             modelBuilder.Entity("VestAlign.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -294,6 +354,53 @@ namespace VestAlign.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_assessments_users_owner_id");
+                });
+
+            modelBuilder.Entity("VestAlign.Domain.Prospectuses.ProspectusDocument", b =>
+                {
+                    b.HasOne("VestAlign.Domain.Catalog.Instrument", null)
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_prospectus_documents_instruments_instrument_id");
+
+                    b.OwnsMany("VestAlign.Domain.Prospectuses.ProspectusSection", "Sections", b1 =>
+                        {
+                            b1.Property<Guid>("ProspectusDocumentId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("prospectus_document_id");
+
+                            b1.Property<string>("Kind")
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("kind");
+
+                            b1.Property<bool>("IsTruncated")
+                                .HasColumnType("boolean")
+                                .HasColumnName("is_truncated");
+
+                            b1.Property<int>("Ordinal")
+                                .HasColumnType("integer")
+                                .HasColumnName("ordinal");
+
+                            b1.Property<string>("Text")
+                                .IsRequired()
+                                .HasMaxLength(20000)
+                                .HasColumnType("character varying(20000)")
+                                .HasColumnName("text");
+
+                            b1.HasKey("ProspectusDocumentId", "Kind")
+                                .HasName("pk_prospectus_sections");
+
+                            b1.ToTable("prospectus_sections", "vestalign");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProspectusDocumentId")
+                                .HasConstraintName("fk_prospectus_sections_prospectus_documents_prospectus_documen");
+                        });
+
+                    b.Navigation("Sections");
                 });
 
             modelBuilder.Entity("VestAlign.Domain.Users.User", b =>

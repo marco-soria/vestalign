@@ -6,6 +6,7 @@
     <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="PdfPig" />
   </ItemGroup>
 
   <ItemGroup>
@@ -16,6 +17,10 @@
   <ItemGroup>
     <!-- The dated instrument manifests, linked from samples/ (never copied); the startup import applies the newest. -->
     <EmbeddedResource Include="..\..\..\samples\instruments\vanguard-sample-*.json" LogicalName="VestAlign.Catalog.%(Filename)%(Extension)" Link="Catalog\Manifests\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VestAlign.Infrastructure.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>

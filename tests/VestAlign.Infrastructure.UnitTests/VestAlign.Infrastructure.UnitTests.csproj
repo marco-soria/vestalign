@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Infrastructure without a database: the PDF extractor, the guarded fetcher and the address classifier. -->
+    <ProjectReference Include="..\..\src\backend\VestAlign.Infrastructure\VestAlign.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\SyntheticProspectusPdf.cs" Link="Shared\SyntheticProspectusPdf.cs" />
+  </ItemGroup>
+
+</Project>
