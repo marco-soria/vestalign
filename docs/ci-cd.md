@@ -26,7 +26,8 @@ The decisions guard counts deleted lines in `git diff --numstat origin/<base>...
 line is one deletion plus one addition, so appending passes and any edit or removal fails.
 
 Dependabot (`.github/dependabot.yml`) opens monthly grouped minor and patch updates for NuGet and GitHub Actions;
-majors are adopted in dedicated briefs. The `npm` (pnpm) and `docker` ecosystems are added with the web app.
+majors are adopted in dedicated briefs. The `npm` (pnpm) and `docker` (web Dockerfile base images) ecosystems cover the
+web app. `Aspire.*` is ignored until the coordinated Aspire bump (VA-R-008).
 
 Lint workflow files locally with the pinned actionlint image (no npx, no pnpm dlx), from the repo root in PowerShell:
 ```powershell
@@ -34,12 +35,14 @@ docker run --rm -v "${PWD}:/repo" -w /repo rhysd/actionlint@sha256:b1934ee5f1c50
 ```
 From Git Bash, prefix it with `MSYS_NO_PATHCONV=1` and use `$(pwd -W)`, or the `/repo` paths are rewritten.
 
-## Planned (Brief #7, Compose readiness)
-Same shape as FinGuard, to meet the joint deployment contract (`docs/vps-joint-deploy-contract.md`, rows 11 and 14):
-- `compose-smoke` job in `ci.yml`, when both `dotnet` and `frontend` are true: publishes the Compose stack from the
-  AppHost, builds both images, starts the stack and checks it through the web entry container.
-- `.github/workflows/images.yml`: runs on `workflow_run` of CI, only when CI succeeded for a push to `main`; builds the
-  commit CI tested and pushes the api and web images to GHCR with immutable SHA tags (and `main`). Also
-  `workflow_dispatch`. The deployment step comes with the joint Phase 6 briefs.
+## Compose readiness (Brief #7, ADR-0008)
+- `hygiene` also runs actionlint (pinned image digest, as above) and `40-vestalign-config.test.sh` (bash).
+- `compose-smoke` job, when both `dotnet` and `frontend` are true: `scripts/compose-smoke.ps1` builds both images,
+  starts `deploy/compose/docker-compose.yaml` with `compose.local.yml` and checks the stack through the web entry
+  container; it always ends with `docker compose down`. `ci-gate` needs it.
+- `.github/workflows/images.yml`: runs on `workflow_run` of CI, only when CI succeeded for a `push` to `main` in this
+  repository, checks out the commit CI tested and pushes `ghcr.io/marco-soria/vestalign-api` and `vestalign-web`
+  tagged with the SHA and `main` (`packages: write` on that job only). Also `workflow_dispatch` (platform input). The
+  deployment step comes with the joint Phase 6 briefs. After the first run, link both GHCR packages to the repository.
 
 No CD to any cloud: VestAlign is deployed only on the shared VPS (ADR-0005).

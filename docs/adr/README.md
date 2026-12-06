@@ -12,3 +12,4 @@ ADR to change its meaning: add a new one that supersedes it. FinGuard's ADRs are
 | [0005](0005-local-first-joint-vps-deployment.md) | Local first, joint VPS deployment with FinGuard | Accepted |
 | [0006](0006-identity-entra-external-id-user-owned-data.md) | Identity: Entra External ID, user-owned data, admin role | Accepted |
 | [0007](0007-instrument-universe-and-citations.md) | Instrument universe, prospectus ingestion and section citations | Accepted |
+| [0008](0008-compose-deployment-shape.md) | Compose deployment shape | Accepted |
