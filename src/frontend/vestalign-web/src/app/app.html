@@ -4,15 +4,25 @@
       <app-brand-mark />
       <span class="app-name">VestAlign</span>
     </a>
-    <button
-      matIconButton
-      type="button"
-      [attr.aria-label]="themeLabel()"
-      [matTooltip]="themeLabel()"
-      (click)="theme.toggle()"
-    >
-      <mat-icon [svgIcon]="themeIcon()" />
-    </button>
+    <div class="app-actions">
+      @if (isCatalogAdmin()) {
+        <span class="app-badge">Catalog admin</span>
+      }
+      @if (auth.isAuthenticated()) {
+        <button matButton type="button" (click)="auth.signOut()">Sign out</button>
+      } @else {
+        <a matButton routerLink="/login">Sign in</a>
+      }
+      <button
+        matIconButton
+        type="button"
+        [attr.aria-label]="themeLabel()"
+        [matTooltip]="themeLabel()"
+        (click)="theme.toggle()"
+      >
+        <mat-icon [svgIcon]="themeIcon()" />
+      </button>
+    </div>
   </mat-toolbar>
 </header>
 <app-disclaimer-banner />
