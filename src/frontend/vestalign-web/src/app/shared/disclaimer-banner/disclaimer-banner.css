@@ -1,0 +1,8 @@
+.disclaimer {
+  margin: 0;
+  padding: 0.5rem 1.5rem;
+  background-color: var(--va-note-bg);
+  color: var(--va-note-fg);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  font: var(--mat-sys-body-small);
+}

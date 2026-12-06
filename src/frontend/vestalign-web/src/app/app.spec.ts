@@ -1,0 +1,47 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { App } from './app';
+import { registerThemeIcons } from './core/theme/theme-icons';
+import { ThemeService } from './core/theme/theme.service';
+
+describe('App', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    TestBed.runInInjectionContext(registerThemeIcons);
+  });
+
+  afterEach(() => (document.documentElement.style.colorScheme = ''));
+
+  const render = () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  it('renders the brand name, the disclaimer, the outlet and the footer', () => {
+    const element = render().nativeElement as HTMLElement;
+
+    expect(element.querySelector('header a')?.textContent?.trim()).toBe('VestAlign');
+    expect(element.querySelector('header svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(element.querySelector('[role="note"]')).not.toBeNull();
+    expect(element.querySelector('main router-outlet')).not.toBeNull();
+    expect(element.querySelector('footer')).not.toBeNull();
+  });
+
+  it('cycles the theme from the header button and names the next theme', () => {
+    const fixture = render();
+    const button = (fixture.nativeElement as HTMLElement).querySelector('header button')!;
+    expect(button.getAttribute('aria-label')).toBe('Theme: system. Switch to light theme');
+
+    (button as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(TestBed.inject(ThemeService).mode()).toBe('light');
+    expect(button.getAttribute('aria-label')).toBe('Theme: light. Switch to dark theme');
+  });
+});

@@ -1,0 +1,36 @@
+<section class="home" aria-labelledby="home-title">
+  <h1 id="home-title">Find investments that match your risk profile</h1>
+  <ol class="steps">
+    <li>
+      <strong>Questionnaire.</strong> Answer ten questions about your situation and attitude to
+      risk.
+    </li>
+    <li><strong>Profile.</strong> Get a risk profile computed by fixed, published rules.</li>
+    <li>
+      <strong>Recommendation.</strong> See matching Vanguard funds and ETFs, with reasons and
+      sources.
+    </li>
+  </ol>
+  <div class="start">
+    <!-- aria-disabled, not disabled: the button stays focusable so keyboard users reach the hint. No click handler. -->
+    <button
+      matButton="filled"
+      type="button"
+      disabled
+      disabledInteractive
+      aria-describedby="start-hint"
+    >
+      Start assessment
+    </button>
+    <span id="start-hint">Available soon</span>
+  </div>
+  <p class="api-status" role="status">
+    @if (alive.hasValue()) {
+      API online
+    } @else if (alive.error()) {
+      API unreachable
+    } @else {
+      Checking the API…
+    }
+  </p>
+</section>

@@ -1,0 +1,15 @@
+/* App-level semantic tokens. Component CSS uses only these and `--mat-sys-*`, never literal colors. `light-dark()`
+   follows the `color-scheme` the ThemeService sets on <html>. Brand teal around OKLCH hue 175; every text pair meets
+   WCAG AA (4.5:1) in light and dark (ratios in docs/decisions.md, Brief #3 delta). */
+:root {
+  --va-brand: light-dark(oklch(48% 0.11 175), oklch(75% 0.12 175));
+  --va-brand-hover: light-dark(oklch(42% 0.1 175), oklch(82% 0.1 175));
+  --va-on-brand: light-dark(oklch(100% 0 0), oklch(20% 0.03 175));
+  --va-note-bg: light-dark(oklch(95% 0.03 175), oklch(28% 0.04 175));
+  --va-note-fg: light-dark(oklch(30% 0.05 175), oklch(92% 0.03 175));
+}
+
+/* The page renderStartupError writes when the app cannot start (no Angular, so a global rule). */
+.startup-error {
+  padding: 1.5rem;
+}

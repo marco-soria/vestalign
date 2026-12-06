@@ -64,8 +64,8 @@ docs/                          baseline, decisions, ADRs, briefs, runbooks, cont
 ## Closing a work session
 Same protocol as FinGuard: `scripts/dev-session.ps1 -Snapshot` first, `-StartAspire` to start, `-Stop` before the
 final message, then the Close-out block (stopped processes, `git log --oneline main..HEAD`,
-`git diff --stat main...HEAD`, PR body path `.git/vestalign-pr-body.md`, the owner's push and `gh pr create` commands).
-Until Brief #1 adds the script, run no long-lived processes.
+`git diff --stat main...HEAD`, PR body path `.git/vestalign-pr-body.md`, the owner's push and `gh pr create` commands,
+and the owner's after-merge commands `git switch main; git pull --ff-only; git branch -D <branch>`).
 
 ## Conventions
 - Everything in the repo is English: code, comments, docs, commits, UI text, errors.

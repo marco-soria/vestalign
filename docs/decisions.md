@@ -4,6 +4,67 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-05 (Brief #3 execution: Angular web app)
+
+Brief #3 executed on `feat/angular-web-app`: `src/frontend/vestalign-web` (Angular 22 SPA, pnpm only) with
+`runtime-config.json` loaded before bootstrap, the VestAlign shell (VA brand mark, system/light/dark theme, persistent
+educational disclaimer, footer), a home page with the `/alive` status, the Aspire `web` resource on port 4200 and the dev
+proxy. CI's `frontend` job switches on.
+
+### Resolved versions (registry, 2026-12-05, stable only)
+| Package | Version | Notes |
+| --- | --- | --- |
+| pnpm | 11.29.0 | `packageManager` field (latest 11.x; latest overall is 12.26.0, not used: two-document lockfile) |
+| Node | 24.16.0 local, `engines` `^24.15.0` | Angular 22.3 requires `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0` |
+| @angular/cli, @angular/build | 22.3.0 | Scaffold: zoneless, Vitest, no SSR, `--ai-config none` |
+| @angular/core and framework packages | 22.3.2 | |
+| @angular/material, @angular/cdk | 22.3.2 | |
+| angular-eslint, @angular-eslint/builder | 22.8.0 | Flat config, identical to FinGuard's `eslint.config.js` |
+| eslint / typescript-eslint | 10.16.0 / 8.72.2 | Chosen by the angular-eslint schematic |
+| TypeScript | 6.0.3 | `~6.0.2` (Angular 22 range) |
+| Vitest / jsdom | 5.1.2 / 31.0.1 | |
+| @playwright/test | 1.65.2 | Only for `scripts/render-favicons.mjs` until E2E (Brief #10); same version as FinGuard |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-043 | pnpm 11.29.0 through the legacy `packageManager` field; `pnpm-workspace.yaml` with `shellEmulator: true` and `allowBuilds` denying `@parcel/watcher`, `esbuild`, `lmdb`, `msgpackr-extract` (prebuilt binaries) | As FinGuard. Lockfile is single-document (`lockfileVersion: '9.0'` on line 1) |
+| VA-D-044 | Brand tokens in `src/styles.css`: `--va-brand` `light-dark(oklch(48% 0.11 175), oklch(75% 0.12 175))`, `--va-brand-hover`, `--va-on-brand`, `--va-note-bg`, `--va-note-fg`. Material is themed with `mat.theme` (cyan primary, spring-green tertiary as the closest palettes) and `mat.theme-overrides` maps `primary`/`on-primary` to `--va-brand`/`--va-on-brand`; `mat.strong-focus-indicators` in the brand color | Contrast ratios below |
+| VA-D-045 | Runtime config: `{ "apiBaseUrl": "" }` only; unknown keys, invalid JSON and a missing file stop the start with the startup error page. `apiBaseUrl` is empty or an `https` origin without a path. Exposed as the frozen `RUNTIME_CONFIG` injection token | Brief #6 adds `auth` to the known keys |
+| VA-D-046 | Theme modes cycle system → light → dark, stored as `vestalign.theme` (`system` stored too); `color-scheme` on `<html>` is `light dark` for system | FinGuard stores only light/dark; VestAlign has the explicit system mode the brief asked for |
+| VA-D-047 | "Start assessment" is a Material button with `disabled` + `disabledInteractive`: it renders `aria-disabled="true"` without the `disabled` attribute, stays focusable, has no click handler and is described by "Available soon" (`aria-describedby`) | Owner's review of the plan |
+| VA-D-048 | `HealthApi.alive()` is an `httpResource.text` on `${apiBaseUrl}/alive` with a 5 s `timeout` | With the `api` resource stopped, Aspire's endpoint proxy accepted the connection and never answered (`curl` timed out after 90 s), so the page stayed on "Checking the API…" |
+| VA-D-049 | Dev proxy forwards `/api`, `/health` and `/alive` to `API_HTTPS \|\| API_HTTP` and throws without them; `web` resource `AddJavaScriptApp(..., runScriptName: "start").WithPnpm(["--frozen-lockfile"]).WithHttpEndpoint(port: 4200, env: "PORT").WithReference(api).WaitFor(api)` | Same paths the nginx entry container forwards (Brief #7) |
+| VA-D-050 | Brand mark: "VA" monogram whose V right stroke and A left stroke rise in parallel (the alignment motif), strokes on a brand tile; `public/favicon.svg` uses the light-theme colors (`#00715a`, white); ICO and apple-touch PNG rendered by `scripts/render-favicons.mjs` (adapted from FinGuard) | |
+| VA-D-051 | The footer's "Methodology" link is a placeholder anchor `#methodology` until a methodology page exists | As the brief; replace in Phase 1 |
+| VA-D-052 | `.claude/rules/testing.md` created with a frontend section only; backend testing rules arrive with Brief #4 | VestAlign had no `testing.md` |
+
+### Measured contrast (WCAG 2, sRGB; surface from the compiled `--mat-sys-surface`: `#f7faf9` light, `#101414` dark)
+| Pair | Light | Dark |
+| --- | --- | --- |
+| `--va-on-brand` on `--va-brand` | 6.00:1 | 8.52:1 |
+| `--va-brand` text on surface | 5.71:1 | 8.80:1 |
+| `--va-brand-hover` text on surface | 7.42:1 | 11.08:1 |
+| `--va-on-brand` on `--va-brand-hover` | 7.79:1 | 10.73:1 |
+| `--va-note-fg` on `--va-note-bg` (disclaimer) | 11.66:1 | 11.46:1 |
+| `--va-brand` on `--va-note-bg` | 5.24:1 | 6.81:1 |
+
+### Verified locally
+- `pnpm install --frozen-lockfile`, `pnpm lint` (0 problems), `CI=true pnpm test` (7 files, 40 tests), `pnpm build`;
+  `dotnet build -c Release` 0 warnings, `dotnet format --verify-no-changes` clean.
+- Aspire: `postgres`, `vestalign`, `api`, `web` running and healthy; `http://localhost:4200/alive` → `Healthy` through the
+  proxy; home says "API online"; with `aspire resource api stop` it says "API unreachable" (no console errors).
+- Disclaimer on every route in light and dark, at 320 px (no horizontal scroll) and 1280 px; theme choice survives a
+  reload; invalid `runtime-config.json` shows "VestAlign cannot start"; `/does-not-exist` redirects to `/`.
+- `pnpm start` without `API_HTTPS`/`API_HTTP` fails fast with the proxy error.
+- Not verified in a browser: blocked storage (covered by the `ThemeService` unit test only); CI on the PR (needs push).
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-011 | pnpm 12 is `latest`; staying on 11.x until Dependabot reads two-document lockfiles. The local pnpm 12.18.0 switches to 11.29.0 through Corepack | Re-check quarterly (FinGuard R-11) |
+| VA-R-012 | `@playwright/test` is installed before E2E exists only to render favicons; Dependabot will update it | Brief #10 takes it over |
+
 ## Delta 2026-12-05 (Brief #2 execution: solution skeleton)
 
 Brief #2 executed on `feat/solution-skeleton`: `VestAlign.slnx`, the four Clean Architecture layers, ServiceDefaults,

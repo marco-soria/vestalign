@@ -4,7 +4,7 @@ version: 2
 # Majors (.NET 11, a new Aspire major, ...) are adopted in dedicated briefs.
 # `update-types` in `ignore` scopes the rule to version updates only: Dependabot security updates
 # still open immediately, including for majors when the fix needs one.
-# The npm (pnpm) and docker ecosystems are added when src/frontend/vestalign-web exists (Briefs #3 and #7).
+# The docker ecosystem is added with the web entry container (Brief #7).
 updates:
   - package-ecosystem: nuget
     directory: /
@@ -25,3 +25,19 @@ updates:
     groups:
       actions-all:
         patterns: ["*"]
+
+  # Dependabot's npm ecosystem also covers pnpm (pnpm-lock.yaml).
+  - package-ecosystem: npm
+    directory: /src/frontend/vestalign-web
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 3 # PRs wait past pnpm 11's minimumReleaseAge window, or CI fails
+    groups:
+      web-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # Angular, angular-eslint and TypeScript majors go through `ng update` in a dedicated brief.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
