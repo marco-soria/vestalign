@@ -1,6 +1,6 @@
 # ADR-0004: Persistence: EF Core with repositories and read services
 
-- Status: Accepted
+- Status: Accepted, amended
 - Date: 2026-12-05
 
 ## Context
@@ -33,3 +33,9 @@ persistence technology and show a different read strategy.
 - `IApplicationDbContext` exposing `DbSet`s to `Application`: simpler, but leaks EF Core into use cases.
 - Dapper for reads: already shown in FinGuard.
 - Global query filters for ownership: hides the rule; FinGuard already shows them.
+
+## Amendments
+- 2026-12-06 — VA-D-112, VA-D-158, VA-D-160: suitability and catalog policies live in code as versioned objects, not
+  in the database; HybridCache holds only the active catalog (Briefs #8 and #11).
+- 2026-12-06 — VA-D-025, VA-D-031: the `vector` extension is created by a migration in Phase 3b and is part of the
+  final scope, not optional; see ADR-0009.

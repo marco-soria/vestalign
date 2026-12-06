@@ -84,6 +84,8 @@ and the owner's after-merge commands `git switch main; git pull --ff-only; git b
 - Never create a `git worktree` whose `node_modules` or other folders are links to the main checkout; measure and test
   in the normal checkout.
 - `docs/decisions.md` is append-only (CI-enforced). IDs `VA-D-###`, `VA-R-###`, `VA-Q-###`.
+- If a brief deviates from an ADR's decision, the same PR adds an entry to that ADR's `## Amendments` section; a
+  change of substance needs a new ADR. Never rewrite an accepted ADR's sections.
 - Error codes are stable `Area.Reason` strings (`Assessment.NotFound`, `Validation.Failed`, `RateLimit.Exceeded`);
   messages are fixed text, never input values. The Api returns them as the ProblemDetails `code` extension.
 - Nullable on, warnings as errors, `TimeProvider` instead of `DateTime.UtcNow`.

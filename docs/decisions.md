@@ -4,6 +4,60 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-06 (Brief #11a execution: documentation reconciliation)
+
+Brief #11a executed on `docs/reconcile-adrs-and-baseline`: ADR amendments, ADR-0009, the planning baseline roadmap and
+catalog sections, and the ADR amendment rule in `AGENTS.md` and the PR template. Documentation only. Owner approved
+the plan, the ADR-0004 policy amendment, no ADR-0003 amendment, and two extra baseline edits (section 8 pgvector fact,
+VA-R-005 row in section 9).
+
+### Planning decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-173 | ADR convention (option C): an accepted ADR's sections are never rewritten. A deviation becomes a dated entry (`YYYY-MM-DD — VA-D-xxx: what is now true (Brief #n)`) in an `## Amendments` section at the end, in the same PR, with status `Accepted, amended`. A change of substance gets a new ADR; the old one becomes `Superseded by ADR-00xx` (whole) or gets an amendment pointing to it (part) | Extends VA-D-163. In `AGENTS.md`, the PR template, the ADR index and baseline section 2 |
+| VA-D-174 | ADRs stay at decision level: HTTP verbs, mechanisms and file layouts belong in briefs and deltas | Owner |
+| VA-D-175 | Phase close-out: the last brief of each phase reconciles the ADRs and the baseline (roadmap status, sections that changed). Phase 1 is reconciled by Brief #11a | Owner |
+
+### Audit (deltas against ADR decisions)
+| ADR | Decision in conflict | VA-D | Action |
+| --- | --- | --- | --- |
+| 0006 | User provisioned by `POST /me`, not on first `GET /me` | 084 | None; already amended in Brief #11 |
+| 0007 | Catalog imported at startup, not by a seed command | 155 | None; already amended in Brief #11 |
+| 0007 | Semantic search over prospectus chunks is in scope with offline embeddings, not optional | 025..031, 109 | Amended; superseded in part by ADR-0009 |
+| 0004 | `vector` extension created by the Phase 3b migration, not by an optional phase | 012 → 025, 031 | Amended, refers to ADR-0009 |
+| 0004 | Policies live in code; HybridCache holds only the catalog, not "catalog and policies" | 112, 158, 160 | Amended (owner) |
+| 0003 | Error types gained `PreconditionRequired` (428) | 065 | Not amended (owner): an addition to the list, no contradiction; ADR-0004 already promises 428 |
+| 0003 | `IRequest<T>` base interface; one `ValidationError` instead of an error list | 066, 067 | Not amended: implementation detail |
+| 0005 | Local start through `dev-session.ps1`, not plain `aspire run`; images also tagged `main` | ADR-0008 §7 | Not amended: mechanisms; ADR-0008 already refines the image tags |
+| 0001 | Application must not depend on `System.Security.Claims` or `System.Text.Json.Serialization` | 100, 168 | Not amended: enforces the existing decision |
+| 0002, 0008 | None found | | |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-176 | ADR-0009 "Semantic exploration with pgvector and offline embeddings" written from the brief; it supersedes ADR-0007's last decision bullet and records VA-D-025..031 | VA-D-109 numbering |
+| VA-D-177 | `docs/adr/README.md` format paragraph mentions the `## Amendments` convention | Index is where readers look first |
+| VA-D-178 | Baseline: section 2 gets ADR-0008/0009 rows and a "Documentation rules" paragraph; section 4 the startup import; section 7 the status table and cut order (intro sentence kept); section 8 the pgvector fact points to ADR-0009; section 9 marks VA-R-001 (by VA-R-005) and VA-R-004 (by VA-D-031) superseded and adds VA-R-005, VA-R-008, VA-R-019 | Section 8 and the VA-R-005 row are owner-approved exceptions to "nothing else in the baseline changes" |
+
+### Verified locally
+- `git diff main...HEAD -- docs/adr`: in existing ADRs only status lines and `## Amendments` sections changed; the
+  README index and the new ADR-0009 otherwise.
+- The CI append-only check on `docs/decisions.md` (deleted lines against `main`): 0. Not verified: CI on the PR.
+
+### Deviations
+- Two extra baseline edits (section 8, VA-R-005 row), approved by the owner.
+- One sentence added to the ADR index format paragraph (VA-D-177).
+
+### Risks and flags
+None new.
+
+### Open questions
+None open.
+
+### Next step
+Owner: push `docs/reconcile-adrs-and-baseline`, open the PR, merge; re-upload `docs/planning-baseline.md`, the ADRs and
+`AGENTS.md` to the Claude project. Then Brief #12 (prospectus ingestion).
+
 ## Delta 2026-12-06 (Brief #11 execution: instrument catalog)
 
 Brief #11 executed on `feat/catalog-model`: catalog value objects, the `Instrument` aggregate and catalog policy v1,

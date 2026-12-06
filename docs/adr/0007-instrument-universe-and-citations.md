@@ -36,3 +36,5 @@ model. US fund summary prospectuses follow the fixed section structure of Form N
 ## Amendments
 - 2026-12-06 — VA-D-155: the catalog manifest is imported at startup after migrations, under the advisory lock
   (Brief #11).
+- 2026-12-06 — VA-D-025..031: semantic search over prospectus chunks is in scope with offline embeddings; superseded in
+  part by ADR-0009.
