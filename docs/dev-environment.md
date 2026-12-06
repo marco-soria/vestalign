@@ -41,6 +41,19 @@ docker buildx imagetools inspect pgvector/pgvector:pg18-trixie   # "Digest:" lin
    PostgreSQL update; a major one needs a dump and restore.
 3. `dotnet test --solution VestAlign.slnx` (integration tests pull the new digest; the AppHost tests assert the model
    carries it).
+4. Copy the same digest into `deploy/compose/compose.local.yml` and run `pwsh scripts/compose-smoke.ps1`.
+
+The container base images (ADR-0008) are pinned by multi-arch index digest with the tag kept beside it:
+```powershell
+docker buildx imagetools inspect nginxinc/nginx-unprivileged:stable-alpine           # web runtime
+docker buildx imagetools inspect node:24-alpine                                      # web build stage
+docker buildx imagetools inspect mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra   # api base
+```
+- `src/frontend/vestalign-web/Dockerfile` (`FROM` lines): Dependabot's `docker` ecosystem proposes updates monthly;
+  refresh by hand the same way when needed.
+- `ContainerBaseImage` in `src/backend/VestAlign.Api/VestAlign.Api.csproj`: Dependabot does not read it. Refresh it in
+  each majors review and after a .NET security patch, with the resolved date in its comment.
+- After either: `pwsh scripts/compose-smoke.ps1` (both images rebuilt, stack checked through web).
 
 ## Secrets
 No secrets in the repo. Since Aspire 17 the AppHost parameters (for example the generated

@@ -102,28 +102,28 @@ Separate SPA and API app registrations, email one-time code, self-service sign-u
 
 ---
 
-## VestAlign status (updated by Brief #5, 2026-12-06)
+## VestAlign status (updated by Brief #7, 2026-12-06)
 
 Copied from FinGuard's `docs/vps-joint-deploy-contract.md` v3. Everything above this line is the contract as agreed;
 VestAlign does not edit it. This table is updated by each VestAlign brief and taken to the FinGuard planning project
 at the end of Phase 5.
 
-| #   | Status | Where / what is planned |
+| #   | Status | Where / what is left |
 | --- | --- | --- |
-| 1   | Planned | Brief #2 (AppHost) and #7 (`Aspire.Hosting.Docker` aligned with the Aspire version, `Deploy:Target=compose`) |
-| 2   | Planned | Brief #7: `web` (nginx-unprivileged by digest) serves `/` and forwards `/api/`, `/health`, `/alive` to `api:8080` |
-| 3   | Planned | Brief #7: `deploy/compose/.env.example`; `VESTALIGN_DB_CONNECTION_STRING` |
-| 4   | Met (local) | `VestAlign.ServiceDefaults/Extensions.cs` `MapDefaultEndpoints`: `/health` (all checks incl. the EF Core database check, 5 s default check timeout) and `/alive` (self), anonymous, `no-store`, every environment, no model call |
-| 5   | Met (local) | `VestAlign.Infrastructure/Persistence/DatabaseMigrator.cs`: hosted startup step, `pg_advisory_lock(0x56455354414C4947)` ("VESTALIG"), `MigrateAsync`, unlock, all on one connection; history in `vestalign.__ef_migrations_history`. Tested with two hosts blocked on the lock at once |
-| 6   | Met (local) | AppHost database `vestalign`; Api connection name `vestalign` (`VestAlign.Infrastructure/DependencyInjection.cs`); default schema `vestalign` (`VestAlignDbContext`). Role `vestalign` on the VPS: Brief #7 |
-| 7   | Partly | API side (Brief #5): `VestAlign.Api/RequestProtection/ForwardedHeadersSetup.cs`, `X-Forwarded-For`/`-Proto`, `ForwardLimit = 1`, `ForwardedHeaders:KnownNetworks` (CIDR list, invalid fails the start), loopback only when empty, also under `ASPNETCORE_FORWARDEDHEADERS_ENABLED`. Entry container (`TRUSTED_PROXY_CIDR`, single `X-Forwarded-For`, known network `10.90.0.0/24` on the api): Brief #7 |
-| 8   | Partly | `VestAlign.ServiceDefaults/Extensions.cs`: console logs to stdout with message templates; OTLP exporter only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. JSON console in Brief #21 |
-| 9   | Met (local) | `VestAlign.Api/Authentication/AuthenticationSetup.cs`: JwtBearer with `Authentication__Schemes__Bearer__Authority`/`__Audience` from env (AppHost secret store locally), `access_as_user` fixed in code (fallback policy), `CatalogAdmin` policy on the `Catalog.Admin` app role; `/dev/token` only in Development without an authority, any other environment without one refuses to start. SPA: MSAL + PKCE, Entra values from `runtime-config.json`. Compose env and the VPS redirect URI: Brief #7 / Phase 6 |
-| 10  | Partly | `src/frontend/vestalign-web/public/runtime-config.json` (`apiBaseUrl` empty = same origin) loaded and validated before bootstrap, served by the dev server (Brief #3); written at container start in Brief #7 |
-| 11  | Planned | Brief #7: non-root images, base images pinned by digest, pnpm multi-stage build |
-| 12  | Planned | No in-process model; `docker stats` in compose-smoke (Brief #7), re-measured in Brief #21 |
-| 13  | Met (local) | `VestAlign.Api/RequestProtection/RateLimitingSetup.cs`, on by default: global per client IP 20/min, policies `reads` 120, `anonymous` 20, `uploads` 10, `assessments` 10 per minute (`appsettings.json`), 429 ProblemDetails with `Retry-After`, `/health` and `/alive` exempt. Signed-in requests are charged to a hash of the token's issuer and object id (Brief #6), anonymous ones to the client IP. Upload size limit (10 MB, prospectus PDFs) with the upload endpoint |
-| 14  | Planned | Brief #7: `images.yml` on `workflow_run` of CI for `main`, tags SHA and `main` |
+| 1   | Met (local) | `Aspire.Hosting.Docker` 17.0.0 = `AspireVersion` (VA-R-008); `Deploy:Target=compose` (default `local`, ADR-0008); `scripts/compose-publish.ps1` regenerates `deploy/compose/docker-compose.yaml` |
+| 2   | Met (local) | `web` (nginx-unprivileged by digest) serves `/` and forwards `/api/`, `/health`, `/alive` to `api:8080`; no host port in `docker-compose.yaml` (only `compose.local.yml` maps one). Shared proxy and TLS: deferred to V1 |
+| 3   | Met (local) | `deploy/compose/.env.example` (every variable, no ids or secrets); `VESTALIGN_DB_CONNECTION_STRING`, `ENTRA_*`, `TRUSTED_PROXY_CIDR`; nothing baked into either image |
+| 4   | Met (local) | `VestAlign.ServiceDefaults/Extensions.cs` `MapDefaultEndpoints`: `/health` (all checks incl. the EF Core database check, 5 s default check timeout) and `/alive` (self), anonymous, `no-store`, every environment, no model call. Reached through web in compose-smoke |
+| 5   | Met (local) | `VestAlign.Infrastructure/Persistence/DatabaseMigrator.cs`: hosted startup step, `pg_advisory_lock(0x56455354414C4947)` ("VESTALIG"), `MigrateAsync`, unlock, all on one connection; history in `vestalign.__ef_migrations_history`. Tested with two hosts blocked on the lock at once; runs in every compose-smoke |
+| 6   | Met (local) | Connection name `vestalign`, default schema `vestalign`; Compose reads `VESTALIGN_DB_CONNECTION_STRING`. Database and login role `vestalign` on the shared server: deferred to V2 |
+| 7   | Met (local) | Entry: `TRUSTED_PROXY_CIDR` (empty = trust nobody), one replacing `X-Forwarded-For`, `X-Forwarded-Proto` only from the trusted peer (`docker/proxy.conf`, `40-vestalign-config.sh`). Api: `ForwardedHeaders__KnownNetworks=10.90.0.0/24`, `ForwardLimit = 1`. compose-smoke shows a spoofed header does not change the rate-limit partition. Two real clients behind the shared proxy, and how the proxy joins the network (ADR-0008 consequences): deferred to V1/V2 |
+| 8   | Partly | Console logs to stdout with message templates (plain text); OTLP exporter only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (documented in `.env.example`). JSON console: Brief #21; telemetry backend: deferred to V3 |
+| 9   | Met (local) | JwtBearer authority and audience from `ENTRA_TENANT_*`/`ENTRA_API_CLIENT_ID` in Compose; `access_as_user` fixed in code; the SPA's client id, authority, scope and redirect URI from env via `runtime-config.json`; `/dev/token` only in Development (Compose runs Production). Redirect URI `https://vestalign.marcosoria.dev` registered in Entra: deferred to V1 |
+| 10  | Met (local) | `runtime-config.json` written at container start by `40-vestalign-config.sh` (`apiBaseUrl` empty = same origin); missing or invalid values stop the container; script tests in CI |
+| 11  | Met (local) | Non-root (web uid 101, api uid 1654), multi-stage pnpm build, every base image pinned by multi-arch digest (the api's `ContainerBaseImage` keeps the tag beside it); sizes web 61 MB, api 176 MB (chiseled-extra, VA-D-101) |
+| 12  | Met (local), measured | No in-process model; AI off. compose-smoke prints `docker stats` for the api: 58.84, 58.11 and 58.62 MiB after startup, migrations and the smoke requests (three runs, 2026-12-06). `mem_limit` and real load: deferred to V1; re-measured in Brief #21 |
+| 13  | Met (local) | Rate limits on by default (`RateLimitingSetup.cs`: global per client 20/min, `reads` 120, `anonymous` 20, `uploads` 10, `assessments` 10 per minute); request bodies 10 MB in Kestrel (413 above, tested), 11 MB in nginx (VA-AR-002). The upload endpoint itself: Phase 2 |
+| 14  | Partly | `images.yml` (actionlint clean) runs on `workflow_run` of CI, only when CI succeeded for a push to `main` in this repository, builds the commit CI tested, tags SHA and `main`; also `workflow_dispatch`. First run after the merge (owner checks the GHCR packages). Deployment step: deferred to V3 |
 
 ## Amendment requests for the FinGuard planning project
 

@@ -13,7 +13,7 @@
            ADR-0007).
          - Not taken from FinGuard: Wolverine, Dapper, CsvHelper, Azure.*, Aspire.Hosting.Azure.*, Ollama, AI packages,
            Azure Monitor exporter, Microsoft.Extensions.Diagnostics.Testing. -->
-    <AspireVersion>17.0.1</AspireVersion>
+    <AspireVersion>17.0.0</AspireVersion>
     <!-- 17.0.0 never shipped stable for this package; 17.0.1's net10.0 dependencies stay on 10.0.x and it has no
          Aspire.Hosting dependency, so it runs beside AspireVersion 17.0.0 (as FinGuard). Moves to AspireVersion with
          the 17.0.1 bump. -->
