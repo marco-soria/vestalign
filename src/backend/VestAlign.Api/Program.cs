@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using VestAlign.Api;
 using VestAlign.Api.ApiDocs;
+using VestAlign.Api.Authentication;
 using VestAlign.Api.Endpoints;
 using VestAlign.Api.Errors;
 using VestAlign.Api.RequestProtection;
@@ -15,6 +16,7 @@ builder.AddInfrastructure();
 builder.AddVestAlignApiDocs();
 builder.AddVestAlignForwardedHeaders();
 builder.AddVestAlignRateLimiting();
+builder.AddVestAlignAuthentication();
 
 // RFC 9457 for every error the Api writes: results, exceptions and bare status codes (404, 405).
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
@@ -26,11 +28,19 @@ var app = builder.Build();
 app.UseVestAlignForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+// Authentication first, so the rate limiter can charge a signed-in caller to its own partition; authorization after it,
+// so a flood of rejected calls is still limited.
+app.UseAuthentication();
 app.UseRateLimiter();
+app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.MapVestAlignApiDocs();
 app.V1().MapMetaEndpoints();
+if (app.UsesDevTokenIssuer())
+{
+    app.MapDevTokenEndpoints();
+}
 
 app.Run();
 

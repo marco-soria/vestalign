@@ -27,7 +27,7 @@ public sealed class RequestProtectionTests(PostgresFixture postgres)
         await using var factory = new VestAlignApiFactory(postgres.ConnectionString, configure: builder =>
         {
             ErrorProbe.Map(builder);
-            builder.UseEnvironment("Production");
+            EntraTokens.UseEnvironment(builder, "Production");
         });
         using var client = factory.CreateClient();
 
