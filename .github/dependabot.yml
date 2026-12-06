@@ -4,7 +4,6 @@ version: 2
 # Majors (.NET 11, a new Aspire major, ...) are adopted in dedicated briefs.
 # `update-types` in `ignore` scopes the rule to version updates only: Dependabot security updates
 # still open immediately, including for majors when the fix needs one.
-# The docker ecosystem is added with the web entry container (Brief #7).
 updates:
   - package-ecosystem: nuget
     directory: /
@@ -44,3 +43,13 @@ updates:
       # Angular, angular-eslint and TypeScript majors go through `ng update` in a dedicated brief.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+
+  # Base images of the web entry container (Dockerfile FROM lines, pinned by digest). The api's ContainerBaseImage is
+  # an MSBuild property Dependabot does not read: refresh it as docs/dev-environment.md says.
+  - package-ecosystem: docker
+    directory: /src/frontend/vestalign-web
+    schedule:
+      interval: monthly
+    groups:
+      web-base-images:
+        patterns: ["*"]
