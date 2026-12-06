@@ -4,6 +4,10 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-06 (chore: Dependabot ignores Node majors)
+
+- VA-D-121: the Dependabot `docker` entry ignores `node` semver-major updates (Node 25 is not LTS; LTS moves are adopted in a dedicated brief, like Angular and .NET); digest, minor and patch updates of `node:24-alpine` still arrive, and the owner closes the Node 25 PR with `@dependabot ignore this major version`.
+
 ## Delta 2026-12-06 (Brief #8 execution: suitability domain)
 
 Brief #8 executed on `feat/suitability-domain`: value objects, the policy model, `SuitabilityPolicies.V1`, `AnswerSet`
