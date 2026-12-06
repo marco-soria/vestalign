@@ -3,7 +3,7 @@ using static VestAlign.ArchitectureTests.VestAlignArchitecture;
 
 namespace VestAlign.ArchitectureTests;
 
-// Layer rules from AGENTS.md (architecture rules 1 and 2). Rules on endpoints and handlers arrive with Brief #5.
+// Layer rules from AGENTS.md (architecture rules 1 and 2). Rules on endpoints and handlers: BuildingBlockRulesTests.
 public sealed class LayerRulesTests
 {
     [Fact]
