@@ -1,0 +1,50 @@
+using static ArchUnitNET.Fluent.ArchRuleDefinition;
+using static VestAlign.ArchitectureTests.VestAlignArchitecture;
+
+namespace VestAlign.ArchitectureTests;
+
+// Layer rules from AGENTS.md (architecture rules 1 and 2). Rules on endpoints and handlers arrive with Brief #5.
+public sealed class LayerRulesTests
+{
+    [Fact]
+    public void Domain_Types_DependOnNoOtherLayerOrPackage()
+    {
+        Check(Types().That().Are(TypesIn(DomainAssembly)).Should()
+            .NotDependOnAny(TypesIn(ApplicationAssembly)).AndShould()
+            .NotDependOnAny(TypesIn(InfrastructureAssembly)).AndShould()
+            .NotDependOnAny(TypesIn(ApiAssembly)).AndShould()
+            .NotDependOnAny(TypesUnder("Microsoft.EntityFrameworkCore")).AndShould()
+            .NotDependOnAny(TypesUnder("Npgsql")).AndShould()
+            .NotDependOnAny(TypesUnder("Microsoft.AspNetCore")).AndShould()
+            .NotDependOnAny(TypesUnder("Microsoft.Extensions")).AndShould()
+            .NotDependOnAny(TypesUnder("System.Text.Json.Serialization"))
+            .WithoutRequiringPositiveResults());
+    }
+
+    [Fact]
+    public void Application_Types_DependOnNoOuterLayerOrInfrastructurePackage()
+    {
+        Check(Types().That().Are(TypesIn(ApplicationAssembly)).Should()
+            .NotDependOnAny(TypesIn(InfrastructureAssembly)).AndShould()
+            .NotDependOnAny(TypesIn(ApiAssembly)).AndShould()
+            .NotDependOnAny(TypesUnder("Microsoft.EntityFrameworkCore")).AndShould()
+            .NotDependOnAny(TypesUnder("Npgsql")).AndShould()
+            .NotDependOnAny(TypesUnder("Microsoft.AspNetCore"))
+            .WithoutRequiringPositiveResults());
+    }
+
+    [Fact]
+    public void Infrastructure_Types_DoNotDependOnApi()
+    {
+        Check(Types().That().Are(TypesIn(InfrastructureAssembly)).Should().NotDependOnAny(TypesIn(ApiAssembly))
+            .WithoutRequiringPositiveResults());
+    }
+
+    [Fact]
+    public void EntityFrameworkCore_IsUsedOnlyByInfrastructure()
+    {
+        Check(Types().That().AreNot(TypesIn(InfrastructureAssembly)).Should()
+            .NotDependOnAny(TypesUnder("Microsoft.EntityFrameworkCore"))
+            .WithoutRequiringPositiveResults());
+    }
+}
