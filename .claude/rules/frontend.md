@@ -23,8 +23,8 @@ paths:
   attribute API. No third-party font or icon CDNs (system font stack).
 - Component CSS uses `--mat-sys-*` and the app's `--va-*` tokens (`src/styles.css`) only, never literal colors, so light
   and dark both work. Every text pair meets WCAG AA 4.5:1 in both themes; record new ratios in the decisions delta.
-- `ThemeService` (`core/theme/`) owns `color-scheme` on <html>; nothing else sets it. Modes cycle system → light → dark
-  and are stored in `localStorage` behind try/catch.
+- `ThemeService` (`core/theme/`) owns `color-scheme` on <html>; nothing else sets it. One button toggles light and dark
+  (no stored choice follows the OS); the choice is stored in `localStorage` behind try/catch.
 - Never colour alone: a state shows as text (plus colour if useful).
 - Icons are inline SVGs registered once at startup with `MatIconRegistry.addSvgIconLiteral` from constant strings
   (attribution in `THIRD-PARTY-NOTICES.md`). No icon font, no `bypassSecurityTrust*` on anything but those constants.

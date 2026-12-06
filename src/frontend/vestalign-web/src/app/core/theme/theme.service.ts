@@ -1,37 +1,29 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, inject, Injectable, signal } from '@angular/core';
 
-export type ThemeMode = 'system' | 'light' | 'dark';
+export type Theme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'vestalign.theme';
 
-/** The toggle's cycle: system → light → dark → system. */
-export const THEME_ORDER: readonly ThemeMode[] = ['system', 'light', 'dark'];
-
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-const isThemeMode = (value: unknown): value is ThemeMode =>
-  THEME_ORDER.includes(value as ThemeMode);
+// A stored `system` (the three-state selector of Brief #3) or anything unknown counts as no choice.
+const isTheme = (value: unknown): value is Theme => value === 'light' || value === 'dark';
 
 /**
  * Owns `color-scheme` on <html>. The `--mat-sys-*` and `--va-*` tokens are `light-dark()` values, so this one
- * property switches the whole app. `system` sets `light dark` and the browser follows the operating system live.
- * The choice is stored in `localStorage`; when storage is blocked it lasts for this page only.
+ * property switches the whole app. Without a stored choice it is `light dark` and the browser follows the operating
+ * system live; a toggle stores `light` or `dark` in `localStorage`. There is no way back to "follow the system" other
+ * than clearing the storage (accepted limitation, as FinGuard D-319).
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly document = inject(DOCUMENT);
-  private readonly selected = signal<ThemeMode>(this.read());
+  private readonly stored = signal<Theme | null>(this.read());
   private readonly osDark = signal(false);
 
-  /** The user's choice. */
-  readonly mode = this.selected.asReadonly();
-
-  /** The theme on screen: the choice, or the operating system's for `system`. */
-  readonly effective = computed<'light' | 'dark'>(() => {
-    const mode = this.selected();
-    return mode === 'system' ? (this.osDark() ? 'dark' : 'light') : mode;
-  });
+  /** The theme on screen: the stored choice, otherwise the operating system's. */
+  readonly effective = computed<Theme>(() => this.stored() ?? (this.osDark() ? 'dark' : 'light'));
 
   constructor() {
     const media = this.document.defaultView?.matchMedia?.(DARK_QUERY);
@@ -43,28 +35,27 @@ export class ThemeService {
 
   /** Called once at startup (`provideAppInitializer`), so the stored theme applies before the first render. */
   apply(): void {
-    const mode = this.selected();
-    this.document.documentElement.style.colorScheme = mode === 'system' ? 'light dark' : mode;
+    this.document.documentElement.style.colorScheme = this.stored() ?? 'light dark';
   }
 
-  /** Moves to the next mode in `THEME_ORDER` and stores it. */
-  cycle(): void {
-    const next = THEME_ORDER[(THEME_ORDER.indexOf(this.selected()) + 1) % THEME_ORDER.length];
-    this.selected.set(next);
+  /** Switches to the opposite of what is on screen and stores it. */
+  toggle(): void {
+    const theme: Theme = this.effective() === 'dark' ? 'light' : 'dark';
+    this.stored.set(theme);
     this.apply();
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, next);
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
       // Storage blocked (private mode, policy): the choice lasts for this page only.
     }
   }
 
-  private read(): ThemeMode {
+  private read(): Theme | null {
     try {
       const stored = localStorage.getItem(THEME_STORAGE_KEY);
-      return isThemeMode(stored) ? stored : 'system';
+      return isTheme(stored) ? stored : null;
     } catch {
-      return 'system';
+      return null;
     }
   }
 }

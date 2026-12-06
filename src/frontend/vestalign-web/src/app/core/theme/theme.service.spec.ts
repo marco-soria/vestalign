@@ -33,13 +33,12 @@ describe('ThemeService', () => {
     document.documentElement.style.colorScheme = '';
   });
 
-  it('starts in system mode and follows the operating system when nothing is stored', () => {
+  it('follows the operating system live when nothing is stored', () => {
     const os = fakeOs(true);
 
     const service = create();
     service.apply();
 
-    expect(service.mode()).toBe('system');
     expect(service.effective()).toBe('dark');
     expect(colorScheme()).toBe('light dark');
 
@@ -48,7 +47,7 @@ describe('ThemeService', () => {
   });
 
   it.each(['light', 'dark'] as const)(
-    'reads a stored %s choice and sets color-scheme',
+    'reads a stored %s choice over the operating system and sets color-scheme',
     (stored) => {
       fakeOs(stored === 'light');
       localStorage.setItem(THEME_STORAGE_KEY, stored);
@@ -56,36 +55,50 @@ describe('ThemeService', () => {
       const service = create();
       service.apply();
 
-      expect(service.mode()).toBe(stored);
       expect(service.effective()).toBe(stored);
       expect(colorScheme()).toBe(stored);
     },
   );
 
-  it('treats an unknown stored value as system', () => {
-    localStorage.setItem(THEME_STORAGE_KEY, 'purple');
+  it.each(['system', 'purple'])(
+    'ignores a stored %s and follows the operating system',
+    (stored) => {
+      fakeOs(true);
+      localStorage.setItem(THEME_STORAGE_KEY, stored);
 
-    expect(create().mode()).toBe('system');
-  });
+      const service = create();
+      service.apply();
 
-  it('cycles system, light, dark, system and stores each choice', () => {
-    fakeOs(false);
+      expect(service.effective()).toBe('dark');
+      expect(colorScheme()).toBe('light dark');
+    },
+  );
+
+  it.each([
+    [false, 'dark'],
+    [true, 'light'],
+  ] as const)('toggles from what is on screen (OS dark: %s) and stores %s', (osDark, expected) => {
+    fakeOs(osDark);
     const service = create();
-    const seen: string[] = [];
 
-    for (let i = 0; i < 3; i++) {
-      service.cycle();
-      seen.push(`${service.mode()}:${colorScheme()}:${localStorage.getItem(THEME_STORAGE_KEY)}`);
-    }
+    service.toggle();
 
-    expect(seen).toEqual(['light:light:light', 'dark:dark:dark', 'system:light dark:system']);
+    expect(service.effective()).toBe(expected);
+    expect(colorScheme()).toBe(expected);
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(expected);
+
+    service.toggle();
+
+    const back = expected === 'dark' ? 'light' : 'dark';
+    expect(service.effective()).toBe(back);
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(back);
   });
 
   it('works without matchMedia', () => {
     expect(create().effective()).toBe('light');
   });
 
-  it('keeps working when storage throws', () => {
+  it('still toggles for the page when storage throws', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked');
     });
@@ -94,11 +107,11 @@ describe('ThemeService', () => {
     });
 
     const service = create();
-    expect(service.mode()).toBe('system');
+    expect(service.effective()).toBe('light');
 
-    service.cycle();
+    service.toggle();
 
-    expect(service.mode()).toBe('light');
-    expect(colorScheme()).toBe('light');
+    expect(service.effective()).toBe('dark');
+    expect(colorScheme()).toBe('dark');
   });
 });
