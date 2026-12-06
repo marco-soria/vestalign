@@ -9,13 +9,15 @@ namespace VestAlign.Api.IntegrationTests;
 
 /// <summary>
 /// Test-only routes, added by the factory and never by the Api: <c>/test/errors/{ErrorType}</c> returns a failed result
-/// through <see cref="ResultExtensions.ToHttpResult(Result)"/>, <c>/test/throw</c> throws. They run after the Api's
+/// through <see cref="ResultExtensions.ToHttpResult(Result)"/>, <c>/test/throw</c> throws, <c>/test/body</c> reads the
+/// request body and answers 204. They run after the Api's
 /// pipeline, so the exception handler and the status-code pages wrap them as they wrap real endpoints.
 /// </summary>
 internal static class ErrorProbe
 {
     public const string ErrorsPath = "/test/errors/";
     public const string ThrowPath = "/test/throw";
+    public const string BodyPath = "/test/body";
 
     // Would leak if the handler wrote exception text: exception message, SQL and an input value.
     public const string ExceptionSecret = "SELECT secret FROM vestalign.answers WHERE answer = 'T5'";
@@ -36,6 +38,11 @@ internal static class ErrorProbe
                     throw new InvalidOperationException(ExceptionSecret);
                 }
 
+                if (path == BodyPath)
+                {
+                    return DrainBody(context);
+                }
+
                 if (path.StartsWith(ErrorsPath, StringComparison.Ordinal)
                     && Enum.TryParse<ErrorType>(path[ErrorsPath.Length..], out var type))
                 {
@@ -46,6 +53,12 @@ internal static class ErrorProbe
                 return Task.CompletedTask;
             });
         };
+
+        private static async Task DrainBody(HttpContext context)
+        {
+            await context.Request.Body.CopyToAsync(Stream.Null, context.RequestAborted);
+            context.Response.StatusCode = StatusCodes.Status204NoContent;
+        }
 
         private static Result Failure(ErrorType type) => type == ErrorType.Validation
             ? new ValidationError([

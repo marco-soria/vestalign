@@ -16,6 +16,8 @@ builder.AddInfrastructure();
 builder.AddVestAlignApiDocs();
 builder.AddVestAlignForwardedHeaders();
 builder.AddVestAlignRateLimiting();
+// Request bodies up to 10 MB, the prospectus upload limit (VA-AR-002); larger ones are 413. Kestrel's default is 30 MB.
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = 10 * 1024 * 1024);
 builder.AddVestAlignAuthentication();
 
 // RFC 9457 for every error the Api writes: results, exceptions and bare status codes (404, 405).

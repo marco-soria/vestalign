@@ -1,5 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <!-- SDK container (ADR-0008): `dotnet publish -t:PublishContainer`, no Dockerfile. Chiseled Ubuntu with ICU and tzdata
+       ("extra", so culture and time-zone behaviour match the default image), as FinGuard; no shell, so container health
+       checks go through web or the smoke script. Non-root `app` user (uid 1654), port 8080 (the image defaults).
+       Base pinned by the multi-arch index digest of mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra
+       (resolved 2026-12-06). Dependabot does not update this property: refresh it as docs/dev-environment.md says. -->
+  <PropertyGroup>
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:34effe1dcde0312696c4d45bcb8782f8b3f8dbc7b05510e4c80b3d7ba23252b6</ContainerBaseImage>
+    <ContainerRepository>vestalign-api</ContainerRepository>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
