@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using VestAlign.Api;
 using VestAlign.Api.ApiDocs;
+using VestAlign.Api.Endpoints;
 using VestAlign.Api.Errors;
 using VestAlign.Api.RequestProtection;
 using VestAlign.Application;
@@ -29,7 +30,7 @@ app.UseRateLimiter();
 
 app.MapDefaultEndpoints();
 app.MapVestAlignApiDocs();
-app.V1();
+app.V1().MapMetaEndpoints();
 
 app.Run();
 
