@@ -1,0 +1,95 @@
+.result {
+  max-width: 48rem;
+}
+
+h1 {
+  margin: 0 0 0.25rem;
+  font: var(--mat-sys-headline-medium);
+  color: var(--va-brand);
+}
+
+h2 {
+  margin: 1.5rem 0 0.75rem;
+  font: var(--mat-sys-title-large);
+}
+
+h3 {
+  margin: 1rem 0 0.5rem;
+  font: var(--mat-sys-title-medium);
+}
+
+.completed {
+  margin: 0 0 1rem;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.profile-text {
+  font: var(--mat-sys-body-large);
+}
+
+.meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.meter label {
+  display: block;
+  font-weight: 600;
+}
+
+.meter meter {
+  inline-size: 100%;
+  block-size: 1rem;
+}
+
+.meter-value {
+  margin: 0.25rem 0 0;
+}
+
+.reasons,
+.parameters {
+  padding-inline-start: 1.25rem;
+}
+
+.reasons li + li,
+.parameters li + li {
+  margin-top: 0.25rem;
+}
+
+.placeholder {
+  margin: 1.5rem 0;
+}
+
+.placeholder h2 {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.answers dt {
+  font-weight: 600;
+}
+
+.answers dd {
+  margin: 0 0 0.75rem;
+}
+
+.disclaimer {
+  margin: 1.5rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--va-note-bg);
+  color: var(--va-note-fg);
+  font: var(--mat-sys-body-small);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.answers-section {
+  margin: 1.5rem 0;
+}

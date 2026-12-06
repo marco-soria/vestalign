@@ -16,11 +16,19 @@ later deployed beside FinGuard on one VPS.
 | Phase | State | Scope |
 | --- | --- | --- |
 | 0 Foundations | Done | repo hygiene, central package management, base CI (Brief #1); Clean Architecture solution skeleton, Aspire AppHost with PostgreSQL 18 + pgvector, `/health` and `/alive` (Brief #2); Angular 22 web app with runtime config, light/dark theme toggle (follows the OS until chosen) and the educational disclaimer, run by Aspire (Briefs #3, #3a); backend test stack: unit, integration (Testcontainers), architecture and AppHost tests, run in CI (Brief #4); building blocks: results, mediator, ProblemDetails, startup migrations, request protection (Brief #5); identity: Entra External ID sign-in, development sign-in, `/api/v1/me` and the Catalog admin badge (Brief #6); Docker Compose deployment with one nginx entry container, compose-smoke in CI and images on GHCR (Brief #7) |
-| 1 Risk profile | In progress | suitability policy v1 and the deterministic risk profile scorer (Brief #8); questionnaire and assessment API with current profile and paged history (Brief #9); next: questionnaire and result UI |
+| 1 Risk profile | Done | suitability policy v1 and the deterministic risk profile scorer (Brief #8); questionnaire and assessment API with current profile and paged history (Brief #9); questionnaire, profile result, history and public methodology pages, `GET /api/v1/methodology`, Playwright end-to-end tests with axe checks (Brief #10) |
 | 2 Instruments | Planned | Instrument catalog and seed import, prospectus ingestion, catalog UI |
 | 3 Recommendation | Planned | Eligibility, ranking, immutable snapshots, citations, recommendation UI |
 | 4 Narrative | Planned | Template narrator; optional context narrator (local model) with a validator |
 | 5 Readiness | Planned | Hardening and the joint deployment contract rows |
+
+## Screenshots
+Questionnaire and a result (golden persona P03: Moderate, capped by a 1 to 2 year horizon), light and dark:
+
+| Light | Dark |
+| --- | --- |
+| ![Questionnaire, light theme](docs/images/questionnaire-light.png) | ![Questionnaire, dark theme](docs/images/questionnaire-dark.png) |
+| ![Risk profile result, light theme](docs/images/result-light.png) | ![Risk profile result, dark theme](docs/images/result-dark.png) |
 
 ## Stack
 .NET 10 (Minimal APIs, EF Core 10 + Npgsql), PostgreSQL 18, Aspire 17, Angular 22, Entra External ID. Versions are

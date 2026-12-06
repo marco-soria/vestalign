@@ -41,7 +41,7 @@ app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.MapVestAlignApiDocs();
-app.V1().MapMetaEndpoints().MapMeEndpoints().MapQuestionnaireEndpoints().MapAssessmentEndpoints();
+app.V1().MapMetaEndpoints().MapMethodologyEndpoints().MapMeEndpoints().MapQuestionnaireEndpoints().MapAssessmentEndpoints();
 if (app.UsesDevTokenIssuer())
 {
     app.MapDevTokenEndpoints();

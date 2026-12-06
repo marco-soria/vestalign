@@ -4,6 +4,75 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-06 (Brief #10 execution: questionnaire, result, history and methodology pages)
+
+Brief #10 executed on `feat/questionnaire-ui`: `GET /api/v1/methodology`, the `/meta` policy version fix, typed API
+clients and reason texts, the questionnaire, result, history and public methodology pages, the home profile line and
+header link, and Playwright end-to-end tests with axe checks. Phase 1 (risk profile) is done. Owner approved the plan
+with option A for the methodology wording and asked for the `/meta` fix in this brief.
+
+### Planning decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-139 | Methodology from the API: `GET /api/v1/methodology` (anonymous, rate policy `anonymous`, `Cache-Control: public, max-age=3600`) returns the current policy: questions with option codes and points, level bands, caps (reason code, question, option, maximum level), profile parameters, the scoring numbers and the disclaimer. The SPA renders it as-is; no rule is duplicated in the SPA | Integration test compares every value with `SuitabilityPolicies.Current` |
+| VA-D-140 | Option A (owner): the methodology response also carries the wording (section titles, question texts, option labels) from `QuestionnaireText.V1`, because `GET /questionnaire` needs a signed-in user and the methodology page is public. The questionnaire still never returns points (VA-D-123 unchanged) | Brief #10 said "wording from the questionnaire endpoint"; that would 401 for signed-out visitors |
+| VA-D-141 | Reason-code texts live in the SPA (`core/suitability/reason-text.ts`): the Brief #10 table, one sentence per profile, cap, notice and binding axis. An unknown code renders a neutral fallback (`Object.hasOwn`, so `toString` is unknown too) and never breaks a page. A spec fails when a code in the methodology fixture has no text; `methodology.e2e.ts` checks the live page shows no fallback | |
+| VA-D-142 | One questionnaire page with two sections (no wizard) | |
+| VA-D-143 | E2E runs locally against `-StartAspire -DevAuth`, not in CI (FinGuard D-99); CI keeps Vitest | `docs/dev-environment.md` |
+| VA-D-144 | `/meta` fix (owner): `suitabilityPolicyVersion` is `SuitabilityPolicies.Current.Version` as an integer (was `string?` and always `null`); closes the Brief #9 flag | Unit and integration tests assert the version |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-145 | Methodology `scoring`: `axisMaximumPoints` 20, `scoreMultiplier` 5 (`RiskScore.Max / AxisMaximumPoints`), `scoreMaximum` 100, `noticeLevelGap` 2 (`SuitabilityScorer.NoticeLevelGap`), so the "how scores are computed" text takes its numbers from the API | |
+| VA-D-146 | API clients use `httpResource` for reads (`questionnaire()`, `assessment(id)`, `current(enabled)`, `list(params)`, `methodology()`) and a promise for `submit`. `current` sends nothing while signed out, so home never triggers a 401 sign-out | |
+| VA-D-147 | Questionnaire form: a `FormRecord<FormControl<string \| null>>` rebuilt from each loaded questionnaire, keeping answers whose option codes still exist. The error summary (`role="alert"`, focused, `tabindex="-1"`) appears on submit and updates as questions are answered; each link focuses the selected or first radio of its question; each unanswered question has a "Select an answer." text referenced by `aria-describedby`. Submit uses `disabledInteractive` (`aria-disabled`) while sending and ignores clicks then. 409 `Assessment.PolicyOutdated` reloads the questionnaire and shows "The questionnaire was updated. Please review your answers." | |
+| VA-D-148 | Result page: native `<meter>` per axis with a `label`, `aria-valuetext` "85 of 100, Aggressive growth" and the same text visible ("85 of 100 · Aggressive growth"). "Highest fund risk level: N of 5" uses the fixed 1–5 Vanguard scale; the target share is shown as returned (`40%`). "Your answers" is a `mat-expansion-panel` with wording from the questionnaire (codes shown if a wording is missing). 404 shows "Assessment not found" | |
+| VA-D-149 | History: `mat-table` with server paging (`page`, `pageSize` 20, `hidePageSize`) and server sort on the date only (`-completedAt` default, `completedAt` ascending; a sort change goes back to page 1). Row links open `/assessments/:id` | VA-D-129 |
+| VA-D-150 | Routes: `/assessment`, `/assessments`, `/assessments/:id` add `authGuard` under the existing `provisionedGuard` parent (signed-out visitors go to `/login?returnUrl=…`); `/methodology` is public. The footer's placeholder anchor became a router link; the header shows "My assessments" when signed in and wraps at 320 px | |
+| VA-D-151 | Playwright: `playwright.config.ts` adapted from FinGuard (no `webServer`, `E2E_BASE_URL`, `@screenshots` excluded unless `E2E_SCREENSHOTS`), one worker because the flows share two development users and one database. `e2e/support.ts` fixtures fail a test on a request to another origin or on any app line in the browser console (Vite's client, Angular's dev banner and the browser's own line for an expected 4xx are ignored), so answers can never be logged there | |
+| VA-D-152 | axe (`@axe-core/playwright`, tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`) runs in light and dark on methodology, home, the questionnaire, the questionnaire with errors and a result; serious or critical violations fail. It found the error-summary links below the WCAG 2.2 24 px target size; fixed by giving each link a 24 px line box with row spacing | `fix:` commit |
+| VA-D-153 | Colour: no new tokens. New text pairs use existing ones: `--mat-sys-error` on the surface (field errors, error summary), `--mat-sys-on-surface-variant` (secondary text) and `--va-note-fg` on `--va-note-bg` (notice, disclaimer; ratios in the Brief #3 delta). axe `color-contrast` passed for all of them in both themes, the error state included; individual ratios were not computed | |
+| VA-D-154 | Test data for specs lives in `src/testing/suitability-fixtures.ts` (methodology v1, questionnaire v1, P03 answers and result), not a spec file, so Vitest does not treat it as a suite | |
+
+### Verified locally
+- `dotnet build` 0 warnings; `dotnet format --verify-no-changes` clean; `dotnet test` 353 passed: Domain 162,
+  Application 59 (`/meta` test updated), Architecture 8, AppHost 14, Api integration 110 (3 new: methodology content,
+  anonymous 200 with `Cache-Control`, OpenAPI; `/meta` test updated).
+- Vitest 161 passed (127 before; 34 new: reason texts 5, questionnaire 6, result 6, history 5, methodology 4, home 3
+  with the "Available soon" case removed, routes 4, header 1, footer 1); `pnpm lint` clean (now also `e2e/` and `playwright.config.ts`);
+  `pnpm build` passes with one budget warning (below).
+- `-StartAspire -DevAuth`, `E2E_BASE_URL=http://localhost:4200`: `pnpm e2e` 9 passed, twice in a row after the last
+  change (11.9 s and 13.8 s): questionnaire 3 (P03 incl. cap and notice sentences, error summary, keyboard only), history
+  2, ownership 1, methodology 1, a11y 2 (axe in both themes with no serious or critical violations; 320 px without
+  horizontal overflow for the questionnaire and a result). Screenshots run: 1 passed, four images in `docs/images/`.
+- Live checks: `GET /api/v1/methodology` 200 with `cache-control: public, max-age=3600`; `GET /api/v1/meta` returns
+  `"suitabilityPolicyVersion":1`.
+- Resolved versions: `@playwright/test` 1.65.2 (already pinned, latest stable), `@axe-core/playwright` 4.14.1 (new,
+  exact). No NuGet changes. Not verified: CI on the PR.
+
+### Deviations
+- Two extra commits beyond the brief's plan: `fix: report the current suitability policy version in /meta` (owner
+  request) and `fix: give the error summary links a 24 px target size` (found by axe). Docs got their own commit
+  before this delta.
+- The methodology response carries the wording (VA-D-140) instead of the SPA reading the questionnaire endpoint.
+- A local tooling slip while measuring the bundle: removing a temporary `git worktree` whose `node_modules` was a
+  junction deleted files in the real `node_modules`; `pnpm install --frozen-lockfile --force` restored it and every
+  check was rerun afterwards. Nothing in the repo was affected.
+
+### Risks and flags
+- VA-R-019: the initial bundle is 507.35 kB raw (124 kB transfer), over the 500 kB warning budget (error at 1 MB); it
+  was 444 kB on `main`. The growth is spread over Angular core, common, CDK overlay and RxJS modules that the new lazy
+  pages share with the shell, not one import. Options: raise the warning budget, or trim later (Phase 5).
+- The development database keeps the E2E assessments of `investor` and `admin`; assertions only look at the newest
+  rows, so reruns stay green.
+
+### Open questions
+None open.
+
+### Next step
+Owner: push `feat/questionnaire-ui`, open the PR, merge. Then Phase 2 (instrument catalog).
+
 ## Delta 2026-12-06 (Brief #9 execution: assessments API)
 
 Brief #9 executed on `feat/assessments-api`: the `Assessment` aggregate, questionnaire wording v1, paging building

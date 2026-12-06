@@ -112,5 +112,25 @@ file is moved aside. User secrets are never touched.
 Checks: `pwsh scripts/dev-session.test.ps1` runs a throwaway copy of the script with fake `aspire`, `docker` and
 `dotnet`, so nothing starts and nothing is stopped.
 
+## End-to-end tests (Playwright, from Brief #10)
+Local only, like FinGuard: CI runs Vitest, not E2E. The suite runs against the Aspire stack in development sign-in,
+with Chromium and one worker (the flows share the `investor` and `admin` development users and one database).
+
+```powershell
+pwsh scripts/dev-session.ps1 -Snapshot
+pwsh scripts/dev-session.ps1 -StartAspire -DevAuth
+cd src/frontend/vestalign-web
+pnpm exec playwright install chromium        # once per Playwright version
+$env:E2E_BASE_URL = 'http://localhost:4200'  # the web endpoint; ng serve proxies /api and /dev/token
+pnpm e2e
+$env:E2E_SCREENSHOTS = '1'; pnpm e2e --grep '@screenshots'   # README images in docs/images
+cd ../../..; pwsh scripts/dev-session.ps1 -Stop
+```
+
+`playwright.config.ts` has no `webServer` block and fails fast without `E2E_BASE_URL`. Every flow imports `test` from
+`e2e/support.ts`, whose automatic fixtures fail a test on a request to another origin or on any app output in the
+browser console. `a11y.e2e.ts` runs `@axe-core/playwright` (WCAG 2.x A/AA tags) in both themes and fails on serious or
+critical violations. Vitest never picks up `e2e/` (it runs `src/**/*.spec.ts` only); ESLint covers it.
+
 ## Close a session
 `pwsh scripts/dev-session.ps1 -Stop`, then the Close-out block (`AGENTS.md`, "Closing a work session").

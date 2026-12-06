@@ -1,0 +1,108 @@
+.questionnaire {
+  max-width: 48rem;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font: var(--mat-sys-headline-medium);
+  color: var(--va-brand);
+}
+
+.intro {
+  margin: 0 0 1.5rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.section {
+  margin: 0 0 2rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.section > legend {
+  padding: 0;
+}
+
+.section > legend h2 {
+  margin: 0 0 1rem;
+  font: var(--mat-sys-title-large);
+}
+
+.question {
+  margin: 0 0 1.25rem;
+  padding: 1rem;
+  min-width: 0;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0.5rem;
+}
+
+.question[aria-describedby] {
+  border-color: var(--mat-sys-error);
+}
+
+.question > legend {
+  padding: 0 0.25rem;
+  font: var(--mat-sys-title-small);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.field-error {
+  margin: 0.25rem 0;
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.error-summary {
+  margin: 0 0 1.5rem;
+  padding: 1rem;
+  border: 2px solid var(--mat-sys-error);
+  border-radius: 0.5rem;
+}
+
+.error-summary:focus-visible {
+  outline: 3px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+.error-summary h2 {
+  margin: 0 0 0.5rem;
+  font: var(--mat-sys-title-medium);
+  color: var(--mat-sys-error);
+}
+
+.error-summary ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+/* WCAG 2.2 target size: each link is at least 24 px high, with space between the rows. */
+.error-summary li + li {
+  margin-top: 0.25rem;
+}
+
+.error-summary a {
+  display: inline-block;
+  min-block-size: 24px;
+  line-height: 24px;
+  color: var(--mat-sys-error);
+}
+
+.notice {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--va-note-bg);
+  color: var(--va-note-fg);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}

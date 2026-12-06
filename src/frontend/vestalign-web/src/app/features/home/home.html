@@ -5,24 +5,24 @@
       <strong>Questionnaire.</strong> Answer ten questions about your situation and attitude to
       risk.
     </li>
-    <li><strong>Profile.</strong> Get a risk profile computed by fixed, published rules.</li>
+    <li>
+      <strong>Profile.</strong> Get a risk profile computed by fixed,
+      <a routerLink="/methodology">published rules</a>.
+    </li>
     <li>
       <strong>Recommendation.</strong> See matching Vanguard funds and ETFs, with reasons and
       sources.
     </li>
   </ol>
+  @if (current.hasValue()) {
+    <p class="current">
+      Your current profile: {{ levelName(current.value().profile) }} ·
+      <a [routerLink]="['/assessments', current.value().id]">View</a>
+    </p>
+  }
   <div class="start">
-    <!-- aria-disabled, not disabled: the button stays focusable so keyboard users reach the hint. No click handler. -->
-    <button
-      matButton="filled"
-      type="button"
-      disabled
-      disabledInteractive
-      aria-describedby="start-hint"
-    >
-      Start assessment
-    </button>
-    <span id="start-hint">Available soon</span>
+    <!-- Signed-out visitors go through sign-in and come back here (authGuard returnUrl). -->
+    <a matButton="filled" routerLink="/assessment">Start assessment</a>
   </div>
   <p class="api-status" role="status">
     @if (alive.hasValue()) {

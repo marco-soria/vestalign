@@ -31,6 +31,17 @@ describe('app routes', () => {
     );
   });
 
+  it('renders the methodology page for a signed-out visitor', async () => {
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/methodology');
+
+    expect(TestBed.inject(Router).url).toBe('/methodology');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe(
+      'How VestAlign computes a risk profile',
+    );
+  });
+
   it('redirects an unknown URL to the root URL', async () => {
     const harness = await RouterTestingHarness.create();
 
@@ -38,4 +49,15 @@ describe('app routes', () => {
 
     expect(TestBed.inject(Router).url).toBe('/');
   });
+
+  it.each(['/assessment', '/assessments', '/assessments/0193a0b0-0000-7000-8000-000000000003'])(
+    'sends a signed-out visitor of %s to sign-in with a returnUrl',
+    async (url) => {
+      const harness = await RouterTestingHarness.create();
+
+      await harness.navigateByUrl(url);
+
+      expect(TestBed.inject(Router).url).toBe(`/login?returnUrl=${encodeURIComponent(url)}`);
+    },
+  );
 });

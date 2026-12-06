@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using VestAlign.Domain.Common;
+using VestAlign.Domain.Suitability;
 
 namespace VestAlign.Api.IntegrationTests;
 
@@ -11,7 +12,7 @@ public sealed class MetaTests(PostgresFixture postgres)
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task GetMeta_Anonymous_Returns200WithTheExactDisclaimer()
+    public async Task GetMeta_Anonymous_Returns200WithTheExactDisclaimerAndCurrentPolicyVersion()
     {
         await using var factory = new VestAlignApiFactory(postgres.ConnectionString);
         using var client = factory.CreateClient();
@@ -23,7 +24,7 @@ public sealed class MetaTests(PostgresFixture postgres)
         Assert.Equal("v1", body.RootElement.GetProperty("apiVersion").GetString());
         Assert.Equal(Disclaimer.Text, body.RootElement.GetProperty("disclaimer").GetString());
         Assert.False(string.IsNullOrWhiteSpace(body.RootElement.GetProperty("buildVersion").GetString()));
-        Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty("suitabilityPolicyVersion").ValueKind);
+        Assert.Equal(SuitabilityPolicies.Current.Version, body.RootElement.GetProperty("suitabilityPolicyVersion").GetInt32());
     }
 
     [Fact]
