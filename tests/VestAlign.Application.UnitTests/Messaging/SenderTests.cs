@@ -1,8 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Testing;
+using VestAlign.Application.Abstractions.Authentication;
 using VestAlign.Application.Abstractions.Messaging;
 using VestAlign.Application.Abstractions.Persistence;
+using VestAlign.Application.Features.Users;
 using VestAlign.Application.Messaging;
+using VestAlign.Application.UnitTests.Features.Users;
 using VestAlign.Domain.Common;
 
 namespace VestAlign.Application.UnitTests.Messaging;
@@ -22,6 +25,10 @@ public sealed class SenderTests : IDisposable
         var services = new ServiceCollection().AddApplication().AddFakeLogging();
         services.AddSingleton(_journal);
         services.AddSingleton<IUnitOfWork>(_unitOfWork);
+        // Ports of the real handlers AddApplication scans; ValidateOnBuild needs every one of them.
+        services.AddSingleton<ICurrentUser>(new FakeCurrentUser(null));
+        services.AddSingleton<IUserRepository>(new FakeUserRepository());
+        services.AddSingleton<IUserReadService>(new FakeUserReadService(null));
         services.AddScoped<IQueryHandler<Echo, Result<string>>, EchoHandler>();
         services.AddScoped<ICommandHandler<Rename, Result>, RenameHandler>();
         services.AddScoped<IValidator<Echo>>(sp => new RequiredValidator(_journal, "First.Required"));

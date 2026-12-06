@@ -8,6 +8,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- IHttpContextAccessor for ICurrentUser. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\VestAlign.Application\VestAlign.Application.csproj" />
     <ProjectReference Include="..\VestAlign.Domain\VestAlign.Domain.csproj" />
   </ItemGroup>
