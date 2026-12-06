@@ -53,3 +53,7 @@ updates:
     groups:
       web-base-images:
         patterns: ["*"]
+    ignore:
+      # Node majors (LTS moves) are adopted in a dedicated brief, like Angular and .NET.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
