@@ -8,8 +8,9 @@ namespace VestAlign.Api.RequestProtection;
 
 /// <summary>
 /// Built-in ASP.NET Core rate limiting, on by default (contract row 13; adapted from FinGuard D-313). A global limiter
-/// charges every request to its client IP (the forwarded one when the peer is trusted); named policies add their own
-/// limit on top. Counters live in this process's memory.
+/// charges every request to its <see cref="RequestPartition"/>: the signed-in user (reads limit) or the client IP
+/// (anonymous limit). Named policies add their own limit on top, per user where there is one; <c>anonymous</c> is always
+/// per IP. Counters live in this process's memory.
 /// </summary>
 public static partial class RateLimitingSetup
 {
@@ -29,18 +30,22 @@ public static partial class RateLimitingSetup
         builder.Services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            // shortcut: every caller is anonymous until Brief #6; it adds the per-user partition for signed-in calls.
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                FixedWindow(ClientIp(context), Limits(context).AnonymousPerMinute));
-            options.AddPolicy(RateLimitPolicies.Reads, context => FixedWindow(ClientIp(context), Limits(context).ReadsPerMinute));
+            {
+                var partition = RequestPartition.For(context);
+                var limits = Limits(context);
+                return FixedWindow(partition.Key, partition.IsUser ? limits.ReadsPerMinute : limits.AnonymousPerMinute);
+            });
+            options.AddPolicy(RateLimitPolicies.Reads, context =>
+                FixedWindow(RequestPartition.For(context).Key, Limits(context).ReadsPerMinute));
             options.AddPolicy(RateLimitPolicies.Anonymous, context =>
                 FixedWindow(ClientIp(context), Limits(context).AnonymousPerMinute));
             options.AddPolicy(RateLimitPolicies.Assessments, context =>
-                FixedWindow(ClientIp(context), Limits(context).AssessmentsPerMinute));
+                FixedWindow(RequestPartition.For(context).Key, Limits(context).AssessmentsPerMinute));
             options.AddPolicy(RateLimitPolicies.Uploads, context =>
             {
                 var perMinute = Limits(context).UploadsPerMinute;
-                return RateLimitPartition.GetTokenBucketLimiter(ClientIp(context), _ => new TokenBucketRateLimiterOptions
+                return RateLimitPartition.GetTokenBucketLimiter(RequestPartition.For(context).Key, _ => new TokenBucketRateLimiterOptions
                 {
                     TokenLimit = perMinute,
                     TokensPerPeriod = perMinute,
@@ -65,7 +70,8 @@ public static partial class RateLimitingSetup
         });
 
     // The partition key: never logged. No address (in-process test server): every such caller shares one partition.
-    private static string ClientIp(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    private static string ClientIp(HttpContext context) =>
+        $"{RequestPartition.IpKind}:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
 
     private static RateLimitingOptions Limits(HttpContext context) =>
         context.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value;

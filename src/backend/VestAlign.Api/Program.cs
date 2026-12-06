@@ -36,7 +36,7 @@ app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.MapVestAlignApiDocs();
-app.V1().MapMetaEndpoints();
+app.V1().MapMetaEndpoints().MapMeEndpoints();
 if (app.UsesDevTokenIssuer())
 {
     app.MapDevTokenEndpoints();
