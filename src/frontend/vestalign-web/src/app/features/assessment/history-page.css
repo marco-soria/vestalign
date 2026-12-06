@@ -1,0 +1,24 @@
+.history {
+  max-width: 48rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font: var(--mat-sys-headline-medium);
+  color: var(--va-brand);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  inline-size: 100%;
+}
+
+.caption {
+  padding: 0.5rem 0;
+  text-align: start;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}

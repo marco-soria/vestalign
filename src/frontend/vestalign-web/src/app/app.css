@@ -5,6 +5,10 @@
 }
 
 .app-header mat-toolbar {
+  /* At 320 px the actions wrap under the brand instead of overflowing. */
+  flex-wrap: wrap;
+  height: auto;
+  min-height: var(--mat-toolbar-standard-height);
   justify-content: space-between;
   gap: 1rem;
   border-bottom: 1px solid var(--mat-sys-outline-variant);
@@ -36,6 +40,7 @@
 
 .app-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }

@@ -19,6 +19,16 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () => import('./features/assessment/questionnaire-page'),
       },
+      {
+        path: 'assessments',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/assessment/history-page'),
+      },
+      {
+        path: 'assessments/:id',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/assessment/result-page'),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

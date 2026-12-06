@@ -39,7 +39,7 @@ describe('app routes', () => {
     expect(TestBed.inject(Router).url).toBe('/');
   });
 
-  it.each(['/assessment'])(
+  it.each(['/assessment', '/assessments', '/assessments/0193a0b0-0000-7000-8000-000000000003'])(
     'sends a signed-out visitor of %s to sign-in with a returnUrl',
     async (url) => {
       const harness = await RouterTestingHarness.create();

@@ -86,6 +86,16 @@ describe('App', () => {
     expect(element.querySelector('a[href="/login"]')?.textContent?.trim()).toBe('Sign in');
     expect(element.textContent).not.toContain('Sign out');
     expect(element.textContent).not.toContain('Catalog admin');
+    expect(element.textContent).not.toContain('My assessments');
+  });
+
+  it('links to My assessments when signed in', async () => {
+    await signInAs(false);
+    const element = header(render());
+
+    expect(element.querySelector('a[href="/assessments"]')?.textContent?.trim()).toBe(
+      'My assessments',
+    );
   });
 
   it('offers Sign out without a badge for an investor', async () => {

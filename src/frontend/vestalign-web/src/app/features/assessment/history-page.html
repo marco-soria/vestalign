@@ -1,0 +1,64 @@
+<section class="history" aria-labelledby="history-title">
+  <h1 id="history-title">My assessments</h1>
+
+  @if (history.hasValue()) {
+    @let result = history.value();
+    @if (result.totalCount === 0) {
+      <p>You have not completed an assessment yet.</p>
+      <a matButton="filled" routerLink="/assessment">Start assessment</a>
+    } @else {
+      <div class="table-scroll">
+        <table
+          mat-table
+          [dataSource]="result.items"
+          matSort
+          matSortActive="completedAt"
+          matSortDirection="desc"
+          matSortDisableClear
+          (matSortChange)="changeSort($event)"
+        >
+          <caption class="caption">
+            Your completed assessments
+          </caption>
+          <ng-container matColumnDef="completedAt">
+            <th
+              mat-header-cell
+              *matHeaderCellDef
+              mat-sort-header
+              sortActionDescription="Sort by date"
+            >
+              Date
+            </th>
+            <td mat-cell *matCellDef="let row">
+              <a [routerLink]="['/assessments', row.id]">{{
+                row.completedAt | date: 'd MMM y, HH:mm'
+              }}</a>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="profile">
+            <th mat-header-cell *matHeaderCellDef>Profile</th>
+            <td mat-cell *matCellDef="let row">{{ levelName(row.profile) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="policyVersion">
+            <th mat-header-cell *matHeaderCellDef>Questionnaire version</th>
+            <td mat-cell *matCellDef="let row">{{ row.policyVersion }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+      <mat-paginator
+        [length]="result.totalCount"
+        [pageSize]="pageSize"
+        [pageIndex]="page() - 1"
+        hidePageSize
+        aria-label="Assessment pages"
+        (page)="changePage($event)"
+      />
+    }
+  } @else if (history.error()) {
+    <p role="alert">{{ errorMessage(history.error()) }}</p>
+  } @else {
+    <p role="status">Loading your assessments…</p>
+  }
+</section>

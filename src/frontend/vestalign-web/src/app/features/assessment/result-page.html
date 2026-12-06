@@ -1,0 +1,114 @@
+@if (assessment.hasValue()) {
+  @let result = assessment.value();
+  <article class="result" aria-labelledby="result-title">
+    <h1 id="result-title">Your risk profile: {{ levelName(result.profile) }}</h1>
+    <p class="completed">
+      Completed {{ result.completedAt | date: 'd MMMM y, HH:mm' }} · questionnaire version
+      {{ result.policyVersion }}
+    </p>
+    <p class="profile-text">{{ profileText(result.profile) }}</p>
+
+    <section aria-labelledby="why-title">
+      <h2 id="why-title">How your profile was set</h2>
+      <div class="meters">
+        <div class="meter">
+          <label for="capacity-meter">Capacity: your financial situation</label>
+          <meter
+            id="capacity-meter"
+            min="0"
+            max="100"
+            [value]="result.capacity.score"
+            [attr.aria-valuetext]="
+              result.capacity.score + ' of 100, ' + levelName(result.capacity.level)
+            "
+            aria-describedby="capacity-value"
+          ></meter>
+          <p id="capacity-value" class="meter-value">
+            {{ result.capacity.score }} of 100 · {{ levelName(result.capacity.level) }}
+          </p>
+        </div>
+        <div class="meter">
+          <label for="tolerance-meter">Tolerance: your attitude to risk</label>
+          <meter
+            id="tolerance-meter"
+            min="0"
+            max="100"
+            [value]="result.tolerance.score"
+            [attr.aria-valuetext]="
+              result.tolerance.score + ' of 100, ' + levelName(result.tolerance.level)
+            "
+            aria-describedby="tolerance-value"
+          ></meter>
+          <p id="tolerance-value" class="meter-value">
+            {{ result.tolerance.score }} of 100 · {{ levelName(result.tolerance.level) }}
+          </p>
+        </div>
+      </div>
+      @if (result.cappedCapacityLevel !== result.capacity.level) {
+        <p>Capacity after limits: {{ levelName(result.cappedCapacityLevel) }}</p>
+      }
+      <p class="binding">{{ bindingAxisText(result.bindingAxis) }}</p>
+
+      @if (result.appliedCaps.length > 0 || result.notices.length > 0) {
+        <h3>What limited your profile</h3>
+        <ul class="reasons">
+          @for (code of result.appliedCaps; track code) {
+            <li>{{ reasonText(code) }}</li>
+          }
+          @for (code of result.notices; track code) {
+            <li>{{ reasonText(code) }}</li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section aria-labelledby="parameters-title">
+      <h2 id="parameters-title">What your profile allows</h2>
+      <ul class="parameters">
+        <li>Highest fund risk level: {{ result.parameters.maxInstrumentRisk }} of 5</li>
+        <li>Target share in stocks: {{ result.parameters.targetEquityShare }}%</li>
+      </ul>
+    </section>
+
+    <mat-card appearance="outlined" class="placeholder">
+      <mat-card-header>
+        <mat-card-title><h2>Recommendations</h2></mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <p>Recommendations arrive in a later version.</p>
+      </mat-card-content>
+    </mat-card>
+
+    <section class="answers-section">
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Your answers</mat-panel-title>
+        </mat-expansion-panel-header>
+        <dl class="answers">
+          @for (item of answers(); track item.code) {
+            <dt>{{ item.question }}</dt>
+            <dd>{{ item.answer }}</dd>
+          }
+        </dl>
+      </mat-expansion-panel>
+    </section>
+
+    <p class="disclaimer" role="note">{{ result.disclaimer }}</p>
+
+    <nav class="links" aria-label="Next steps">
+      <a matButton="filled" routerLink="/assessment">Take the questionnaire again</a>
+      <a matButton routerLink="/assessments">My assessments</a>
+      <a matButton routerLink="/methodology">How profiles are computed</a>
+    </nav>
+  </article>
+} @else if (notFound()) {
+  <section aria-labelledby="not-found-title">
+    <h1 id="not-found-title">Assessment not found</h1>
+    <p role="alert">We could not find this assessment.</p>
+    <a matButton="filled" routerLink="/assessments">My assessments</a>
+  </section>
+} @else if (assessment.error()) {
+  <p role="alert">{{ errorMessage(assessment.error()) }}</p>
+} @else {
+  <p role="status">Loading your profile…</p>
+}
