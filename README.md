@@ -15,7 +15,7 @@ later deployed beside FinGuard on one VPS.
 
 | Phase | State | Scope |
 | --- | --- | --- |
-| 0 Foundations | In progress | Done: repo hygiene, central package management, base CI (Brief #1); Clean Architecture solution skeleton, Aspire AppHost with PostgreSQL 18 + pgvector, `/health` and `/alive` (Brief #2); Angular 22 web app with runtime config, light/dark/system theme and the educational disclaimer, run by Aspire (Brief #3). Next: test stack, building blocks, identity, Compose readiness (Briefs #4–#7) |
+| 0 Foundations | In progress | Done: repo hygiene, central package management, base CI (Brief #1); Clean Architecture solution skeleton, Aspire AppHost with PostgreSQL 18 + pgvector, `/health` and `/alive` (Brief #2); Angular 22 web app with runtime config, light/dark theme toggle (follows the OS until chosen) and the educational disclaimer, run by Aspire (Briefs #3, #3a). Next: test stack, building blocks, identity, Compose readiness (Briefs #4–#7) |
 | 1 Risk profile | Planned | Suitability domain and policy v1, assessment API and history, questionnaire and result UI |
 | 2 Instruments | Planned | Instrument catalog and seed import, prospectus ingestion, catalog UI |
 | 3 Recommendation | Planned | Eligibility, ranking, immutable snapshots, citations, recommendation UI |
