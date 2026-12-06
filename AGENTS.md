@@ -58,6 +58,8 @@ docs/                          baseline, decisions, ADRs, briefs, runbooks, cont
 - Run locally: `pwsh scripts/dev-session.ps1 -StartAspire` (Docker must be running). Never plain `aspire run`.
   Health: `http://localhost:5217/health` (readiness, database) and `/alive` (liveness); docs at `/scalar` in Development.
 - Backend: `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes`. Integration tests need Docker.
+  One project: `dotnet test --project tests/VestAlign.Domain.UnitTests`; one test:
+  `dotnet test --project tests/VestAlign.Api.IntegrationTests -- --filter-method "*Health_DatabaseUp_Returns200"`.
 - Frontend (from `src/frontend/vestalign-web`): `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm test`, `pnpm build`.
 - Never use `npm`, `yarn` or `npx`. Use `pnpm`, `pnpm exec`, `pnpm dlx`.
 

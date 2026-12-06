@@ -12,6 +12,13 @@ read-only (`permissions: contents: read`). Every action is pinned by commit SHA.
 | `frontend` | pnpm (version from `packageManager`), Node from `.node-version`, `install --frozen-lockfile`, lint, test, build. | `frontend == 'true'` |
 | `ci-gate` | Fails if any job failed or was cancelled; skipped jobs are fine. | Always (`if: always()`) |
 
+`backend` runs every test project in `VestAlign.slnx` (unit, integration, architecture, AppHost) through
+Microsoft.Testing.Platform. There is no guard: if the solution has no test project, `dotnet test` prints "No test
+projects were found." and exits 1, so the job fails (VA-R-009 closed). The integration tests start PostgreSQL
+(`pgvector/pgvector`, the digest in `src/backend/Shared/PostgresImage.cs`) with Testcontainers, so the runner needs
+Docker; `ubuntu-latest` provides it, and locally Docker Desktop must be running. The AppHost tests build the Aspire
+model in publish mode and start nothing.
+
 `ci-gate` is the only status check to require in the branch ruleset (`docs/github-setup.md`, step 6). Until Brief #2
 adds the solution and Brief #3 the Angular app, `backend` and `frontend` are skipped and `ci-gate` is green.
 
