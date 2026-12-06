@@ -4,6 +4,34 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-05 (Brief #3a execution: two-state theme toggle)
+
+Brief #3a executed on `fix/theme-toggle`: the three-state theme selector of Brief #3 is replaced by FinGuard's
+two-state toggle (FinGuard D-319). Owner feedback after the Brief #3 merge.
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-053 | One icon button toggles light and dark. With no stored choice `color-scheme` on `<html>` is `light dark` and the app follows the OS live; a click stores the opposite of what is on screen as `vestalign.theme`. A stored `system` (Brief #3) or unknown value counts as no choice. The button shows the target theme's icon (sun while dark, moon while light) and is labelled "Switch to light theme" / "Switch to dark theme"; the `system_mode` icon is removed | Supersedes VA-D-046. Accepted limitation, as FinGuard: no way back to "follow the system" except clearing storage |
+| VA-D-054 | `.claude/rules/frontend.md` theme rule updated from "cycle system → light → dark" to the two-state toggle | Kept the rule in step with VA-D-053 |
+
+### Verified locally
+- `pnpm lint` (0 problems), `CI=true pnpm test` (7 files, 42 tests), `pnpm build`.
+- Aspire, Chrome with the OS in dark mode: fresh storage shows dark, `color-scheme: light dark`, sun icon, label
+  "Switch to light theme"; after a click and a reload the light theme stays (`vestalign.theme` = `light`), moon icon,
+  focus ring visible on the button.
+- Not verified in a browser: the OS change event and blocked storage (covered by `ThemeService` unit tests only); CI on
+  the PR (needs push).
+
+### Risks and flags
+None new.
+
+### Open questions
+None new.
+
+### Next step
+Owner: push, open the PR, merge; then Brief #4 (test stack).
+
 ## Delta 2026-12-05 (Brief #3 execution: Angular web app)
 
 Brief #3 executed on `feat/angular-web-app`: `src/frontend/vestalign-web` (Angular 22 SPA, pnpm only) with

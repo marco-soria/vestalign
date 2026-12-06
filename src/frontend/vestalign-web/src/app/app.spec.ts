@@ -33,15 +33,18 @@ describe('App', () => {
     expect(element.querySelector('footer')).not.toBeNull();
   });
 
-  it('cycles the theme from the header button and names the next theme', () => {
+  it('shows the icon and label of the theme a click switches to', () => {
     const fixture = render();
     const button = (fixture.nativeElement as HTMLElement).querySelector('header button')!;
-    expect(button.getAttribute('aria-label')).toBe('Theme: system. Switch to light theme');
+    const icon = () => button.querySelector('mat-icon')?.getAttribute('data-mat-icon-name');
+    expect(button.getAttribute('aria-label')).toBe('Switch to dark theme');
+    expect(icon()).toBe('dark_mode');
 
     (button as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(TestBed.inject(ThemeService).mode()).toBe('light');
-    expect(button.getAttribute('aria-label')).toBe('Theme: light. Switch to dark theme');
+    expect(TestBed.inject(ThemeService).effective()).toBe('dark');
+    expect(button.getAttribute('aria-label')).toBe('Switch to light theme');
+    expect(icon()).toBe('light_mode');
   });
 });

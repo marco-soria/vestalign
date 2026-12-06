@@ -9,7 +9,7 @@
       type="button"
       [attr.aria-label]="themeLabel()"
       [matTooltip]="themeLabel()"
-      (click)="theme.cycle()"
+      (click)="theme.toggle()"
     >
       <mat-icon [svgIcon]="themeIcon()" />
     </button>
