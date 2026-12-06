@@ -56,7 +56,7 @@ public sealed class ProblemDetailsTests(PostgresFixture postgres)
         await using var factory = new VestAlignApiFactory(postgres.ConnectionString, configure: builder =>
         {
             ErrorProbe.Map(builder);
-            builder.UseEnvironment(environment);
+            EntraTokens.UseEnvironment(builder, environment);
         });
         using var client = factory.CreateClient();
 

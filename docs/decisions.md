@@ -4,6 +4,73 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-06 (Brief #6 execution: identity)
+
+Brief #6 executed on `feat/identity`: Entra External ID authentication, the development token issuer, the `users`
+table, `POST`/`GET /api/v1/me`, per-user rate limiting, and sign-in with MSAL + PKCE or the dev provider in the SPA.
+Owner approved the plan, answered that the `Catalog.Admin` role and the default Application ID URI are in place, and
+asked for VA-D-084 plus an amendment line under ADR-0006's status.
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-084 | The user row is created by an idempotent `POST /api/v1/me` (201 with `Location` when created, 200 when it exists); `GET /api/v1/me` only reads and answers 404 `User.NotProvisioned` before that | Amends ADR-0006 ("created on first `GET /api/v1/me`"); a line under its status points here. A GET with side effects was the alternative |
+| VA-D-085 | `User` aggregate (`VestAlign.Domain/Users`): `UserId` (record struct over a Version 7 Guid), `ExternalIdentity(Issuer, Subject)` with `Subject` = the token's `oid`, `CreatedAt`. `ExternalIdentity.Create` rejects blank values, whitespace or control characters and more than 256 characters (`User.IssuerInvalid`, `User.SubjectInvalid`). No name, email or other claim is stored; no domain events | Mapped as an owned type into `vestalign.users (id, issuer, subject, created_at)`, unique index `ux_users_issuer_subject`; migration `AddUsers` |
+| VA-D-086 | First sign-in races are handled with `INSERT ... ON CONFLICT (issuer, subject) DO NOTHING` (`IUserRepository.AddIfAbsentAsync`, written at once, outside the unit of work); "not inserted" re-reads the winning row | The brief said "unique violation → read the existing row"; ON CONFLICT gives the same outcome without an exception escaping `SaveChanges`. Tested with 8 concurrent first calls: one 201, one row |
+| VA-D-087 | `ICurrentUser` = `IsAuthenticated`, `ExternalIdentity?`, `IsCatalogAdmin` and `Task<UserId?> GetUserIdAsync(ct)` (looked up once per request, a found id is cached). Implemented by `HttpCurrentUser` in Infrastructure from `iss`, `oid`, `roles` (`MapInboundClaims = false`) | The brief named a lazy `UserId` property; a property cannot await the lookup. The old `Guid Id` had no callers |
+| VA-D-088 | `IUserReadService.GetCurrentAsync()` takes the owner from `ICurrentUser` (no id parameter), like every read service (backend rule) | The brief wrote "by id"; same result, owner never from the caller |
+| VA-D-089 | Authentication copied from FinGuard (D-370, D-379): JwtBearer with `Authentication:Schemes:Bearer:Authority`/`Audience`, audience set explicitly, whitespace in either fails the start, `access_as_user` fixed in code in the fallback policy `ApiUser`; `CatalogAdmin` = `ApiUser` + claim `roles` = `Catalog.Admin`. Without an authority: Development runs the development issuer, every other environment refuses to start | `VestAlign.Api/Authentication/`. Middleware order: authentication, rate limiter, authorization |
+| VA-D-090 | Development issuer: HMAC key per process, users `investor` (`oid` `…d001`) and `admin` (`oid` `…d002`, role `Catalog.Admin`) with fixed object ids so restarts reuse the rows; tokens carry `sub`, `oid`, `scp`, `roles`. `POST /dev/token` is anonymous, policy `anonymous`, mapped only while the issuer runs; the dev proxy forwards `/dev/token` | |
+| VA-D-091 | `UnmatchedRouteResultHandler` (`IAuthorizationMiddlewareResultHandler`): a request that matched no endpoint, or routing's metadata-less 405 endpoint, skips the fallback policy's challenge, so unknown paths stay 404 and wrong methods 405, and `/dev/token` outside Development is 404 as the brief's acceptance asks | FinGuard answered 401 there. Every mapped endpoint is authorized as before; the Api serves nothing outside endpoints |
+| VA-D-092 | AppHost: Entra parameters (`entra-tenant-id`, `entra-tenant-subdomain`, `entra-api-client-id` from `Entra:*`, trimmed) and the Api's `Authentication__Schemes__Bearer__*` variables only when `Entra:TenantId` is non-blank; a blank one (as `-DevAuth` sets) means dev auth. Compose/publish requirements stay for Brief #7 | Values live in the Aspire secret store (`aspire secret set`), never in the repo |
+| VA-D-093 | Rate limiting per `RequestPartition`: signed-in requests are charged to `user:` + SHA-256 of `iss` + `oid` (or `sub`), anonymous ones to `ip:` + client IP. The global limiter uses `ReadsPerMinute` for users and `AnonymousPerMinute` for IPs; `reads`, `assessments`, `uploads` partition per user; `anonymous` stays per IP. The key is never logged | Replaces the `shortcut:` in `RateLimitingSetup` (VA-D-079). Tested: user A at its limit does not limit user B on the same IP |
+| VA-D-094 | OpenAPI: `Bearer` HTTP scheme in components; an operation transformer adds the requirement to every operation not marked anonymous. Scalar: call `POST /dev/token`, paste `accessToken` (AGENTS.md) | |
+| VA-D-095 | SPA: `runtime-config.json` requires `auth` (`{ "mode": "dev" }` committed; `entra` with `clientId`, `authority`, `apiScope`, `redirectUri`, all required, https or http://localhost, no whitespace; unknown keys at any level fail the start). `core/auth`, `core/http`, `core/api/api-base.ts` copied from FinGuard (D-376, D-390, D-394); MSAL is a lazy chunk loaded only in entra mode | `redirectUri` is required instead of FinGuard's page-origin default (D-397): one less code path; Brief #7 writes it |
+| VA-D-096 | `provisionedGuard` runs as `canActivateChild` on the public pages: signed out → pass; signed in → `MeApi.provision()` (GET, then POST on `User.NotProvisioned`), cached in a signal until sign-out; 401 → `/login`, other errors → `/error`. Home stays public | The brief did not say where it runs; on the public parent route the first page after sign-in provisions the user, which the acceptance needs |
+| VA-D-097 | Header: "Sign in" link or "Sign out" button, and a "Catalog admin" text badge from `MeApi.current().isCatalogAdmin`. Badge colours `--mat-sys-on-secondary-container` on `--mat-sys-secondary-container`: 7.25:1 in dark and in light (measured in Chrome) | Text, not colour alone |
+| VA-D-098 | Packages: `@azure/msal-browser` 5.31.0 (npm `latest`, exact pin); `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.15 (already in CPM) referenced by the Api; `Microsoft.Extensions.TimeProvider.Testing` (already in CPM) added to Application.UnitTests; Infrastructure gets the `Microsoft.AspNetCore.App` framework reference for `IHttpContextAccessor` | |
+| VA-D-099 | Test-only endpoints for the auth tests (`/test/auth/user`, `/test/auth/admin` with `CatalogAdmin`) run in their own routing branch added by an `IStartupFilter` ahead of the Api pipeline, with the Api's scheme and policies | Minimal hosting does not expose its route builder to startup filters |
+| VA-D-100 | Architecture: Application must not depend on `System.Security.Claims` (added to the layer rule); `ICurrentUser` implementations must live in Infrastructure. Both shown failing with a temporary `ApiCurrentUser` in the Api and a `ClaimsPrincipal` helper in Application, then removed | |
+
+### Verified locally
+- `dotnet format --verify-no-changes`, `dotnet build -c Release` (0 warnings), `dotnet test -c Release`: 138 passed
+  (Docker Desktop). SPA: `pnpm lint`, `pnpm test` 127 passed, `pnpm build` (MSAL in the lazy `entra-auth-provider`
+  chunk).
+- `-StartAspire -DevAuth`: `/health`, `/alive`, `/api/v1/meta` 200; `/api/v1/me` without a token 401; unknown route
+  404; dev token → `GET /api/v1/me` 404 `User.NotProvisioned`. In Chrome: signed out shows "Sign in"; investor →
+  "Sign out", no badge, one `users` row; sign out, admin → "Catalog admin" badge.
+- `-StartAspire` with the Entra values in the Aspire secret store: `/dev/token` 404, `/api/v1/me` 401; "Sign in"
+  redirects to `vestalignid.ciamlogin.com` with the web client id, scope `api://<api-client-id>/access_as_user` and
+  PKCE (S256). No code was entered.
+- `git grep` for the tenant id, both client ids and the subdomain host: no match in the diff.
+- Owner verified: real sign-in with email OTP at `http://localhost:4200`; after assigning `Catalog.Admin` to the end
+  user the sign-up created (GUID-shaped UPN, name `unknown`, not the admin-center account) and signing in again, the
+  token carries `roles: ["Catalog.Admin"]` and `/api/v1/me` returns `isCatalogAdmin: true`. Runbook Part A step 7
+  records both notes. Not verified: CI on the PR.
+- First CI run failed: `pnpm test` reported 127 passed and 1 unhandled error (NG04002, no route `login`) from
+  `app.spec.ts`, where the sign-out test navigates to `/login` on an empty router. Fixed in the spec with a `login`
+  stub route and an awaited navigation; reproduced and fixed locally with `CI=true pnpm test` (exit 0). Other
+  `provideRouter([])` specs stub `navigateByUrl` or never navigate.
+
+### Deviations
+- VA-D-084 (approved), VA-D-086, VA-D-087, VA-D-088, VA-D-091, VA-D-095 (`redirectUri` required), VA-D-096, VA-D-099.
+- The Infrastructure part (migration, repository, read service, `HttpCurrentUser`) is in the "user aggregate" commit;
+  the brief's commit plan had no separate infrastructure commit.
+
+### Risks and flags
+| ID | Risk | Mitigation |
+| --- | --- | --- |
+| VA-R-014 | `AddIfAbsentAsync` writes outside the unit of work: if a later step of the same command failed, the user row would stay | `EnsureCurrentUser` has no later step; a future command that provisions and does more must not reuse it |
+| VA-R-015 | A newly assigned `Catalog.Admin` role shows only after a new token, and `MeApi` caches `/me` per session | Runbook: sign out and in again |
+
+### Open questions
+| ID | Question | Default if unanswered |
+| --- | --- | --- |
+| VA-Q-001 | Closed: the `Catalog.Admin` role exists; it must be assigned to the end user created by the first email-OTP sign-in, not to the admin-center account (owner check, runbook Part A step 7) | |
+
+### Next step
+Owner: push `feat/identity`, open the PR, merge; then Brief #7.
+
 ## Delta 2026-12-06 (Brief #5 execution: building blocks)
 
 Brief #5 executed on `feat/building-blocks`: `Result`/`Error`, the custom mediator with logging, validation and

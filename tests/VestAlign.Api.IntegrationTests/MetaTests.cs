@@ -30,7 +30,7 @@ public sealed class MetaTests(PostgresFixture postgres)
     public async Task GetMeta_ProductionDefaults_21stCallInAMinuteIs429WithRetryAfter()
     {
         await using var factory = new VestAlignApiFactory(postgres.ConnectionString,
-            configure: builder => builder.UseEnvironment("Production"));
+            configure: builder => EntraTokens.UseEnvironment(builder, "Production"));
         using var client = factory.CreateClient();
 
         for (var i = 0; i < 20; i++)

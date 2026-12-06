@@ -57,6 +57,8 @@ docs/                          baseline, decisions, ADRs, briefs, runbooks, cont
 ## Commands
 - Run locally: `pwsh scripts/dev-session.ps1 -StartAspire` (Docker must be running). Never plain `aspire run`.
   Health: `http://localhost:5217/health` (readiness, database) and `/alive` (liveness); docs at `/scalar` in Development.
+- Development sign-in: `pwsh scripts/dev-session.ps1 -StartAspire -DevAuth`, the only way agents run dev auth (ADR-0006).
+  Token for Scalar: `POST /dev/token` with `{"user":"investor"}` or `{"user":"admin"}`, paste `accessToken` as Bearer.
 - Backend: `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes`. Integration tests need Docker.
   One project: `dotnet test --project tests/VestAlign.Domain.UnitTests`; one test:
   `dotnet test --project tests/VestAlign.Api.IntegrationTests -- --filter-method "*Health_DatabaseUp_Returns200"`.

@@ -1,3 +1,4 @@
+using VestAlign.Application.Abstractions.Authentication;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 using static VestAlign.ArchitectureTests.VestAlignArchitecture;
 
@@ -29,8 +30,16 @@ public sealed class LayerRulesTests
             .NotDependOnAny(TypesIn(ApiAssembly)).AndShould()
             .NotDependOnAny(TypesUnder("Microsoft.EntityFrameworkCore")).AndShould()
             .NotDependOnAny(TypesUnder("Npgsql")).AndShould()
-            .NotDependOnAny(TypesUnder("Microsoft.AspNetCore"))
+            .NotDependOnAny(TypesUnder("Microsoft.AspNetCore")).AndShould()
+            .NotDependOnAny(TypesUnder("System.Security.Claims"))
             .WithoutRequiringPositiveResults());
+    }
+
+    [Fact]
+    public void CurrentUser_Implementations_LiveInInfrastructure()
+    {
+        // Claims and HttpContext stay outside Application (Brief #6): the port is read from the token in Infrastructure.
+        Check(Classes().That().ImplementInterface(typeof(ICurrentUser)).Should().ResideInAssembly(InfrastructureAssembly));
     }
 
     [Fact]

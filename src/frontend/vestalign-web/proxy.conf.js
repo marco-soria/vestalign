@@ -14,4 +14,6 @@ module.exports = {
   '/api': api,
   '/health': api,
   '/alive': api,
+  // Development sign-in only (ADR-0006); the Api maps it only when its development token issuer runs.
+  '/dev/token': api,
 };

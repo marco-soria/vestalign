@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
+import { AuthProvider } from './core/auth/auth-provider';
+import { FakeAuthProvider } from './core/auth/fake-auth-provider';
 import { RUNTIME_CONFIG } from './core/config/runtime-config';
 
 describe('app routes', () => {
@@ -13,7 +15,8 @@ describe('app routes', () => {
         provideRouter(routes),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: RUNTIME_CONFIG, useValue: { apiBaseUrl: '' } },
+        { provide: RUNTIME_CONFIG, useValue: { apiBaseUrl: '', auth: { mode: 'dev' } } },
+        { provide: AuthProvider, useValue: new FakeAuthProvider() },
       ],
     });
   });

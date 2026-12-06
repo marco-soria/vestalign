@@ -22,7 +22,7 @@ public sealed class StartupMigrationTests(PostgresFixture postgres)
         _ = factory.Server;
 
         Assert.Equal(Migrations(factory).Count, await TestDatabase.ScalarAsync(connectionString, HistoryCount, _ct));
-        Assert.EndsWith("_Initial", Migrations(factory).Single(), StringComparison.Ordinal);
+        Assert.EndsWith("_Initial", Migrations(factory)[0], StringComparison.Ordinal);
     }
 
     [Fact]

@@ -2,8 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using VestAlign.Application.Abstractions.Authentication;
 using VestAlign.Application.Abstractions.Persistence;
+using VestAlign.Application.Features.Users;
+using VestAlign.Infrastructure.Authentication;
 using VestAlign.Infrastructure.Persistence;
+using VestAlign.Infrastructure.Users;
 
 namespace VestAlign.Infrastructure;
 
@@ -23,6 +27,10 @@ public static class DependencyInjection
         builder.EnrichNpgsqlDbContext<VestAlignDbContext>();
         builder.Services.AddScoped<IUnitOfWork>(services => services.GetRequiredService<VestAlignDbContext>());
         builder.Services.AddHostedService<DatabaseMigrator>();
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        builder.Services.AddScoped<IUserRepository, UserRepository>();
+        builder.Services.AddScoped<IUserReadService, UserReadService>();
         return builder;
     }
 
