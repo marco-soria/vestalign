@@ -31,7 +31,9 @@ public sealed class LayerRulesTests
             .NotDependOnAny(TypesUnder("Microsoft.EntityFrameworkCore")).AndShould()
             .NotDependOnAny(TypesUnder("Npgsql")).AndShould()
             .NotDependOnAny(TypesUnder("Microsoft.AspNetCore")).AndShould()
-            .NotDependOnAny(TypesUnder("System.Security.Claims"))
+            .NotDependOnAny(TypesUnder("System.Security.Claims")).AndShould()
+            // Manifest and response records stay plain; JSON shapes are set by options in Infrastructure and the Api.
+            .NotDependOnAny(TypesUnder("System.Text.Json.Serialization"))
             .WithoutRequiringPositiveResults());
     }
 
