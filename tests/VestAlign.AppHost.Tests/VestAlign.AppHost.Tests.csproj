@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Aspire.Hosting.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\backend\VestAlign.AppHost\VestAlign.AppHost.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The digest the model must carry: same source file as the AppHost. -->
+    <Compile Include="..\..\src\backend\Shared\PostgresImage.cs" Link="Shared\PostgresImage.cs" />
+  </ItemGroup>
+
+</Project>

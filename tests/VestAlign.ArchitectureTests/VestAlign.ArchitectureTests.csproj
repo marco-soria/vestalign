@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="TngTech.ArchUnitNET" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\backend\VestAlign.Domain\VestAlign.Domain.csproj" />
+    <ProjectReference Include="..\..\src\backend\VestAlign.Application\VestAlign.Application.csproj" />
+    <ProjectReference Include="..\..\src\backend\VestAlign.Infrastructure\VestAlign.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\backend\VestAlign.Api\VestAlign.Api.csproj" />
+  </ItemGroup>
+
+</Project>

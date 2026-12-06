@@ -8,5 +8,11 @@
     <Project Path="src/backend/VestAlign.Infrastructure/VestAlign.Infrastructure.csproj" />
     <Project Path="src/backend/VestAlign.ServiceDefaults/VestAlign.ServiceDefaults.csproj" />
   </Folder>
-  <Folder Name="/tests/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/VestAlign.Api.IntegrationTests/VestAlign.Api.IntegrationTests.csproj" />
+    <Project Path="tests/VestAlign.AppHost.Tests/VestAlign.AppHost.Tests.csproj" />
+    <Project Path="tests/VestAlign.Application.UnitTests/VestAlign.Application.UnitTests.csproj" />
+    <Project Path="tests/VestAlign.ArchitectureTests/VestAlign.ArchitectureTests.csproj" />
+    <Project Path="tests/VestAlign.Domain.UnitTests/VestAlign.Domain.UnitTests.csproj" />
+  </Folder>
 </Solution>
