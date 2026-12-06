@@ -4,6 +4,52 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-06 (Brief #8 execution: suitability domain)
+
+Brief #8 executed on `feat/suitability-domain`: value objects, the policy model, `SuitabilityPolicies.V1`, `AnswerSet`
+and `SuitabilityScorer` in `VestAlign.Domain/Suitability/`, with golden personas, boundary tables and property tests.
+Phase 1 started. Owner approved the plan and decided the duplicate-answer question (VA-D-116).
+
+### Planning decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-112 | Policies live in code, not in the database: `SuitabilityPolicies.V1` is an immutable object identified by its integer version, which results store. A new version is a new object next to the old one, never an edit | Old assessments stay reproducible; reviewable in PRs, testable, no admin UI. The V1 snapshot test fails on any edit |
+| VA-D-113 | The domain holds codes and numbers only. Question and option wording is UI copy outside the domain (Brief #9: English catalog in Application keyed by policy version and codes) | `.claude/rules/suitability-domain.md` |
+| VA-D-114 | Applied caps = the triggered caps whose maximum level is below the uncapped capacity level; a triggered cap that changes nothing is not listed. Order: the baseline table order | Two caps with the same maximum below capacity are both listed |
+| VA-D-115 | Binding axis: `Capacity` when the capped capacity level is below tolerance, `Tolerance` when tolerance is below it, `Both` when equal | |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-116 | `AnswerSet.Create` takes `IReadOnlyDictionary<QuestionCode, OptionCode>`, which cannot hold a question twice, so the domain has no duplicate check. Duplicate detection (`Answers.Duplicate`) belongs to the API request validation in Brief #9 | Owner decision; "duplicate" dropped from this brief's acceptance. A null option counts as `Answers.Missing` |
+| VA-D-117 | `SuitabilityPolicy.Create` returns `Result<SuitabilityPolicy>` with one `ValidationError` and `Policy.*` field codes: `VersionInvalid`, `DuplicateQuestion`, `DuplicateOption`, `NoOptions`, `PointsOutOfRange`, `QuestionCount`, `AxisMaximum`, `HorizonQuestionInvalid`, `BandsInvalid`, `CapInvalid`, `DuplicateCap`, `ParametersInvalid`. A policy needs a capacity question `C1_HORIZON` whose option codes are `HorizonBand` names; a cap must name a capacity question and one of its options and a `Cap.*` reason code | `V1` throws `InvalidOperationException` if invalid (a programming fault). The policy copies the caller's lists |
+| VA-D-118 | `SuitabilityPolicies.Get(version)` fails with `SuitabilityPolicy.NotFound` (`ErrorType.NotFound`); value objects fail with `Suitability.*OutOfRange` / `Suitability.*CodeInvalid` (`ErrorType.Validation`). Codes: upper-case ASCII letters, digits and `_`, starting with a letter, at most 64 characters | Brief #9 decides how an unknown version in a request maps to HTTP |
+| VA-D-119 | `AnswerSet` fields are `answers.<question code>`; errors are reported in policy question order, then unknown questions sorted by code. `SuitabilityScorer.Evaluate` throws `ArgumentException` when the answers were validated against another policy version. `SuitabilityResult` compares its lists by value | Determinism test compares two results built from separately created answer sets |
+| VA-D-120 | `HorizonBand` is an enum whose members are the `C1_HORIZON` option codes; `LowerBoundYears`/`UpperBoundYears` are C# 14 extension properties (`UpperBoundYears` is `null` for `GT20`). `EquityShare` holds a `decimal` percent | Suitability-domain rule: `decimal` for shares |
+
+### Verified locally
+- `dotnet build` 0 warnings; `dotnet format --verify-no-changes` clean; `dotnet test` 271 passed (126 new in
+  `VestAlign.Domain.UnitTests/Suitability/`: value objects 32, policy validation 23, V1 snapshot 8, `AnswerSet` 9,
+  scorer boundaries and caps 39, golden personas 13, properties 2). Architecture tests 8 passed.
+- All 12 golden personas match the brief table. The property test evaluates 10 000 answer sets (seed `20261206`).
+- Mutation check: dropping the "cap below capacity" condition fails 7 tests; changing the notice to `>` fails 5.
+- No new packages. Not verified: CI on the PR.
+
+### Deviations
+- VA-D-116 (owner): no duplicate-answer check in the domain.
+- Unit tests for value objects, the policy and `AnswerSet` are in their feature commits; the test commit holds the
+  personas, boundary tables and property tests.
+
+### Risks and flags
+None new.
+
+### Open questions
+None open.
+
+### Next step
+Owner: push `feat/suitability-domain`, open the PR, merge. Then `chore/dependabot-node-majors` (ignore Node majors in
+the `docker` ecosystem; owner closes the Node 25 PR with `@dependabot ignore this major version`) and Brief #9.
+
 ## Delta 2026-12-06 (Brief #7 execution: Compose readiness)
 
 Brief #7 executed on `feat/compose-readiness`: `Deploy:Target`, the Compose publish, the api SDK container, the nginx
