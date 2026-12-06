@@ -1,13 +1,18 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { MeApi } from './core/api/me-api';
 import { AuthProvider } from './core/auth/auth-provider';
 import { FakeAuthProvider } from './core/auth/fake-auth-provider';
 import { registerThemeIcons } from './core/theme/theme-icons';
 import { ThemeService } from './core/theme/theme.service';
+
+/** Stands in for the lazy login page: signing out navigates to /login. */
+@Component({ template: '' })
+class LoginStub {}
 
 describe('App', () => {
   let provider: FakeAuthProvider;
@@ -17,7 +22,7 @@ describe('App', () => {
     provider = new FakeAuthProvider();
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'login', component: LoginStub }]),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: AuthProvider, useValue: provider },
@@ -106,9 +111,11 @@ describe('App', () => {
     )!;
 
     signOut.click();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(provider.signOutCalls).toBe(1);
+    expect(TestBed.inject(Router).url).toBe('/login');
     expect(header(fixture).textContent).toContain('Sign in');
   });
 });
