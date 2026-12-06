@@ -35,6 +35,15 @@ Language: everything in the repo and the UI is English. The owner talks to the p
 | Delivery | Local with Aspire, then the joint VPS deployment with FinGuard (contract v3); no Azure hosting | 0005 |
 | Identity | Entra External ID, own tenant `vestalignid`; data owned by the user (no tenants); `Catalog.Admin` app role | 0006 |
 | Instruments | Curated manifest + summary prospectus ingestion from an allow-listed host; citations by prospectus section, no retrieval model | 0007 |
+| Deployment shape | Aspire publishes Compose; nginx entry container `web` and api image on GHCR; no host ports, fixed subnet `10.90.0.0/24` | 0008 |
+| Semantic exploration | pgvector with embeddings computed offline and shipped as a seed; similar instruments and risk topics; never changes the profile, eligibility or ranking | 0009 |
+
+Documentation rules: an accepted ADR's sections are never rewritten. When a brief deviates from an ADR's decision,
+the same PR adds a dated entry (`YYYY-MM-DD — VA-D-xxx: what is now true (Brief #n)`) to the ADR's `## Amendments`
+section and sets its status to `Accepted, amended`. A change of substance gets a new ADR; the old one becomes
+`Superseded by ADR-00xx` (whole) or gets an amendment pointing to it (part). ADRs stay at decision level: HTTP verbs,
+mechanisms and file layouts belong in briefs and deltas. The last brief of each phase reconciles the ADRs and this
+baseline.
 
 Solution layout:
 ```
@@ -123,6 +132,9 @@ another user gets 404 on that assessment (ownership isolation); architecture tes
   at 3, 13 at 4, 6 at 5) covering money market, short and core bonds, long Treasuries, allocation funds
   (LifeStrategy, Wellesley, Wellington, Balanced Index), Target Retirement, broad US and international equity,
   factor and dividend ETFs, real estate, sectors and emerging markets. See `samples/instruments/README.md`.
+- The manifest is imported at startup (after migrations, under the advisory lock): the newest snapshot shipped with
+  the Api, upsert by ticker; an admin's `IsActive` is kept; instruments missing from a newer snapshot are
+  deactivated, never deleted (VA-D-155, VA-D-156).
 - Attributes from Vanguard: ticker, fund id, name, vehicle, style/type/category, expense ratio (+ as-of date), risk
   level 1–5, minimum initial investment, inception date, URLs.
 - Attributes from VestAlign (versioned **catalog policy**): `horizonClass` → minimum horizon in years:
@@ -195,15 +207,17 @@ Same lesson as FinGuard ADR-0015 (a small local model stated wrong statuses whil
 A brief is one PR. Briefs are numbered in VestAlign's own sequence. Target: ready for the joint deployment in about
 four to five weeks.
 
-| Phase | Briefs (scope) | Exit criteria |
+| Phase | Briefs | Status |
 | --- | --- | --- |
-| 0 Foundations | #1 repo hygiene, CPM, base CI; #2 solution skeleton (Clean Architecture projects, AppHost with PostgreSQL, ServiceDefaults, `/health` `/alive`, OpenAPI + Scalar); #3 Angular 22 SPA (pnpm, theme tokens, disclaimer banner, `runtime-config.json`); #4 test stack + architecture tests; #5 building blocks (Result, mediator, behaviors, ProblemDetails, startup migrations under advisory lock, rate limiting, forwarded headers); #6 identity (Entra JWT, dev auth, `/api/v1/me`, MSAL in the SPA); #7 Compose readiness (entry container, Compose publish, compose-smoke, `images.yml`) | `aspire run` works; sign-in works locally; compose-smoke green in CI; images on GHCR |
-| 1 Risk profile | #8 suitability domain + policy v1; #9 submit assessment + history API; #10 questionnaire and result UI + E2E | Golden personas green; profile visible in UI |
-| 2 Instruments | #11 catalog model + seed import; #12 prospectus ingestion (fetch/upload, sections); #13 catalog UI + admin actions (`xmin`) | 37 instruments listed; sections stored for the seed |
-| 3 Recommendation | #14 eligibility + ranking + snapshot; #15 citations; #16 recommendation UI | Golden ranking cases green; citations shown |
-| 4 Narrative | #17 template narrator; #18 optional context narrator (local Ollama) + validator | Narrative always present; model optional |
-| 5 Readiness | #19 hardening (data deletion, JSON logs, memory measurement, E2E), "VestAlign status" table rows 1–14 | Contract rows met or explicitly deferred; handover to the FinGuard project (joint briefs V1–V3) |
-| Optional | Semantic prospectus search with pgvector (embeddings provider = joint Phase 6 decision) | Not required for the deployment |
+| 0 Foundations | #1 hygiene · #2 skeleton · #3 SPA · #3a theme toggle · #4 test stack · #5 building blocks · #6 identity · #7 Compose readiness | Done |
+| 1 Risk profile | #8 suitability domain · #9 assessments API · #10 questionnaire, result, history, methodology + E2E | Done |
+| 2 Instruments | #11 catalog model + import · #11a docs reconciliation · #12 prospectus ingestion · #13 catalog UI, admin actions, bundle-size investigation | In progress |
+| 3 Recommendation | #14 eligibility + ranking + snapshot · #15 citations · #16 recommendation UI | Planned |
+| 3b Semantic exploration | #17 offline chunk-embedding tool + seed import · #18 similar instruments + risk topics | Planned (ADR-0009) |
+| 4 Narrative | #19 template narrator · #20 optional context narrator | Planned |
+| 5 Readiness | #21 hardening, data deletion, JSON logs, memory, status table rows 1–14 | Planned |
+
+Cut order if time runs short: the context narrator (#20) first, then the risk-topic explorer.
 
 ## 8. Verified facts (2026-12-05)
 
@@ -211,7 +225,7 @@ four to five weeks.
 | --- | --- | --- |
 | Angular | v22 released June 2026; Angular moved to a 12-month major cycle, v23 targeted for June 2027. Stay on 22 | angular.love, ecorpit.com |
 | PostgreSQL + pgvector | Official image tags `pgvector/pgvector:pg18-trixie` / `pg18-bookworm`; pin by digest at scaffold time | pgvector Docker docs (via pgedge mirror) |
-| EF Core vector | `Pgvector.EntityFrameworkCore` 0.3.0 supports EF Core 9 and 10 (only needed for the optional pgvector phase) | nuget.org |
+| EF Core vector | `Pgvector.EntityFrameworkCore` 0.3.0 supports EF Core 9 and 10 (needed from Phase 3b, ADR-0009) | nuget.org |
 | Architecture tests | `NetArchTest.Rules` last release 1.3.2 (2021); use `TngTech.ArchUnitNET` (same as FinGuard) | nuget.org |
 | GitHub | Rulesets and branch protection are available for public repositories on GitHub Free | docs.github.com |
 | Vanguard data | Public fund list exposes risk level 1–5, expense ratio + date, minimum, category; summary prospectus at `personal1.vanguard.com/pub/Pdf/sp<fundId>.pdf` | Read in the browser, 2026-12-05 |
@@ -221,10 +235,16 @@ Versions are re-resolved by Brief #1 with `scripts/Get-LatestNuGetVersion.ps1`; 
 
 ## 9. Risks
 
-- **VA-R-001** Shared PostgreSQL image: VestAlign needs pgvector only for the optional phase. The joint server should
-  run `pgvector/pgvector:pg18-*` (a superset of `postgres:18`). Raise as a contract amendment in the FinGuard project.
+- **VA-R-001** Superseded by VA-R-005. Shared PostgreSQL image: VestAlign needs pgvector only for the optional
+  phase. The joint server should run `pgvector/pgvector:pg18-*` (a superset of `postgres:18`). Raise as a contract
+  amendment in the FinGuard project.
 - **VA-R-002** Vanguard data and URLs change (fund renames already happened, e.g. "Morningstar" index names).
   The seed is a dated snapshot; ingestion fails gracefully on 404.
 - **VA-R-003** PDF section splitting depends on headings; tolerate missing sections and test with two layouts.
-- **VA-R-004** Schedule: about a month to readiness; the optional pgvector phase and the context narrator are first
-  to cut.
+- **VA-R-004** Superseded by VA-D-031. Schedule: about a month to readiness; the optional pgvector phase and the
+  context narrator are first to cut.
+- **VA-R-005** The shared VPS PostgreSQL **must** run `pgvector/pgvector:pg18-*` (pinned by digest); amendment request
+  VA-AR-001 is required, not conditional (ADR-0009).
+- **VA-R-008** (open) The Aspire version is held at 17.0.0. Move VestAlign, FinGuard and the shared Aspire CLI to
+  17.0.1 or later together, before the joint V1 brief.
+- **VA-R-019** (open) The initial bundle is over the 500 kB warning budget (507 kB raw). Investigated in Brief #13.
