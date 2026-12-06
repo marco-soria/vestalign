@@ -37,7 +37,10 @@ public sealed class SubmitAssessmentCommandHandler(
             return answerSet.Error;
         }
 
-        var assessment = Assessment.Complete(ownerId, policy, answerSet.Value, timeProvider.GetUtcNow());
+        // PostgreSQL keeps microseconds: truncate, so this response and every later read show the same completedAt.
+        var now = timeProvider.GetUtcNow();
+        var completedAt = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
+        var assessment = Assessment.Complete(ownerId, policy, answerSet.Value, completedAt);
         assessments.Add(assessment);
         return AssessmentResponse.From(assessment);
     }

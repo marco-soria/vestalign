@@ -118,6 +118,19 @@ public sealed class SubmitAssessmentTests
         Assert.Equal(Disclaimer.Text, result.Value.Disclaimer);
     }
 
+    [Fact]
+    public async Task Handle_SubMicrosecondClock_StoresCompletedAtAtMicrosecondPrecision()
+    {
+        var repository = new FakeAssessmentRepository();
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 6, 10, 0, 0, TimeSpan.Zero).AddTicks(1_234_567));
+        var handler = new SubmitAssessmentCommandHandler(new FakeCurrentUser(Identity, userId: UserId.New()), repository, time);
+
+        var result = await handler.Handle(Command(Answers()), _ct);
+
+        Assert.Equal(new DateTimeOffset(2026, 12, 6, 10, 0, 0, TimeSpan.Zero).AddTicks(1_234_560), result.Value.CompletedAt);
+        Assert.Equal(result.Value.CompletedAt, Assert.Single(repository.Added).CompletedAt);
+    }
+
     private static IEnumerable<SubmittedAnswer> Answers() =>
         SuitabilityPolicies.V1.Questions.Zip(Persona.Split(' '), (q, o) => new SubmittedAnswer(q.Code.Value, o));
 
