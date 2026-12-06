@@ -25,4 +25,5 @@
 - [ ] Architecture tests green; no new analyzer warnings
 - [ ] No questionnaire answers, scores of a named user, tokens, file contents, prospectus text or personal data in logs
 - [ ] Migrations reviewed (if any): additive, `owner_id` on user-owned tables
+- [ ] ADR amended or new ADR added if a decision changed
 - [ ] `docs/decisions.md` decisions delta written
