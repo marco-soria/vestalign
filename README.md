@@ -15,7 +15,7 @@ later deployed beside FinGuard on one VPS.
 
 | Phase | State | Scope |
 | --- | --- | --- |
-| 0 Foundations | In progress | Done: repo hygiene, central package management, base CI (Brief #1); Clean Architecture solution skeleton, Aspire AppHost with PostgreSQL 18 + pgvector, `/health` and `/alive` (Brief #2); Angular 22 web app with runtime config, light/dark theme toggle (follows the OS until chosen) and the educational disclaimer, run by Aspire (Briefs #3, #3a); backend test stack: unit, integration (Testcontainers), architecture and AppHost tests, run in CI (Brief #4); building blocks: results, mediator, ProblemDetails, startup migrations, request protection (Brief #5); identity: Entra External ID sign-in, development sign-in, `/api/v1/me` and the Catalog admin badge (Brief #6). Next: Compose readiness (Brief #7) |
+| 0 Foundations | Done | repo hygiene, central package management, base CI (Brief #1); Clean Architecture solution skeleton, Aspire AppHost with PostgreSQL 18 + pgvector, `/health` and `/alive` (Brief #2); Angular 22 web app with runtime config, light/dark theme toggle (follows the OS until chosen) and the educational disclaimer, run by Aspire (Briefs #3, #3a); backend test stack: unit, integration (Testcontainers), architecture and AppHost tests, run in CI (Brief #4); building blocks: results, mediator, ProblemDetails, startup migrations, request protection (Brief #5); identity: Entra External ID sign-in, development sign-in, `/api/v1/me` and the Catalog admin badge (Brief #6); Docker Compose deployment with one nginx entry container, compose-smoke in CI and images on GHCR (Brief #7) |
 | 1 Risk profile | Planned | Suitability domain and policy v1, assessment API and history, questionnaire and result UI |
 | 2 Instruments | Planned | Instrument catalog and seed import, prospectus ingestion, catalog UI |
 | 3 Recommendation | Planned | Eligibility, ranking, immutable snapshots, citations, recommendation UI |
@@ -46,12 +46,20 @@ pwsh scripts/dev-session.ps1 -StartAspire   # PostgreSQL + api + web; prints the
 pwsh scripts/dev-session.ps1 -Stop          # stops everything; the data volume is kept
 ```
 
+## Docker Compose (the VPS shape, ADR-0008)
+```powershell
+pwsh scripts/compose-smoke.ps1      # builds both images, starts api + web + local PostgreSQL, checks it, compose down
+pwsh scripts/compose-publish.ps1    # regenerates deploy/compose/docker-compose.yaml after an AppHost change
+```
+To run the stack yourself with real Entra values, see [deploy/compose/README.md](deploy/compose/README.md).
+
 ## Documentation
 - [Planning baseline](docs/planning-baseline.md): product, domain rules, roadmap, risks.
 - [Architecture decision records](docs/adr/README.md) (binding).
 - [Decisions log](docs/decisions.md) (append-only).
 - [Joint VPS deployment contract](docs/vps-joint-deploy-contract.md).
 - [CI/CD](docs/ci-cd.md).
+- [Docker Compose deployment](deploy/compose/README.md).
 - [GitHub setup and Git workflow](docs/github-setup.md).
 
 ## License

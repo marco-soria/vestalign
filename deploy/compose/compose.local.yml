@@ -1,0 +1,27 @@
+# Local only (ADR-0008): PostgreSQL 18 with pgvector (the PostgresImage digest, src/backend/Shared/PostgresImage.cs) and
+# a host port for web, for the smoke test and a local run. The deployed docker-compose.yaml has no database service and
+# no host port: on the VPS the api reaches the shared PostgreSQL server and the shared proxy reaches web on its network.
+# Data lives in tmpfs and is gone after `docker compose down`: no volume is created.
+services:
+  postgres:
+    image: pgvector/pgvector:pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
+    environment:
+      POSTGRES_DB: vestalign
+      POSTGRES_USER: vestalign
+      POSTGRES_PASSWORD: ${LOCAL_POSTGRES_PASSWORD:?Set LOCAL_POSTGRES_PASSWORD in .env}
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vestalign -d vestalign"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks:
+      - aspire
+  api:
+    depends_on:
+      postgres:
+        condition: service_healthy
+  web:
+    ports:
+      - "${WEB_PORT:-8080}:8080"
