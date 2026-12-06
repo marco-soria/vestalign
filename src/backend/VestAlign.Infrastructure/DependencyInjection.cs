@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using VestAlign.Application.Abstractions.Persistence;
 using VestAlign.Infrastructure.Persistence;
 
 namespace VestAlign.Infrastructure;
@@ -11,10 +14,22 @@ public static class DependencyInjection
 
     public static IHostApplicationBuilder AddInfrastructure(this IHostApplicationBuilder builder)
     {
-        // The Aspire client integration adds the database health check (part of /health) and telemetry.
-        builder.AddNpgsqlDbContext<VestAlignDbContext>(
-            ConnectionName,
-            configureDbContextOptions: options => options.UseSnakeCaseNamingConvention());
+        var connectionString = builder.Configuration.GetConnectionString(ConnectionName)
+            ?? throw new InvalidOperationException($"Connection string '{ConnectionName}' is missing.");
+
+        // Not pooled: the context takes the scoped domain event dispatcher. Enrich adds what AddNpgsqlDbContext would:
+        // the database health check (part of /health), retries and telemetry.
+        builder.Services.AddDbContext<VestAlignDbContext>(options => ConfigureDbContext(options, connectionString));
+        builder.EnrichNpgsqlDbContext<VestAlignDbContext>();
+        builder.Services.AddScoped<IUnitOfWork>(services => services.GetRequiredService<VestAlignDbContext>());
+        builder.Services.AddHostedService<DatabaseMigrator>();
         return builder;
     }
+
+    /// <summary>Shared by the Api and the design-time factory, so migrations see the same model and history table.</summary>
+    internal static void ConfigureDbContext(DbContextOptionsBuilder options, string connectionString) =>
+        options
+            .UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable(VestAlignDbContext.MigrationsHistoryTable, VestAlignDbContext.Schema))
+            .UseSnakeCaseNamingConvention();
 }

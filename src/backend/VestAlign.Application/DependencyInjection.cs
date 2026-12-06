@@ -7,13 +7,20 @@ namespace VestAlign.Application;
 
 public static class DependencyInjection
 {
-    private static readonly Type[] ScannedInterfaces = [typeof(ICommandHandler<,>), typeof(IQueryHandler<,>), typeof(IValidator<>)];
+    private static readonly Type[] ScannedInterfaces =
+    [
+        typeof(ICommandHandler<,>), typeof(IQueryHandler<,>), typeof(IValidator<>), typeof(IDomainEventHandler<>),
+    ];
 
-    /// <summary>The mediator, its behaviors (outermost first) and every handler and validator of this assembly.</summary>
+    /// <summary>
+    /// The mediator, its behaviors (outermost first), the domain event dispatcher and every handler and validator of this
+    /// assembly.
+    /// </summary>
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<ISender, Sender>();
+        services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(UnitOfWorkBehavior<,>));

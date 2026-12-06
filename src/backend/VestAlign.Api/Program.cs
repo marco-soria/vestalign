@@ -1,10 +1,12 @@
 using VestAlign.Api;
 using VestAlign.Api.ApiDocs;
+using VestAlign.Application;
 using VestAlign.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.Services.AddApplication();
 builder.AddInfrastructure();
 builder.AddVestAlignApiDocs();
 
