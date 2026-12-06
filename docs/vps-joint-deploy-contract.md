@@ -119,7 +119,7 @@ at the end of Phase 5.
 | 7   | Planned | Brief #5 (API `ForwardedHeaders`, `ForwardLimit = 1`, known network `10.90.0.0/24`) and #7 (`TRUSTED_PROXY_CIDR`, single `X-Forwarded-For`) |
 | 8   | Partly | `VestAlign.ServiceDefaults/Extensions.cs`: console logs to stdout with message templates; OTLP exporter only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. JSON console in Brief #21 |
 | 9   | Planned | Brief #6: authority/audience/scope from env, `/dev/token` only in Development |
-| 10  | Planned | Brief #3/#7: `runtime-config.json` written at container start |
+| 10  | Partly | `src/frontend/vestalign-web/public/runtime-config.json` (`apiBaseUrl` empty = same origin) loaded and validated before bootstrap, served by the dev server (Brief #3); written at container start in Brief #7 |
 | 11  | Planned | Brief #7: non-root images, base images pinned by digest, pnpm multi-stage build |
 | 12  | Planned | No in-process model; `docker stats` in compose-smoke (Brief #7), re-measured in Brief #21 |
 | 13  | Planned | Brief #5: rate limits on by default (per user, per IP); upload 10 MB (prospectus PDFs, admin only) |

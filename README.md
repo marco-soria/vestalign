@@ -15,7 +15,7 @@ later deployed beside FinGuard on one VPS.
 
 | Phase | State | Scope |
 | --- | --- | --- |
-| 0 Foundations | In progress | Done: repo hygiene, central package management, base CI (Brief #1); Clean Architecture solution skeleton, Aspire AppHost with PostgreSQL 18 + pgvector, `/health` and `/alive` (Brief #2). Next: Angular app, test stack, building blocks, identity, Compose readiness (Briefs #3–#7) |
+| 0 Foundations | In progress | Done: repo hygiene, central package management, base CI (Brief #1); Clean Architecture solution skeleton, Aspire AppHost with PostgreSQL 18 + pgvector, `/health` and `/alive` (Brief #2); Angular 22 web app with runtime config, light/dark/system theme and the educational disclaimer, run by Aspire (Brief #3). Next: test stack, building blocks, identity, Compose readiness (Briefs #4–#7) |
 | 1 Risk profile | Planned | Suitability domain and policy v1, assessment API and history, questionnaire and result UI |
 | 2 Instruments | Planned | Instrument catalog and seed import, prospectus ingestion, catalog UI |
 | 3 Recommendation | Planned | Eligibility, ranking, immutable snapshots, citations, recommendation UI |
@@ -38,7 +38,8 @@ Details, the session script and the shells: [docs/dev-environment.md](docs/dev-e
 
 ## Quick start
 ```powershell
-pwsh scripts/dev-session.ps1 -StartAspire   # PostgreSQL + api; prints the dashboard URL
+pwsh scripts/dev-session.ps1 -StartAspire   # PostgreSQL + api + web; prints the dashboard URL
+# http://localhost:4200            (web app; proxies /api, /health and /alive to the Api)
 # GET http://localhost:5217/health  (readiness, checks the database)
 # GET http://localhost:5217/alive   (liveness)
 # http://localhost:5217/scalar      (API docs, Development only)
