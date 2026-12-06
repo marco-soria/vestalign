@@ -4,6 +4,60 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-06 (Brief #7 execution: Compose readiness)
+
+Brief #7 executed on `feat/compose-readiness`: `Deploy:Target`, the Compose publish, the api SDK container, the nginx
+web entry container, `deploy/compose/`, compose-smoke, actionlint, `images.yml` and ADR-0008. Phase 0 is done. Owner
+approved the plan and decided the two conflicts found in preflight (VA-D-101, VA-D-102).
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-101 | Api base image `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:34effe1dcde0312696c4d45bcb8782f8b3f8dbc7b05510e4c80b3d7ba23252b6` (as FinGuard), not `aspnet:10.0`; no shell, so container health is checked through web or the smoke script | Owner decision; deviation from the brief. Image 176 MB, uid 1654 |
+| VA-D-102 | `AspireVersion` back to 17.0.0: Dependabot PR #5 had moved it to 17.0.1 against VA-D-033. Dependabot ignores `Aspire.*` until the coordinated bump of VestAlign, FinGuard and the CLI before the joint V1 brief (comment in `dependabot.yml`) | Owner decision; VA-R-008. `-StartAspire` checked after the revert: `/health`, `/alive` and web 200 |
+| VA-D-103 | `Deploy:Target` is trimmed and case-insensitive; unset or empty = `local`; `compose` only in publish mode; anything else fails with "Deploy:Target must be 'local' or 'compose'". In `compose` the Entra parameters are always added; PostgreSQL and the Angular dev server exist only in `local` | ADR-0008. FinGuard requires the value in publish mode; VestAlign keeps `local` as the default the brief asks for |
+| VA-D-104 | The generated `docker-compose.yaml` publishes no host port for either service (`expose: 8080` only); `compose.local.yml` adds `${WEB_PORT:-8080}:8080` to web | Brief task 4. FinGuard D-462 publishes web's port in the generated file |
+| VA-D-105 | Web entry: `AUTH_MODE` accepts `entra` only; `ENTRA_REDIRECT_URI` is required (the SPA requires `redirectUri`, VA-D-095); `index.html` and the SPA fallback `no-store` (FinGuard: `no-cache`); no HSTS; `VESTALIGN_CONFIG_DIR`/`VESTALIGN_NGINX_CONF_DIR` move the script's outputs for its test only | Images: `node:24-alpine@sha256:c20202e3…` (build), `nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4…` (nginx 1.30.6, runtime). Web image 61 MB, uid 101 |
+| VA-D-106 | Kestrel's 10 MB body limit is set in code (`builder.WebHost.ConfigureKestrel`): `Kestrel:Limits:MaxRequestBodySize` in `appsettings.json` is not bound (the 413 test failed with it). The test runs real Kestrel (`WebApplicationFactory.UseKestrel(0)`) against a test-only `/test/body` route; 10 MB → 204, 10 MB + 1 → 413 | TestServer does not enforce the limit |
+| VA-D-107 | "`VESTALIGN_DB_CONNECTION_STRING` maps to the connection" is tested on the committed `docker-compose.yaml` (AppHost test: `ConnectionStrings__vestalign: "${VESTALIGN_DB_CONNECTION_STRING}"`, no `ports:`, no PostgreSQL) and end to end by compose-smoke (`/health` checks the database) | The mapping lives in the Compose file, not in the Api; the brief listed it under integration tests |
+| VA-D-108 | compose-smoke's spoofing check: with `RateLimiting__AnonymousPerMinute=2` the global limiter allows two anonymous requests per client address; `GET /api/v1/meta` (200) and `GET /api/v1/me` (401) use them, and a third request with a spoofed `X-Forwarded-For` is 429 | `/health` and `/alive` are exempt; static files are served by nginx |
+| VA-D-109 | The semantic search ADR (VA-D-025..031) becomes ADR-0009; ADR-0008 is the Compose deployment shape | Supersedes the ADR number in the session 2 delta |
+| VA-D-111 | The body limit test sends `Expect: 100-continue` with a known `Content-Length`, so Kestrel rejects an oversized body from its headers before the client uploads it; the 413 case also asserts the ProblemDetails body; the at-limit case (10 485 760 bytes → 204) stays | Cause of the first CI failure: Kestrel answered 413 and closed the connection while the client was still uploading 10 MB + 1, so on Linux the client failed with `HttpRequestException` → `IOException: Broken pipe` before it read the response. The Api was correct; the test was racy. Amends VA-D-106's test |
+| VA-D-110 | CI: `hygiene` runs actionlint (`rhysd/actionlint@sha256:b1934ee5…`, 1.7.12) and `40-vestalign-config.test.sh`; new `compose-smoke` job; `ci-gate` needs it. `images.yml` is FinGuard's with the names changed (guards unchanged). Dependabot `docker` ecosystem for `src/frontend/vestalign-web`, monthly, group `web-base-images` | VA-D-036 |
+
+### Verified locally
+- `dotnet format --verify-no-changes`; `dotnet build -c Release` 0 warnings; `dotnet test -c Release` 145 passed
+  (5 new AppHost tests, 2 new integration tests).
+- First CI run: `backend` failed on the 413 case with a broken pipe (VA-D-111). After the fix, `BodyLimitTests` passed
+  20 of 20 runs on Windows and 20 of 20 in a Linux SDK container (`mcr.microsoft.com/dotnet/sdk:10.0`, WSL2 kernel),
+  where the old test failed 5 of 5 with `Broken pipe`. CI on `ubuntu-latest` is the real check.
+- `scripts/compose-publish.ps1` run twice: no diff; no PostgreSQL service and no `ports:` in the output.
+- `scripts/compose-smoke.ps1`: green four times (nine checks each), `compose stack down: yes` each time. Api memory
+  (`docker stats`) 58.84, 58.11 and 58.62 MiB in three runs (the fourth run's figure was not captured).
+- `docker image inspect`: `vestalign-web:smoke` user 101, 60.9 MB; `vestalign-api:smoke` user 1654, 175.8 MB.
+- Web container without `ENTRA_CLIENT_ID`: exits 1 with `vestalign-web: ENTRA_CLIENT_ID is required.`
+- `40-vestalign-config.test.sh`: 10 passed. actionlint: clean.
+- No tenant id, client id or secret in the diff (placeholder `00000000-…` ids only). Not verified: CI on the PR and
+  `images.yml` (runs after the merge).
+
+### Deviations
+- VA-D-101 (owner), VA-D-102 (owner), VA-D-103, VA-D-104 (as the brief, unlike FinGuard), VA-D-105, VA-D-106, VA-D-107,
+  VA-D-111.
+- The Aspire revert and the Dependabot ignore rule are in the "select the publish target" commit.
+
+### Risks and flags
+| ID | Risk | Mitigation |
+| --- | --- | --- |
+| VA-R-016 | The api trusts forwarded headers from the whole Compose subnet `10.90.0.0/24`. If the shared proxy joins that network it can reach the api directly with headers the api trusts (automated security review finding) | Joint V1 brief: attach the proxy to web only through a separate network, or narrow the api to web's fixed address (`KnownProxies`). ADR-0008 consequences |
+| VA-R-017 | Dependabot does not update the api's `ContainerBaseImage` or the PostgreSQL digest in `PostgresImage.cs`/`compose.local.yml` | Manual refresh, `docs/dev-environment.md` |
+| VA-R-018 | `images.yml` has only been linted; its first run is after the merge | Owner checks both GHCR packages and links them to the repository |
+
+### Open questions
+None open.
+
+### Next step
+Owner: push `feat/compose-readiness`, open the PR, merge; check the two GHCR packages after `images` runs. Then Phase 1.
+
 ## Delta 2026-12-06 (Brief #6 execution: identity)
 
 Brief #6 executed on `feat/identity`: Entra External ID authentication, the development token issuer, the `users`
