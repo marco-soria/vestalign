@@ -8,5 +8,8 @@ public interface IInstrumentRepository
     /// <summary>Every instrument, active or not, tracked for changes. The catalog is small (tens of rows).</summary>
     Task<IReadOnlyList<Instrument>> ListAllAsync(CancellationToken cancellationToken);
 
+    /// <summary>The instrument, active or not, tracked for changes; null when no instrument has this ticker.</summary>
+    Task<Instrument?> GetByTickerAsync(Ticker ticker, CancellationToken cancellationToken);
+
     void Add(Instrument instrument);
 }

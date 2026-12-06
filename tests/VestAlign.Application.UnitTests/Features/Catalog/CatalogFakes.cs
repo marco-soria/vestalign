@@ -13,6 +13,9 @@ internal sealed class FakeInstrumentRepository : IInstrumentRepository
     public Task<IReadOnlyList<Instrument>> ListAllAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Instrument>>([.. Stored]);
 
+    public Task<Instrument?> GetByTickerAsync(Ticker ticker, CancellationToken cancellationToken) =>
+        Task.FromResult(Stored.SingleOrDefault(i => i.Ticker == ticker));
+
     public void Add(Instrument instrument) => Stored.Add(instrument);
 
     public Instrument Get(string ticker) => Stored.Single(i => i.Ticker.Value == ticker);
