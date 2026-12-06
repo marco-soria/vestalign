@@ -21,4 +21,8 @@ public record Error(string Code, string Message, ErrorType Type)
 
     public static Error PreconditionRequired(string code, string message) =>
         new(code, message, ErrorType.PreconditionRequired);
+
+    public static Error Unprocessable(string code, string message) => new(code, message, ErrorType.Unprocessable);
+
+    public static Error ContentTooLarge(string code, string message) => new(code, message, ErrorType.ContentTooLarge);
 }
