@@ -1,0 +1,47 @@
+using System.Net;
+using System.Text.Json;
+
+namespace VestAlign.Api.IntegrationTests;
+
+public sealed class ApiDocsTests(PostgresFixture postgres)
+{
+    private static readonly Uri OpenApiDocument = new("/openapi/v1.json", UriKind.Relative);
+    private static readonly Uri Scalar = new("/scalar", UriKind.Relative);
+
+    [Fact]
+    public async Task OpenApi_DocsDisabled_Returns404()
+    {
+        await using var factory = new VestAlignApiFactory(postgres.ConnectionString, docsEnabled: false);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync(OpenApiDocument, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Scalar_DocsDisabled_Returns404()
+    {
+        await using var factory = new VestAlignApiFactory(postgres.ConnectionString, docsEnabled: false);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync(Scalar, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task OpenApi_DocsEnabled_ReturnsV1Document()
+    {
+        await using var factory = new VestAlignApiFactory(postgres.ConnectionString, docsEnabled: true);
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync(OpenApiDocument, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var info = document.RootElement.GetProperty("info");
+        Assert.Equal("VestAlign API", info.GetProperty("title").GetString());
+        Assert.Equal("v1", info.GetProperty("version").GetString());
+    }
+}
