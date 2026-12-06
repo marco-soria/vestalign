@@ -77,9 +77,9 @@ public sealed partial class DatabaseMigrator(IServiceScopeFactory scopes, ILogge
     private static partial void LogMigrated(ILogger logger, int pendingMigrations);
 
     [LoggerMessage(Level = LogLevel.Information,
-        Message = "Catalog snapshot {SnapshotDate} imported: {Added} added, {Updated} updated, {Deactivated} deactivated")]
+        Message = "Catalog snapshot {SnapshotDate:yyyy-MM-dd} imported: {Added} added, {Updated} updated, {Deactivated} deactivated")]
     private static partial void LogCatalogImported(ILogger logger, DateOnly snapshotDate, int added, int updated, int deactivated);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Catalog is current at snapshot {SnapshotDate}")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Catalog is current at snapshot {SnapshotDate:yyyy-MM-dd}")]
     private static partial void LogCatalogCurrent(ILogger logger, DateOnly snapshotDate);
 }

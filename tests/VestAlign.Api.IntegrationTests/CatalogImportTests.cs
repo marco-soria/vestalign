@@ -1,6 +1,9 @@
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using VestAlign.Application.Features.Catalog;
 using VestAlign.Infrastructure.Catalog;
 
@@ -27,6 +30,20 @@ public sealed class CatalogImportTests(PostgresFixture postgres)
         Assert.Equal(1, await TestDatabase.ScalarAsync(connectionString, Snapshots, _ct));
         Assert.Equal(37, await TestDatabase.ScalarAsync(connectionString,
             "SELECT added FROM vestalign.catalog_snapshots WHERE snapshot_date = '2026-12-05' AND updated = 0 AND deactivated = 0", _ct));
+    }
+
+    [Fact]
+    public async Task Startup_Import_LogsCountsAndIsoDateButNoInstrumentData()
+    {
+        var connectionString = await TestDatabase.CreateAsync(postgres.ConnectionString, _ct);
+        await using var factory = new VestAlignApiFactory(connectionString, configure: builder =>
+            builder.ConfigureTestServices(services => services.AddLogging(logging => logging.AddFakeLogging())));
+
+        _ = factory.Server;
+
+        var logs = factory.Services.GetFakeLogCollector().GetSnapshot();
+        Assert.Contains(logs, record => record.Message == "Catalog snapshot 2026-12-05 imported: 37 added, 0 updated, 0 deactivated");
+        Assert.DoesNotContain(logs, record => record.Message.Contains("VBIAX", StringComparison.Ordinal));
     }
 
     [Fact]
