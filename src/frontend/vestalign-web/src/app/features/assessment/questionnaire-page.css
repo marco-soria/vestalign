@@ -76,7 +76,20 @@ h1 {
   color: var(--mat-sys-error);
 }
 
+.error-summary ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+/* WCAG 2.2 target size: each link is at least 24 px high, with space between the rows. */
+.error-summary li + li {
+  margin-top: 0.25rem;
+}
+
 .error-summary a {
+  display: inline-block;
+  min-block-size: 24px;
+  line-height: 24px;
   color: var(--mat-sys-error);
 }
 

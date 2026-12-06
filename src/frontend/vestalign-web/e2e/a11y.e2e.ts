@@ -33,6 +33,10 @@ test('home, questionnaire, result and methodology have no serious or critical vi
   await expect(page.getByRole('button', { name: 'See my profile' })).toBeVisible();
   await expectAccessible(page, 'questionnaire');
 
+  await page.getByRole('button', { name: 'See my profile' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expectAccessible(page, 'questionnaire with errors');
+
   await submit(page, P03);
   await expectAccessible(page, 'result');
 });
