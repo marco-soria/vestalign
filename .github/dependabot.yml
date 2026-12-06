@@ -17,6 +17,9 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # Temporary (VA-R-008): Aspire is held at 17.0.0 to match the one Aspire CLI shared with FinGuard. Remove this rule
+      # with the coordinated bump of VestAlign, FinGuard and the CLI before the joint V1 brief.
+      - dependency-name: "Aspire.*"
 
   - package-ecosystem: github-actions
     directory: /
