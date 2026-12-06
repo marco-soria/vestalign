@@ -1,4 +1,4 @@
 namespace VestAlign.Application.Features.Meta.GetMeta;
 
-/// <param name="SuitabilityPolicyVersion">The active suitability policy; null until Phase 1 stores one.</param>
-public sealed record MetaResponse(string ApiVersion, string BuildVersion, string Disclaimer, string? SuitabilityPolicyVersion);
+/// <param name="SuitabilityPolicyVersion">The current suitability policy version, the one new assessments use.</param>
+public sealed record MetaResponse(string ApiVersion, string BuildVersion, string Disclaimer, int SuitabilityPolicyVersion);

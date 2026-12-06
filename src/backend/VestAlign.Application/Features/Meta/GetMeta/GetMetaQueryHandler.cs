@@ -1,6 +1,7 @@
 using System.Reflection;
 using VestAlign.Application.Abstractions.Messaging;
 using VestAlign.Domain.Common;
+using VestAlign.Domain.Suitability;
 
 namespace VestAlign.Application.Features.Meta.GetMeta;
 
@@ -13,5 +14,5 @@ public sealed class GetMetaQueryHandler : IQueryHandler<GetMetaQuery, Result<Met
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 
     public Task<Result<MetaResponse>> Handle(GetMetaQuery query, CancellationToken cancellationToken) =>
-        Task.FromResult<Result<MetaResponse>>(new MetaResponse(ApiVersion, BuildVersion, Disclaimer.Text, null));
+        Task.FromResult<Result<MetaResponse>>(new MetaResponse(ApiVersion, BuildVersion, Disclaimer.Text, SuitabilityPolicies.Current.Version));
 }
