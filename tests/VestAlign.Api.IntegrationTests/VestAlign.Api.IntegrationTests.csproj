@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\backend\VestAlign.Api\VestAlign.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Same image and digest as the AppHost's postgres resource. -->
+    <Compile Include="..\..\src\backend\Shared\PostgresImage.cs" Link="Shared\PostgresImage.cs" />
+  </ItemGroup>
+
+</Project>

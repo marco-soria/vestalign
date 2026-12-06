@@ -15,3 +15,6 @@ app.MapVestAlignApiDocs();
 app.V1();
 
 app.Run();
+
+/// <summary>Exposed for <c>WebApplicationFactory&lt;Program&gt;</c> in the integration tests.</summary>
+public partial class Program;

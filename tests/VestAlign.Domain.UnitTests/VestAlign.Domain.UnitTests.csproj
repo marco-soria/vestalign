@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Domain only: Domain tests can never reach Application or Infrastructure. -->
+    <ProjectReference Include="..\..\src\backend\VestAlign.Domain\VestAlign.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

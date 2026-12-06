@@ -13,4 +13,9 @@
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The PostgreSQL image and digest, shared as source with the integration and AppHost tests. -->
+    <Compile Include="..\Shared\PostgresImage.cs" Link="Shared\PostgresImage.cs" />
+  </ItemGroup>
+
 </Project>

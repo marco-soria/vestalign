@@ -4,6 +4,44 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-05 (Brief #4 execution: test stack)
+
+Brief #4 executed on `test/test-stack`: five backend test projects, integration tests for health and the API docs on
+PostgreSQL in Testcontainers, ArchUnitNET layer rules, AppHost model tests, and the CI test guard removed.
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-055 | Test projects: `VestAlign.Domain.UnitTests` (Domain only), `VestAlign.Application.UnitTests` (Application, Domain), `VestAlign.Api.IntegrationTests`, `VestAlign.ArchitectureTests`, `VestAlign.AppHost.Tests`, under `/tests/` in `VestAlign.slnx`. `tests/Directory.Build.props` copied from FinGuard (parent import, `IsTestProject`, `OutputType Exe`, global `using Xunit`) | No new packages: all from the Brief #1 CPM entries |
+| VA-D-056 | The PostgreSQL image lives in one file, `src/backend/Shared/PostgresImage.cs` (`internal static class PostgresImage`: `Image`, `Tag`, `Sha256`, `Reference`), compiled into the AppHost, the integration tests and the AppHost tests through `<Compile Include … Link>` | Chosen over an MSBuild property: plain C# constants, checked by the compiler. The AppHost test asserts the model carries the same digest |
+| VA-D-057 | Aspire's `WithImageSHA256` clears the tag, so the AppHost pulls `pgvector/pgvector@sha256:<digest>`; Testcontainers pulls `PostgresImage.Reference` (`pgvector/pgvector:pg18-trixie@sha256:<digest>`), where the digest wins. Same image either way | Found by the AppHost test (`Tag` is null in `ContainerImageAnnotation`) |
+| VA-D-058 | Integration fixture: `PostgresFixture` is an xUnit v3 **assembly fixture** (`[assembly: AssemblyFixture]`, `IAsyncLifetime`), one container per test assembly. Each test creates its own `VestAlignApiFactory(connectionString, docsEnabled)`, which sets `ConnectionStrings:vestalign` and always sets `Api:Docs:Enabled` explicitly (`appsettings.Development.json` turns it on) | The brief said "collection fixture"; the assembly fixture gives the same one-container scope without a collection attribute on every class (FinGuard D-52) |
+| VA-D-059 | `Health_DatabaseDown_Returns503` points the factory at a loopback port the OS bound and released, with `Timeout=2`; the per-check health timeout from Brief #2 keeps the answer fast | |
+| VA-D-060 | Architecture rules are asserted with xUnit's `Assert` over `IArchRule.Evaluate(architecture)` (a small `Check` helper), not with the `ArchUnitNET.xUnit` adapter, which is not in CPM. External namespaces are matched with `Types(true)` (referenced types included) and a `^<root>(\..*)?$` namespace regex. Every rule ends with `WithoutRequiringPositiveResults()` | Domain and Application have no types yet; without it the empty-set rules fail |
+| VA-D-061 | Each rule was shown failing with a temporary violation, then removed: Domain `[JsonPropertyName]`; Application using `Microsoft.AspNetCore.Http.Results` (temporary `FrameworkReference`); Infrastructure using `typeof(Program)` (temporary binary reference to the built Api dll, `GenerateDependencyFile=false`, because a project reference would be a cycle); Api using `DbContext` | Failure messages in the PR body |
+| VA-D-062 | AppHost tests build the model with `DistributedApplicationTestingBuilder` and `--operation publish` (FinGuard pattern), never start it. Ports and references are read from `EndpointAnnotation` and `ResourceRelationshipAnnotation` (`Type == "Reference"`) | |
+| VA-D-063 | CI `backend` runs `dotnet test --no-build -c Release` unconditionally; with no test project MTP prints "No test projects were found." and exits 1 (VA-D-040), so the job fails. `ubuntu-latest` provides Docker for Testcontainers, as in FinGuard | Closes VA-R-009 |
+| VA-D-064 | `.claude/rules/testing.md` gains a Backend section and the `**/*.e2e.ts` path; `AGENTS.md` Commands shows one-project (`--project`) and one-test (`-- --filter-method`) runs | |
+
+### Verified locally
+- `dotnet format --verify-no-changes`, `dotnet build -c Release` (0 warnings), `dotnet test --solution VestAlign.slnx
+  -c Release`: 20 passed (Domain.UnitTests 1, Application.UnitTests 1, ArchitectureTests 4, AppHost.Tests 7,
+  Api.IntegrationTests 7), Docker Desktop 29.2.0.
+- actionlint 1.7.12 on the workflows: clean.
+- Not verified: CI on the PR (needs push).
+
+### Deviations
+- Brief #4 itself was already on `main` (squashed into #6), so the commit `docs: add Brief #4` was skipped.
+
+### Risks and flags
+None new. VA-R-009 closed by VA-D-063.
+
+### Open questions
+None new.
+
+### Next step
+Owner: push, open the PR, merge; then Brief #5 (building blocks: Result, mediator, ProblemDetails, migrations).
+
 ## Delta 2026-12-05 (Brief #3a execution: two-state theme toggle)
 
 Brief #3a executed on `fix/theme-toggle`: the three-state theme selector of Brief #3 is replaced by FinGuard's
