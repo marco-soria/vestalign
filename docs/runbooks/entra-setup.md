@@ -29,8 +29,12 @@ transcripts. This runbook uses placeholders only: `<tenant-id>`, `<subdomain>`, 
      description "Manages the instrument catalog", enabled. Apply.
 7. Enterprise applications → `VestAlign API` → Users and groups → Add user/group: pick your test user (it exists after
    its first sign-in, Part B step 4) and the role `Catalog administrator`. Assign.
-
-The role reaches the Api as the `roles` claim of the access token; a new assignment shows after the next sign-in.
+   - **Assign the end user, not your admin account.** The email one-time passcode sign-up creates a separate end user
+     in the tenant, with a GUID-shaped user principal name and the display name `unknown`. It is not the account you
+     use for the admin center. Find it in Users after the first sign-in and assign the role to that user.
+   - **Sign out, then sign in again.** The role reaches the Api as the `roles` claim of the access token, and the
+     token cached before the assignment has no such claim. After the new sign-in, `GET /api/v1/me` returns
+     `"isCatalogAdmin": true`.
 
 ## Part B: local configuration and sign-in check
 
