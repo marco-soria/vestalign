@@ -49,6 +49,13 @@ No secrets in the repo. Since Aspire 17 the AppHost parameters (for example the 
 `aspire secret list|get|set|delete|path --apphost src/backend/VestAlign.AppHost/VestAlign.AppHost.csproj` once the
 AppHost exists (Brief #2). Never print a value in a shared transcript.
 
+Entra External ID (Brief #6, `docs/runbooks/entra-setup.md`): identifiers, not passwords, but never committed.
+
+| Where | Keys |
+| --- | --- |
+| AppHost secret store | `Entra:TenantId`, `Entra:TenantSubdomain`, `Entra:ApiClientId`. With `Entra:TenantId` set the Api validates Entra tokens; without it (or under `-DevAuth`) the Api runs its development token issuer. |
+| `src/frontend/vestalign-web/public/runtime-config.local.json` (gitignored) | `apiBaseUrl` and `auth`: `mode` `entra`, `clientId`, `authority`, `apiScope`, `redirectUri`. Read by development builds only; the committed `runtime-config.json` has `auth.mode` `dev`. |
+
 ## Shells
 - **PowerShell 7 (recommended).** Every command in `AGENTS.md` is written for it.
 - **Git Bash works**, with one difference: `Aspire.Cli` is a native tool, so the .NET SDK writes an `aspire.cmd` shim
