@@ -1,0 +1,48 @@
+// Theming for Angular Material with `mat.theme()`: defines the `--mat-sys-*` CSS variables that Material components
+// and our own component CSS use. https://material.angular.dev/guide/theming
+@use '@angular/material' as mat;
+
+// System fonts only: no third-party font or icon CDNs (CSP review with the entry container, Brief #7).
+$font-family:
+  system-ui,
+  -apple-system,
+  'Segoe UI',
+  Roboto,
+  sans-serif;
+
+html {
+  height: 100%;
+  // Follow the operating system theme until the ThemeService stores a choice; every token is a `light-dark()` value.
+  color-scheme: light dark;
+  @include mat.theme(
+    (
+      color: (
+        // Closest Material palette to the VestAlign teal; the brand hue itself comes from `--va-brand` below.
+        primary: mat.$cyan-palette,
+        tertiary: mat.$spring-green-palette,
+      ),
+      typography: (
+        plain-family: $font-family,
+        brand-family: $font-family,
+      ),
+      density: 0,
+    )
+  );
+  // Material's primary role is the VestAlign brand (`--va-*` tokens in styles.css), so buttons and focus rings match it.
+  @include mat.theme-overrides(
+    (
+      primary: var(--va-brand),
+      on-primary: var(--va-on-brand),
+    )
+  );
+}
+
+body {
+  // Default background, font and text colors from Material's system variables.
+  // https://material.angular.dev/guide/system-variables
+  background-color: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  margin: 0;
+  height: 100%;
+}
