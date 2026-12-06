@@ -66,6 +66,9 @@ docs/                          baseline, decisions, ADRs, briefs, runbooks, cont
   <Name> --project src/backend/VestAlign.Infrastructure --startup-project src/backend/VestAlign.Infrastructure
   --output-dir Persistence/Migrations`.
 - Frontend (from `src/frontend/vestalign-web`): `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm test`, `pnpm build`.
+- E2E (Playwright, local only): start `-StartAspire -DevAuth`, then from `src/frontend/vestalign-web`
+  `$env:E2E_BASE_URL = 'http://localhost:4200'; pnpm e2e`. README screenshots: also `$env:E2E_SCREENSHOTS = '1'`,
+  `pnpm e2e --grep '@screenshots'`.
 - Never use `npm`, `yarn` or `npx`. Use `pnpm`, `pnpm exec`, `pnpm dlx`.
 
 ## Closing a work session
