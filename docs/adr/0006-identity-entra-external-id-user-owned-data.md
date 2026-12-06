@@ -1,6 +1,7 @@
 # ADR-0006: Identity: Entra External ID, user-owned data, admin role
 
 - Status: Accepted
+- Amended by VA-D-084: the user is provisioned by an idempotent POST /api/v1/me; GET /api/v1/me only reads.
 - Date: 2026-12-05
 
 ## Context
