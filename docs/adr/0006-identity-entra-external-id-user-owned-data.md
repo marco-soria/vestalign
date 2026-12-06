@@ -1,7 +1,6 @@
 # ADR-0006: Identity: Entra External ID, user-owned data, admin role
 
-- Status: Accepted
-- Amended by VA-D-084: the user is provisioned by an idempotent POST /api/v1/me; GET /api/v1/me only reads.
+- Status: Accepted, amended
 - Date: 2026-12-05
 
 ## Context
@@ -29,3 +28,7 @@ development-only auth path. VestAlign users are individuals, not entities: there
 ## Alternatives considered
 - Reuse FinGuard's tenant with new registrations: possible, but sign-in branding and URLs would say FinGuard.
 - Roles stored in the database: rejected, Entra app roles are enough for one role.
+
+## Amendments
+- 2026-12-06 — VA-D-084: the user is provisioned by an idempotent `POST /api/v1/me`; `GET /api/v1/me` only reads
+  (Brief #6).

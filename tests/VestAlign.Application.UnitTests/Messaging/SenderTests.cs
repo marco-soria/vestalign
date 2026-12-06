@@ -4,9 +4,11 @@ using VestAlign.Application.Abstractions.Authentication;
 using VestAlign.Application.Abstractions.Messaging;
 using VestAlign.Application.Abstractions.Persistence;
 using VestAlign.Application.Features.Assessments;
+using VestAlign.Application.Features.Catalog;
 using VestAlign.Application.Features.Users;
 using VestAlign.Application.Messaging;
 using VestAlign.Application.UnitTests.Features.Assessments;
+using VestAlign.Application.UnitTests.Features.Catalog;
 using VestAlign.Application.UnitTests.Features.Users;
 using VestAlign.Domain.Common;
 
@@ -33,6 +35,10 @@ public sealed class SenderTests : IDisposable
         services.AddSingleton<IUserReadService>(new FakeUserReadService(null));
         services.AddSingleton<IAssessmentRepository>(new FakeAssessmentRepository());
         services.AddSingleton<IAssessmentReadService>(new FakeAssessmentReadService());
+        services.AddSingleton<IInstrumentRepository>(new FakeInstrumentRepository());
+        services.AddSingleton<ICatalogSnapshotRepository>(new FakeCatalogSnapshotRepository());
+        services.AddSingleton<ICatalogReadService>(new FakeCatalogReadService(null));
+        services.AddSingleton<ICatalogCache>(new FakeCatalogCache());
         services.AddScoped<IQueryHandler<Echo, Result<string>>, EchoHandler>();
         services.AddScoped<ICommandHandler<Rename, Result>, RenameHandler>();
         services.AddScoped<IValidator<Echo>>(sp => new RequiredValidator(_journal, "First.Required"));

@@ -81,6 +81,8 @@ and the owner's after-merge commands `git switch main; git pull --ff-only; git b
 - Everything in the repo is English: code, comments, docs, commits, UI text, errors.
 - Conventional Commits. One brief = one branch = one PR, squash merge, PR title from the brief. Never commit to `main`,
   never push.
+- Never create a `git worktree` whose `node_modules` or other folders are links to the main checkout; measure and test
+  in the normal checkout.
 - `docs/decisions.md` is append-only (CI-enforced). IDs `VA-D-###`, `VA-R-###`, `VA-Q-###`.
 - Error codes are stable `Area.Reason` strings (`Assessment.NotFound`, `Validation.Failed`, `RateLimit.Exceeded`);
   messages are fixed text, never input values. The Api returns them as the ProblemDetails `code` extension.

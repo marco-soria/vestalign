@@ -3,6 +3,7 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
@@ -10,6 +11,11 @@
   <ItemGroup>
     <!-- IHttpContextAccessor for ICurrentUser. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The dated instrument manifests, linked from samples/ (never copied); the startup import applies the newest. -->
+    <EmbeddedResource Include="..\..\..\samples\instruments\vanguard-sample-*.json" LogicalName="VestAlign.Catalog.%(Filename)%(Extension)" Link="Catalog\Manifests\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

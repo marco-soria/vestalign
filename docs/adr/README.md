@@ -10,6 +10,6 @@ ADR to change its meaning: add a new one that supersedes it. FinGuard's ADRs are
 | [0003](0003-custom-mediator-result-pattern.md) | Custom mediator, CQRS and the Result pattern | Accepted |
 | [0004](0004-persistence-ef-core-repositories-read-services.md) | Persistence: EF Core with repositories and read services | Accepted |
 | [0005](0005-local-first-joint-vps-deployment.md) | Local first, joint VPS deployment with FinGuard | Accepted |
-| [0006](0006-identity-entra-external-id-user-owned-data.md) | Identity: Entra External ID, user-owned data, admin role | Accepted |
-| [0007](0007-instrument-universe-and-citations.md) | Instrument universe, prospectus ingestion and section citations | Accepted |
+| [0006](0006-identity-entra-external-id-user-owned-data.md) | Identity: Entra External ID, user-owned data, admin role | Accepted, amended |
+| [0007](0007-instrument-universe-and-citations.md) | Instrument universe, prospectus ingestion and section citations | Accepted, amended |
 | [0008](0008-compose-deployment-shape.md) | Compose deployment shape | Accepted |

@@ -4,6 +4,76 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-06 (Brief #11 execution: instrument catalog)
+
+Brief #11 executed on `feat/catalog-model`: catalog value objects, the `Instrument` aggregate and catalog policy v1,
+the catalog importer, the `instruments` and `catalog_snapshots` tables, the startup import of the shipped Vanguard
+manifest, and `GET /api/v1/instruments` and `GET /api/v1/instruments/{ticker}`. Phase 2 (instruments) started. Owner
+approved the plan, the `ETF` mapping and the nine baseline horizon classes, and asked for an "Amendments" section in
+ADR-0006 and ADR-0007.
+
+### Planning decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-155 | The catalog is imported at startup, not by an admin call: after migrations, under the same advisory lock, the Api imports the newest manifest shipped with it when its snapshot date is newer than the last imported one. The manifest is an embedded resource of Infrastructure, linked from `samples/instruments/` | Amends ADR-0007 ("imported by a seed command"); recorded in its new "Amendments" section. No manual step on the VPS (contract row 5 spirit) |
+| VA-D-156 | Import rules: upsert by ticker; Vanguard and VestAlign attributes come from the manifest; new instruments start active; an existing instrument keeps `IsActive`; an instrument missing from a newer snapshot is deactivated, never deleted; each import writes a `catalog_snapshots` row (snapshot date, source, imported at, added / updated / deactivated) | Recommendation snapshots may point to a deactivated instrument |
+| VA-D-157 | An invalid manifest fails the start (it ships with the code). Checks: required fields, enum values, risk 1–5, expense ratio 0 ≤ x < 2, minimum ≥ 0, equity share 0–100 only for allocation classes, target year only (and always) for `TargetDate`, unique tickers, `summaryProspectusUrl` https on `personal1.vanguard.com`, other URLs https on `investor.vanguard.com` / `personal1.vanguard.com` | |
+| VA-D-158 | `CatalogPolicies.V1` in code (same pattern as `SuitabilityPolicies`): `Cash` 0, `ShortTermBond` 1, `CoreBond` 3, `ConservativeAllocation` 3, `LongTermBond` 5, `ModerateAllocation` 5, `BroadEquity` 5, `ConcentratedEquity` 7 years; `TargetDate` null (window rule in Phase 3) | Nine baseline classes (owner) |
+| VA-D-159 | The catalog API requires sign-in (fallback policy) for now; a public catalog page is a later UI choice | |
+| VA-D-160 | HybridCache (in memory) holds the active catalog for Phase 3; the import invalidates it. Read endpoints use the database | |
+| VA-D-161 | `AGENTS.md` (Conventions): never create a `git worktree` whose `node_modules` or other folders are links to the main checkout; measure and test in the normal checkout | Owner request from Brief #10's close-out |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-162 | The manifest's `"ETF"` maps to `Vehicle.Etf`; the Api returns `Etf`, like every other enum (`JsonStringEnumConverter`, member names, confirmed in `Program.cs`). The SPA shows "ETF" as a label | Owner |
+| VA-D-163 | ADRs changed by a later decision get an "Amendments" section at the end (`<date> — VA-D-xxx: <change> (Brief #n)`) and the status "Accepted, amended"; the ADR text is not rewritten. Applied to ADR-0006 (VA-D-084 moved there from its status line) and ADR-0007 (VA-D-155); the ADR index shows the new status | Owner |
+| VA-D-164 | `InstrumentAttributes` (Domain) is a record of plain values (strings, enums, decimals, dates) built only through `Create`, which checks every field with the catalog value objects (`Ticker`, `VanguardFundId`, `ExpenseRatio`, `HttpsUrl`) and `RiskLevel` / `EquityShare`, returning all failures as one `ValidationError` with manifest field names. `Instrument` holds the ticker, the attributes (an EF complex property, one column each), `IsActive`, `LastSnapshotDate` and `xmin` (shadow property) | Same storage pattern as `ProfileSnapshot`; plain values keep filters and sorts translatable |
+| VA-D-165 | `updated` counts instruments whose attributes changed (record equality), not every instrument listed again; `LastSnapshotDate` moves for every listed instrument. A same or older snapshot date is a no-op (no row written, nothing saved), but the manifest is still validated; `catalog_snapshots.snapshot_date` is unique | Restart changes nothing, not even `xmin` (tested) |
+| VA-D-166 | `GET /api/v1/instruments` returns `InstrumentPage`: the `PagedResponse` fields plus `snapshotDate`, `attribution` and `disclaimer`, because `PagedResponse<T>` has no room for them. Filters `assetClass` (exact enum name), `maxRiskLevel` (1–5), `active` (default true; false lists inactive ones); sort `ticker` (default), `expenseRatio`, `riskLevel`, `-` for descending, ticker tie-breaker in the same direction (repo paging convention) | Brief said `PagedResponse<InstrumentSummary>` |
+| VA-D-167 | `GET /api/v1/instruments/{ticker}` returns `InstrumentDetail`, active or not; `snapshotDate` and the attribution date are the instrument's last snapshot; `minimumHorizonYears` from `CatalogPolicies.Current`. A malformed or lower-case ticker is 404 `Instrument.NotFound` (no case folding) | |
+| VA-D-168 | Manifest DTOs (`CatalogManifest`, `ManifestInstrument`) are plain records in Application with enums as strings, so an unknown value is a field error. `CatalogManifestReader` (Infrastructure) is strict by options only: exact camelCase, unknown properties rejected, numbers not from strings, nullable annotations and required constructor parameters respected; only `$comment` and `fieldNotes` are removed first. New architecture rule: Application does not depend on `System.Text.Json.Serialization` (shown failing with a temporary `JsonPropertyName`) | |
+| VA-D-169 | Embedded resources are named `VestAlign.Catalog.<file name>`; the newest by the date in the name is loaded and its `snapshotDate` must equal that date. The import runs through `ICatalogManifestSource`, which tests replace with a synthetic manifest | |
+| VA-D-170 | Startup log lines: `Catalog snapshot {SnapshotDate:yyyy-MM-dd} imported: {Added} added, {Updated} updated, {Deactivated} deactivated` or `Catalog is current at snapshot {SnapshotDate:yyyy-MM-dd}`; a failure throws with field names and codes only | ISO date fixed after the first live run printed `12/05/2026` |
+| VA-D-171 | `HybridCatalogCache`: key `catalog:active:<snapshot date>`, tag `catalog`; `InvalidateAsync` removes the tag. Registered with `AddHybridCache()` in Infrastructure | |
+| VA-D-172 | The catalog is shared reference data, not user-owned: no `owner_id`, no ownership-isolation test. The HTTP tests use a signed-in but unprovisioned user, since the catalog needs a token, not a user row | Definition of done adapted |
+
+### Verified locally
+- `dotnet build` 0 warnings; `dotnet format --verify-no-changes` clean; `dotnet test` 469 passed: Domain 219 (+57),
+  Application 94 (+35), Architecture 8 (one rule extended), AppHost 14, Api integration 134 (+24: catalog HTTP 13,
+  startup import 5, cache 1, manifest reader 5; the concurrent-start test also asserts one snapshot and 37
+  instruments).
+- `-StartAspire -DevAuth` on an empty volume: `Catalog snapshot 2026-12-05 imported: 37 added, 0 updated, 0
+  deactivated` (date format from the test after the ISO fix); restart: `Database migrated: 0 pending migration(s)
+  applied`, `Catalog is current at snapshot 2026-12-05`.
+- Live calls with a dev token: `VBIAX` expense 0.07, risk 3, equity share 60, `ModerateAllocation`, minimum horizon 5;
+  `VTHRX` target year 2030, minimum horizon null; `VTI` `Etf`, minimum investment 0, risk 4, minimum horizon 5; list
+  total 37 with the attribution line; no token 401.
+- No package changes (`Microsoft.Extensions.Caching.Hybrid` was already pinned in CPM). No frontend changes. Not
+  verified: CI on the PR.
+
+### Deviations
+- The list response is `InstrumentPage`, not `PagedResponse<InstrumentSummary>` (VA-D-166).
+- The Application read side (queries, handlers, validator, response records) went into the importer commit, not the
+  endpoints commit.
+- One extra commit: `fix: log the catalog snapshot date in ISO format` (VA-D-170).
+- ADR-0006 and ADR-0007 got "Amendments" sections and the ADR index shows "Accepted, amended" (VA-D-163, owner).
+
+### Risks and flags
+- VA-R-020: an instrument the import deactivated (missing from a snapshot) stays inactive when a later snapshot lists
+  it again, because the import cannot tell its own deactivation from an admin's. Brief #13 should either record who
+  deactivated or let the admin reactivate it.
+- VA-R-021: the HybridCache is per Api instance; an admin change in #13 invalidates only the instance that made it.
+  Fine for one instance on the VPS; revisit if the Api is scaled out.
+- Decimal columns return their scale (`numeric(6,4)`, `numeric(5,2)`), so JSON may carry `0.0700` and `60.00`; same
+  values, the SPA formats them.
+
+### Open questions
+None open.
+
+### Next step
+Owner: push `feat/catalog-model`, open the PR, merge. Then Brief #12 (prospectus ingestion).
+
 ## Delta 2026-12-06 (Brief #10 execution: questionnaire, result, history and methodology pages)
 
 Brief #10 executed on `feat/questionnaire-ui`: `GET /api/v1/methodology`, the `/meta` policy version fix, typed API

@@ -93,6 +93,183 @@ namespace VestAlign.Infrastructure.Persistence.Migrations
                     b.ToTable("assessments", "vestalign");
                 });
 
+            modelBuilder.Entity("VestAlign.Domain.Catalog.CatalogSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Added")
+                        .HasColumnType("integer")
+                        .HasColumnName("added");
+
+                    b.Property<int>("Deactivated")
+                        .HasColumnType("integer")
+                        .HasColumnName("deactivated");
+
+                    b.Property<DateTimeOffset>("ImportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("imported_at");
+
+                    b.Property<DateOnly>("SnapshotDate")
+                        .HasColumnType("date")
+                        .HasColumnName("snapshot_date");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source");
+
+                    b.Property<int>("Updated")
+                        .HasColumnType("integer")
+                        .HasColumnName("updated");
+
+                    b.HasKey("Id")
+                        .HasName("pk_catalog_snapshots");
+
+                    b.HasIndex("SnapshotDate")
+                        .IsUnique()
+                        .HasDatabaseName("ux_catalog_snapshots_snapshot_date");
+
+                    b.ToTable("catalog_snapshots", "vestalign");
+                });
+
+            modelBuilder.Entity("VestAlign.Domain.Catalog.Instrument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<DateOnly>("LastSnapshotDate")
+                        .HasColumnType("date")
+                        .HasColumnName("last_snapshot_date");
+
+                    b.Property<string>("Ticker")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("ticker");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Attributes", "VestAlign.Domain.Catalog.Instrument.Attributes#InstrumentAttributes", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("AssetClass")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("asset_class");
+
+                            b1.Property<decimal?>("EquitySharePercent")
+                                .HasPrecision(5, 2)
+                                .HasColumnType("numeric(5,2)")
+                                .HasColumnName("equity_share_percent");
+
+                            b1.Property<DateOnly>("ExpenseRatioAsOf")
+                                .HasColumnType("date")
+                                .HasColumnName("expense_ratio_as_of");
+
+                            b1.Property<decimal>("ExpenseRatioPercent")
+                                .HasPrecision(6, 4)
+                                .HasColumnType("numeric(6,4)")
+                                .HasColumnName("expense_ratio_percent");
+
+                            b1.Property<string>("HorizonClass")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("horizon_class");
+
+                            b1.Property<DateOnly>("InceptionDate")
+                                .HasColumnType("date")
+                                .HasColumnName("inception_date");
+
+                            b1.Property<string>("LiteratureUrl")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("literature_url");
+
+                            b1.Property<string>("ManagementStyle")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("management_style");
+
+                            b1.Property<int>("MinimumInitialInvestmentUsd")
+                                .HasColumnType("integer")
+                                .HasColumnName("minimum_initial_investment_usd");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("name");
+
+                            b1.Property<string>("ProfileUrl")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("profile_url");
+
+                            b1.Property<int>("RiskLevel")
+                                .HasColumnType("integer")
+                                .HasColumnName("risk_level");
+
+                            b1.Property<string>("SummaryProspectusUrl")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("summary_prospectus_url");
+
+                            b1.Property<int?>("TargetYear")
+                                .HasColumnType("integer")
+                                .HasColumnName("target_year");
+
+                            b1.Property<string>("VanguardCategory")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("vanguard_category");
+
+                            b1.Property<string>("VanguardFundId")
+                                .IsRequired()
+                                .HasMaxLength(4)
+                                .HasColumnType("character varying(4)")
+                                .HasColumnName("vanguard_fund_id");
+
+                            b1.Property<string>("VanguardStyle")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("vanguard_style");
+
+                            b1.Property<string>("VanguardType")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("vanguard_type");
+
+                            b1.Property<string>("Vehicle")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("vehicle");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_instruments");
+
+                    b.HasIndex("Ticker")
+                        .IsUnique()
+                        .HasDatabaseName("ux_instruments_ticker");
+
+                    b.ToTable("instruments", "vestalign");
+                });
+
             modelBuilder.Entity("VestAlign.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
