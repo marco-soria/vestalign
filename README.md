@@ -16,7 +16,7 @@ later deployed beside FinGuard on one VPS.
 | Phase | State | Scope |
 | --- | --- | --- |
 | 0 Foundations | Done | repo hygiene, central package management, base CI (Brief #1); Clean Architecture solution skeleton, Aspire AppHost with PostgreSQL 18 + pgvector, `/health` and `/alive` (Brief #2); Angular 22 web app with runtime config, light/dark theme toggle (follows the OS until chosen) and the educational disclaimer, run by Aspire (Briefs #3, #3a); backend test stack: unit, integration (Testcontainers), architecture and AppHost tests, run in CI (Brief #4); building blocks: results, mediator, ProblemDetails, startup migrations, request protection (Brief #5); identity: Entra External ID sign-in, development sign-in, `/api/v1/me` and the Catalog admin badge (Brief #6); Docker Compose deployment with one nginx entry container, compose-smoke in CI and images on GHCR (Brief #7) |
-| 1 Risk profile | Planned | Suitability domain and policy v1, assessment API and history, questionnaire and result UI |
+| 1 Risk profile | In progress | suitability policy v1 and the deterministic risk profile scorer (Brief #8); next: assessment API and history, questionnaire and result UI |
 | 2 Instruments | Planned | Instrument catalog and seed import, prospectus ingestion, catalog UI |
 | 3 Recommendation | Planned | Eligibility, ranking, immutable snapshots, citations, recommendation UI |
 | 4 Narrative | Planned | Template narrator; optional context narrator (local model) with a validator |
