@@ -38,4 +38,15 @@ describe('app routes', () => {
 
     expect(TestBed.inject(Router).url).toBe('/');
   });
+
+  it.each(['/assessment'])(
+    'sends a signed-out visitor of %s to sign-in with a returnUrl',
+    async (url) => {
+      const harness = await RouterTestingHarness.create();
+
+      await harness.navigateByUrl(url);
+
+      expect(TestBed.inject(Router).url).toBe(`/login?returnUrl=${encodeURIComponent(url)}`);
+    },
+  );
 });
