@@ -1,0 +1,147 @@
+<article class="methodology" aria-labelledby="methodology-title">
+  <h1 id="methodology-title">How VestAlign computes a risk profile</h1>
+
+  @if (methodology.hasValue()) {
+    @let rules = methodology.value();
+    <p class="version">Questionnaire version {{ rules.policyVersion }}</p>
+
+    <section aria-labelledby="scores-title">
+      <h2 id="scores-title">How scores are computed</h2>
+      <p>
+        The questionnaire has two parts. Each answer is worth a fixed number of points, shown below.
+        The points of a part add up to at most {{ rules.scoring.axisMaximumPoints }}; multiplied by
+        {{ rules.scoring.scoreMultiplier }}, they give a score from 0 to
+        {{ rules.scoring.scoreMaximum }}.
+      </p>
+      <ul>
+        <li>
+          <strong>Capacity</strong> (your financial situation): how much risk you can afford to
+          take.
+        </li>
+        <li>
+          <strong>Tolerance</strong> (your attitude to risk): how much risk you are willing to take.
+        </li>
+      </ul>
+      <p>
+        Each score maps to a level. Some answers limit the capacity level (see the limits below).
+        Your profile is the lower of the limited capacity level and the tolerance level. When your
+        tolerance is
+        {{ rules.scoring.noticeLevelGap }} or more levels above your limited capacity, the result
+        says so.
+      </p>
+    </section>
+
+    <section aria-labelledby="points-title">
+      <h2 id="points-title">Points per answer</h2>
+      @for (section of rules.sections; track section.axis) {
+        <h3>{{ section.title }}</h3>
+        @for (question of section.questions; track question.code) {
+          <table class="rules">
+            <caption>
+              {{
+                question.text
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Answer</th>
+                <th scope="col">Points</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (option of question.options; track option.code) {
+                <tr>
+                  <td>{{ option.label }}</td>
+                  <td>{{ option.points }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+    </section>
+
+    <section aria-labelledby="levels-title">
+      <h2 id="levels-title">Profile levels</h2>
+      <table class="rules">
+        <caption>
+          Score ranges, both ends included
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Score</th>
+            <th scope="col">Level</th>
+            <th scope="col">Meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (band of rules.levelBands; track band.level) {
+            <tr>
+              <td>{{ band.minScore }}–{{ band.maxScore }}</td>
+              <td>{{ levelName(band.level) }}</td>
+              <td>{{ profileText(band.level) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="caps-title">
+      <h2 id="caps-title">Limits on capacity</h2>
+      <table class="rules">
+        <caption>
+          Answers that limit the capacity level
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Question</th>
+            <th scope="col">Answer</th>
+            <th scope="col">Highest capacity level</th>
+            <th scope="col">Why</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (cap of caps(); track cap.reasonCode) {
+            <tr>
+              <td>{{ cap.question }}</td>
+              <td>{{ cap.answer }}</td>
+              <td>{{ levelName(cap.maximumLevel) }}</td>
+              <td>{{ reasonText(cap.reasonCode) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="parameters-title">
+      <h2 id="parameters-title">What each profile allows</h2>
+      <table class="rules">
+        <caption>
+          Fund risk on the 1 to 5 scale and target share in stocks
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Profile</th>
+            <th scope="col">Highest fund risk level</th>
+            <th scope="col">Target share in stocks</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (parameters of rules.parameters; track parameters.level) {
+            <tr>
+              <td>{{ levelName(parameters.level) }}</td>
+              <td>{{ parameters.maxInstrumentRisk }} of 5</td>
+              <td>{{ parameters.targetEquityShare }}%</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <p class="disclaimer" role="note">{{ rules.disclaimer }}</p>
+  } @else if (methodology.error()) {
+    <p role="alert">{{ errorMessage(methodology.error()) }}</p>
+  } @else {
+    <p role="status">Loading the rules…</p>
+  }
+</article>

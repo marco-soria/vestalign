@@ -15,6 +15,10 @@ export const routes: Routes = [
     children: [
       { path: '', loadComponent: () => import('./features/home/home').then((m) => m.Home) },
       {
+        path: 'methodology',
+        loadComponent: () => import('./features/methodology/methodology-page'),
+      },
+      {
         path: 'assessment',
         canActivate: [authGuard],
         loadComponent: () => import('./features/assessment/questionnaire-page'),

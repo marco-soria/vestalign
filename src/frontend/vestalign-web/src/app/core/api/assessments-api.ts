@@ -72,9 +72,12 @@ export class AssessmentsApi {
     return firstValueFrom(this.http.post<Assessment>(this.url, request));
   }
 
-  /** The latest assessment; 404 `Assessment.NoneCompleted` when there is none. Call from an injection context. */
-  current() {
-    return httpResource<Assessment>(() => `${this.url}/current`);
+  /**
+   * The latest assessment; 404 `Assessment.NoneCompleted` when there is none. Sends nothing while `enabled` is false
+   * (signed out). Call from an injection context.
+   */
+  current(enabled: () => boolean = () => true) {
+    return httpResource<Assessment>(() => (enabled() ? `${this.url}/current` : undefined));
   }
 
   /** One assessment of the signed-in user; another user's is 404 `Assessment.NotFound` (VA-D-127). */

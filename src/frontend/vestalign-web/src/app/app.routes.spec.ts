@@ -31,6 +31,17 @@ describe('app routes', () => {
     );
   });
 
+  it('renders the methodology page for a signed-out visitor', async () => {
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/methodology');
+
+    expect(TestBed.inject(Router).url).toBe('/methodology');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe(
+      'How VestAlign computes a risk profile',
+    );
+  });
+
   it('redirects an unknown URL to the root URL', async () => {
     const harness = await RouterTestingHarness.create();
 

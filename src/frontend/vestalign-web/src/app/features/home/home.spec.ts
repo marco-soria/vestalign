@@ -5,16 +5,24 @@ import {
   TestRequest,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { ALIVE_TIMEOUT_MS } from '../../core/api/health-api';
+import { AuthProvider } from '../../core/auth/auth-provider';
+import { FakeAuthProvider } from '../../core/auth/fake-auth-provider';
+import { P03_ASSESSMENT } from '../../../testing/suitability-fixtures';
 import { RUNTIME_CONFIG } from '../../core/config/runtime-config';
 import { Home } from './home';
 
 describe('Home', () => {
   let backend: HttpTestingController;
+  let provider: FakeAuthProvider;
 
   beforeEach(() => {
+    provider = new FakeAuthProvider();
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
+        { provide: AuthProvider, useValue: provider },
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: RUNTIME_CONFIG, useValue: { apiBaseUrl: '' } },
@@ -25,12 +33,18 @@ describe('Home', () => {
 
   afterEach(() => backend.verify());
 
-  /** Renders the page and answers its `GET /alive` with `answer`. */
-  async function render(answer: (request: TestRequest) => void = (r) => r.flush('Healthy')) {
+  /** Renders the page and answers its `GET /alive` with `answer` (and `GET current` with `current` when signed in). */
+  async function render(
+    answer: (request: TestRequest) => void = (r) => r.flush('Healthy'),
+    current?: (request: TestRequest) => void,
+  ) {
     const fixture = TestBed.createComponent(Home);
     fixture.detectChanges();
     TestBed.tick(); // the resource sends its request from an effect
     answer(backend.expectOne('/alive'));
+    if (current) {
+      current(backend.expectOne('/api/v1/assessments/current'));
+    }
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
@@ -67,23 +81,38 @@ describe('Home', () => {
     expect(status(element)).toBe('API unreachable');
   });
 
-  it('keeps "Start assessment" focusable but aria-disabled, described by "Available soon"', async () => {
+  it('links "Start assessment" to the questionnaire and asks for no profile when signed out', async () => {
     const element = await render();
-    const button = Array.from(element.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Start assessment',
+
+    const start = Array.from(element.querySelectorAll('a')).find(
+      (a) => a.textContent?.trim() === 'Start assessment',
     )!;
+    expect(start.getAttribute('href')).toBe('/assessment');
+    expect(element.textContent).not.toContain('Your current profile');
+    backend.expectNone('/api/v1/assessments/current');
+  });
 
-    expect(button.getAttribute('aria-disabled')).toBe('true');
-    expect(button.hasAttribute('disabled')).toBe(false);
-    expect(button.tabIndex).toBeGreaterThanOrEqual(0);
-    button.focus();
-    expect(document.activeElement).toBe(button);
+  it('shows the current profile with a link to it when signed in', async () => {
+    provider.stored = { accessToken: 't', expiresAt: '2999-01-01T00:00:00Z' };
+    const element = await render(undefined, (r) => r.flush(P03_ASSESSMENT));
 
-    const hintId = button.getAttribute('aria-describedby')!;
-    expect(element.querySelector(`#${hintId}`)?.textContent?.trim()).toBe('Available soon');
+    const line = element.querySelector('.current')!;
+    expect(line.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Your current profile: Moderate · View',
+    );
+    expect(line.querySelector('a')?.getAttribute('href')).toBe(`/assessments/${P03_ASSESSMENT.id}`);
+  });
 
-    // A click is a no-op: no request, no navigation, no error.
-    expect(() => button.click()).not.toThrow();
-    backend.expectNone(() => true);
+  it('shows no profile line when the signed-in user has none yet', async () => {
+    provider.stored = { accessToken: 't', expiresAt: '2999-01-01T00:00:00Z' };
+    const element = await render(undefined, (r) =>
+      r.flush(
+        { title: 'Resource not found', code: 'Assessment.NoneCompleted' },
+        { status: 404, statusText: 'Not Found' },
+      ),
+    );
+
+    expect(element.textContent).not.toContain('Your current profile');
+    expect(element.querySelector('a[href="/assessment"]')).not.toBeNull();
   });
 });
