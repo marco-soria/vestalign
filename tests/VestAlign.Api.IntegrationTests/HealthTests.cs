@@ -34,7 +34,8 @@ public sealed class HealthTests(PostgresFixture postgres)
     public async Task Health_DatabaseDown_Returns503()
     {
         await using var factory = new VestAlignApiFactory(
-            $"Host=127.0.0.1;Port={ClosedPort()};Database=vestalign;Username=vestalign;Password=unused;Timeout=2");
+            $"Host=127.0.0.1;Port={ClosedPort()};Database=vestalign;Username=vestalign;Password=unused;Timeout=2",
+            configure: VestAlignApiFactory.WithoutStartupMigration);
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync(Health, TestContext.Current.CancellationToken);

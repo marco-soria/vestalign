@@ -102,7 +102,7 @@ Separate SPA and API app registrations, email one-time code, self-service sign-u
 
 ---
 
-## VestAlign status (updated by Brief #2, 2026-12-05)
+## VestAlign status (updated by Brief #5, 2026-12-06)
 
 Copied from FinGuard's `docs/vps-joint-deploy-contract.md` v3. Everything above this line is the contract as agreed;
 VestAlign does not edit it. This table is updated by each VestAlign brief and taken to the FinGuard planning project
@@ -114,15 +114,15 @@ at the end of Phase 5.
 | 2   | Planned | Brief #7: `web` (nginx-unprivileged by digest) serves `/` and forwards `/api/`, `/health`, `/alive` to `api:8080` |
 | 3   | Planned | Brief #7: `deploy/compose/.env.example`; `VESTALIGN_DB_CONNECTION_STRING` |
 | 4   | Met (local) | `VestAlign.ServiceDefaults/Extensions.cs` `MapDefaultEndpoints`: `/health` (all checks incl. the EF Core database check, 5 s default check timeout) and `/alive` (self), anonymous, `no-store`, every environment, no model call |
-| 5   | Planned | Brief #5: migrations at startup under `pg_advisory_lock` |
+| 5   | Met (local) | `VestAlign.Infrastructure/Persistence/DatabaseMigrator.cs`: hosted startup step, `pg_advisory_lock(0x56455354414C4947)` ("VESTALIG"), `MigrateAsync`, unlock, all on one connection; history in `vestalign.__ef_migrations_history`. Tested with two hosts blocked on the lock at once |
 | 6   | Met (local) | AppHost database `vestalign`; Api connection name `vestalign` (`VestAlign.Infrastructure/DependencyInjection.cs`); default schema `vestalign` (`VestAlignDbContext`). Role `vestalign` on the VPS: Brief #7 |
-| 7   | Planned | Brief #5 (API `ForwardedHeaders`, `ForwardLimit = 1`, known network `10.90.0.0/24`) and #7 (`TRUSTED_PROXY_CIDR`, single `X-Forwarded-For`) |
+| 7   | Partly | API side (Brief #5): `VestAlign.Api/RequestProtection/ForwardedHeadersSetup.cs`, `X-Forwarded-For`/`-Proto`, `ForwardLimit = 1`, `ForwardedHeaders:KnownNetworks` (CIDR list, invalid fails the start), loopback only when empty, also under `ASPNETCORE_FORWARDEDHEADERS_ENABLED`. Entry container (`TRUSTED_PROXY_CIDR`, single `X-Forwarded-For`, known network `10.90.0.0/24` on the api): Brief #7 |
 | 8   | Partly | `VestAlign.ServiceDefaults/Extensions.cs`: console logs to stdout with message templates; OTLP exporter only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. JSON console in Brief #21 |
 | 9   | Planned | Brief #6: authority/audience/scope from env, `/dev/token` only in Development |
 | 10  | Partly | `src/frontend/vestalign-web/public/runtime-config.json` (`apiBaseUrl` empty = same origin) loaded and validated before bootstrap, served by the dev server (Brief #3); written at container start in Brief #7 |
 | 11  | Planned | Brief #7: non-root images, base images pinned by digest, pnpm multi-stage build |
 | 12  | Planned | No in-process model; `docker stats` in compose-smoke (Brief #7), re-measured in Brief #21 |
-| 13  | Planned | Brief #5: rate limits on by default (per user, per IP); upload 10 MB (prospectus PDFs, admin only) |
+| 13  | Met (local) | `VestAlign.Api/RequestProtection/RateLimitingSetup.cs`, on by default: global per client IP 20/min, policies `reads` 120, `anonymous` 20, `uploads` 10, `assessments` 10 per minute (`appsettings.json`), 429 ProblemDetails with `Retry-After`, `/health` and `/alive` exempt. Per-user partition: Brief #6. Upload size limit (10 MB, prospectus PDFs) with the upload endpoint |
 | 14  | Planned | Brief #7: `images.yml` on `workflow_run` of CI for `main`, tags SHA and `main` |
 
 ## Amendment requests for the FinGuard planning project

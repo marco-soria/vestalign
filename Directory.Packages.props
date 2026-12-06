@@ -43,6 +43,12 @@
     <!-- Community package; snake_case naming. -->
     <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
   </ItemGroup>
+  <ItemGroup Label="Application">
+    <!-- Brief #5: the only packages Application may reference (DI registration, LoggerMessage source generator).
+         Runtime train, 10.0.x like the other MicrosoftNet10Version packages; 11.x targets .NET 11. -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftNet10Version)" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftNet10Version)" />
+  </ItemGroup>
   <ItemGroup Label="Service defaults">
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="$(MicrosoftExtensions10Version)" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="$(MicrosoftExtensions10Version)" />
@@ -77,5 +83,9 @@
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="$(MicrosoftExtensions10Version)" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="TngTech.ArchUnitNET" Version="0.13.5" />
+    <!-- Brief #5: FakeLogger for the mediator's logging behavior (extensions train, latest stable 10.x). -->
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.Testing" Version="$(MicrosoftExtensions10Version)" />
+    <!-- Brief #5: a real ServiceProvider for the mediator unit tests (runtime train, latest stable 10.x). -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftNet10Version)" />
   </ItemGroup>
 </Project>

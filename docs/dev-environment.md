@@ -28,6 +28,20 @@ The script returns the newest stable version overall. Stay on the line the file 
 `Microsoft.*` packages: 11.x pulls .NET 11 abstractions into `net10.0`); the comments in `Directory.Packages.props`
 record each rule and every deviation from FinGuard.
 
+## Refreshing pinned image digests
+The PostgreSQL image is pinned by digest in one place, `src/backend/Shared/PostgresImage.cs`, which the AppHost, the
+integration tests and the AppHost tests all compile. Refresh it deliberately (a new pgvector or PostgreSQL patch),
+never by tag drift:
+```powershell
+docker buildx imagetools inspect pgvector/pgvector:pg18-trixie   # "Digest:" line = multi-arch index digest
+```
+1. Put the index digest (without `sha256:`) into `PostgresImage.Sha256` and update the resolved date and versions in
+   its comment.
+2. `pwsh scripts/dev-session.ps1 -StartAspire`, check `/health`, then `-Stop`. The data volume survives a minor
+   PostgreSQL update; a major one needs a dump and restore.
+3. `dotnet test --solution VestAlign.slnx` (integration tests pull the new digest; the AppHost tests assert the model
+   carries it).
+
 ## Secrets
 No secrets in the repo. Since Aspire 17 the AppHost parameters (for example the generated
 `Parameters:postgres-password`) live in the Aspire secret store, not in .NET user secrets:

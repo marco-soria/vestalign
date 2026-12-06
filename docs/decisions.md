@@ -4,6 +4,62 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-06 (Brief #5 execution: building blocks)
+
+Brief #5 executed on `feat/building-blocks`: `Result`/`Error`, the custom mediator with logging, validation and
+unit-of-work behaviors, domain events, startup migrations under an advisory lock, ProblemDetails for results,
+exceptions and status codes, forwarded headers, rate limiting and `GET /api/v1/meta`. Owner approved the plan with
+changes (no migration switch, forwarded-headers test under the platform switch, one connection for the lock, rule 7 by
+inheritance only, VA-D-066 and VA-D-071 recorded here).
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-065 | `Result`, `Result<T>`, `Error(Code, Message, Type)` and `ErrorType` (Validation, NotFound, Conflict, Unauthorized, Forbidden, PreconditionFailed, PreconditionRequired) in `VestAlign.Domain/Common`, copied from FinGuard's BuildingBlocks with its implicit conversions | `Error` is an unsealed record so `ValidationError` can derive from it |
+| VA-D-066 | Validation failures are one `ValidationError : Error` (code `Validation.Failed`) carrying `IReadOnlyList<FieldError(Field, Code, Message)>`; `Result` exposes a single `Error`, not an `Errors` list | Deviation from the brief ("`Errors` list for validation"), approved: one error channel. Equality compares the field errors |
+| VA-D-067 | Mediator: `IRequest<T>` (base of `ICommand<T>`/`IQuery<T>`, every `T : Result`), `ISender.Send`, `Sender` with one closed dispatcher per request type built by `MakeGenericType` and cached. Behaviors registered in order Logging, Validation, UnitOfWork; the first registered runs outermost. The pipeline delegate is `PipelineStep<T>` (parameter `nextStep`) | CA1711 and CA1716 reject `RequestHandlerDelegate` and `next`. `IRequest<T>` is not in ADR-0003's list; it lets `ISender` take one parameter type |
+| VA-D-068 | `ValidationBehavior` builds the failed `TResponse` through the response type's own static `Failure(Error)`, bound once per type; `UnitOfWorkBehavior` saves only when the request is an `ICommand<T>` and the result succeeded | Runtime check instead of a generic constraint, so one open-generic registration covers both |
+| VA-D-069 | `AddApplication()` scans the Application assembly for `ICommandHandler<,>`, `IQueryHandler<,>`, `IValidator<>` and `IDomainEventHandler<>` (scoped). Application references only `Microsoft.Extensions.DependencyInjection.Abstractions` and `Microsoft.Extensions.Logging.Abstractions` 10.0.15 | `IDomainEventHandler` keeps its name with a justified CA1711 suppression |
+| VA-D-070 | Domain events: `AggregateRoot` (event list, `TakeDomainEvents`) and `IDomainEvent` in Domain; `IDomainEventDispatcher` port and `DomainEventDispatcher` in Application; `VestAlignDbContext.SaveChangesAsync` takes the events of tracked aggregates after a successful save and dispatches them | Events stay on the aggregates when the save fails |
+| VA-D-071 | The DbContext save-then-dispatch hook has no integration test yet: it gets one with the first aggregate (Phase 1). `AggregateRoot` and the dispatcher are unit-tested | Approved deviation. A test-only entity would change the model, and EF Core 9+ `Migrate` throws on pending model changes |
+| VA-D-072 | `VestAlignDbContext` is registered with `AddDbContext` + `EnrichNpgsqlDbContext` (health check, retries, telemetry) instead of Aspire's pooled `AddNpgsqlDbContext`; options shared with the design-time factory (`DependencyInjection.ConfigureDbContext`); history table `vestalign.__ef_migrations_history`; the context implements `IUnitOfWork` | A pooled context cannot take the scoped dispatcher. A missing connection string fails the start |
+| VA-D-073 | `DatabaseMigrator` (public `IHostedService`, starts before Kestrel) opens one connection, takes `pg_advisory_lock(0x56455354414C4947)` ("VESTALIG" in ASCII), runs `MigrateAsync` and `pg_advisory_unlock` on it, then closes it. No `Database:MigrateOnStartup` switch: migrations always run (contract row 5) | Owner decision. The database-down health test removes the hosted service in its factory (`VestAlignApiFactory.WithoutStartupMigration`) |
+| VA-D-074 | The parallel-start test holds the advisory lock itself, starts two hosts, waits until `pg_locks` shows both waiting on the key, releases it, then asserts one history row per migration and no lock left | Proves real overlap (owner request) |
+| VA-D-075 | `ResultExtensions.ToHttpResult()`: 204 for `Result`, 200 for `Result<T>`, or a caller-chosen success (`onSuccess`); failures as ProblemDetails with `code`; `ValidationError` as 400 `ValidationProblem` with `errors` = field to codes (messages stay out). `AddProblemDetails` adds `traceId` to every problem; `UseStatusCodePages` covers 404/405 | |
+| VA-D-076 | `GlobalExceptionHandler` copied from FinGuard: generic 500 in every environment, `BadHttpRequestException` keeps its status, logs exception type and trace id only (never the exception object) | |
+| VA-D-077 | Error-mapping tests use test-only middleware routes (`/test/errors/{type}`, `/test/throw`) added by the test factory with an `IStartupFilter` after the Api pipeline, so the exception handler and status-code pages wrap them | The brief said "test-only endpoints"; middleware avoids a second routing setup |
+| VA-D-078 | Forwarded headers always on (no `Enabled` or trust-all switch): `ForwardedHeaders:KnownNetworks` CIDR list or loopback only; options set in full after the platform's, so they also govern ASP.NET Core's middleware under `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, in which case the Api skips its own. A bare address without `/prefix` fails the start | Owner condition met and tested (variable on, no networks, non-loopback peer: header ignored) |
+| VA-D-079 | Rate limiting: global fixed window per client IP at `AnonymousPerMinute`; policies `reads`, `anonymous`, `assessments` (fixed window) and `uploads` (token bucket), all per client IP until Brief #6 adds the user partition. Production 120/20/10/10, Development 1200/300/120/120. Options validated on start; 429 ProblemDetails `RateLimit.Exceeded` with `Retry-After`; rejection log carries the policy name only. `/health` and `/alive` `.DisableRateLimiting()` | `shortcut:` comment in `RateLimitingSetup` for the user partition |
+| VA-D-080 | `GET /api/v1/meta` (`Features/Meta/GetMeta`, `Endpoints/MetaEndpoints.cs`): `apiVersion` v1, `buildVersion` = informational version of the Application assembly, `disclaimer` = `Disclaimer.Text` (Domain, word for word from the baseline), `suitabilityPolicyVersion` null; anonymous, policy `anonymous` | Added to the anonymous list in `.claude/rules/backend.md` |
+| VA-D-081 | Architecture rules 5–7 (`BuildingBlockRulesTests`): 5 with ArchUnitNET (endpoint namespaces do not depend on `VestAlignDbContext`, `IUnitOfWork`, `*Repository`, `*ReadService`); 6 and 7 with reflection (open generics). Rule 7 checks inheritance and implementation only, against an explicit list of mediator interfaces; `IDomainEventDispatcher` is a port Infrastructure may implement | "Depends on `ISender`" is not asserted: compiler-generated closure types would make it fragile; rule 5 covers the intent |
+| VA-D-082 | Each rule shown failing with a temporary violation, then removed: `TempLeak` in `VestAlign.Api.Endpoints` with a `VestAlignDbContext` property (rule 5); `TempHandler` in `VestAlign.Application.Messaging` (rule 6); `TempValidator : IValidator<GetMetaQuery>` in the Api (rule 7) | Failure messages in the PR body |
+| VA-D-083 | Test packages added: `Microsoft.Extensions.Diagnostics.Testing` 10.11.1 (`FakeLogger`) and `Microsoft.Extensions.DependencyInjection` 10.0.15 (a real `ServiceProvider` for the mediator tests) | The second was not named in the brief |
+
+### Verified locally
+- `dotnet format VestAlign.slnx --verify-no-changes`, `dotnet build -c Release` (0 warnings),
+  `dotnet test --solution VestAlign.slnx -c Release`: 81 passed (Domain.UnitTests 19, Application.UnitTests 14,
+  ArchitectureTests 7, AppHost.Tests 7, Api.IntegrationTests 34), Docker Desktop 29.2.0.
+- `-StartAspire`: the api applied `20261206020829_Initial` (history in `vestalign.__ef_migrations_history`);
+  `/api/v1/meta` returned the exact disclaimer; an unknown route returned 404. After `-Stop` and a second
+  `-StartAspire` the log shows "Database migrated: 0 pending migration(s) applied" and the history still has one row.
+  `-Stop`: "Nothing of this repo is running."
+- Not verified: CI on the PR (needs push).
+
+### Deviations
+- VA-D-066, VA-D-071 (approved), VA-D-072, VA-D-077, VA-D-083.
+- `Disclaimer.Text` and its test landed in the request-protection commit instead of the meta commit.
+
+### Risks and flags
+| ID | Risk | Mitigation |
+| --- | --- | --- |
+| VA-R-013 | Rate-limit counters are in process memory: a second Api replica doubles the effective limit | One replica in the joint deployment (ADR-0005); revisit only if VestAlign scales out |
+
+### Open questions
+None new.
+
+### Next step
+Owner: push, open the PR, merge; then Brief #6 (authentication, `ICurrentUser`, per-user rate-limit partition).
+
 ## Delta 2026-12-05 (Brief #4 execution: test stack)
 
 Brief #4 executed on `test/test-stack`: five backend test projects, integration tests for health and the API docs on
