@@ -60,6 +60,9 @@ docs/                          baseline, decisions, ADRs, briefs, runbooks, cont
 - Backend: `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes`. Integration tests need Docker.
   One project: `dotnet test --project tests/VestAlign.Domain.UnitTests`; one test:
   `dotnet test --project tests/VestAlign.Api.IntegrationTests -- --filter-method "*Health_DatabaseUp_Returns200"`.
+- Migrations (applied at startup under an advisory lock, never by hand): `dotnet tool run dotnet-ef migrations add
+  <Name> --project src/backend/VestAlign.Infrastructure --startup-project src/backend/VestAlign.Infrastructure
+  --output-dir Persistence/Migrations`.
 - Frontend (from `src/frontend/vestalign-web`): `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm test`, `pnpm build`.
 - Never use `npm`, `yarn` or `npx`. Use `pnpm`, `pnpm exec`, `pnpm dlx`.
 
@@ -74,6 +77,8 @@ and the owner's after-merge commands `git switch main; git pull --ff-only; git b
 - Conventional Commits. One brief = one branch = one PR, squash merge, PR title from the brief. Never commit to `main`,
   never push.
 - `docs/decisions.md` is append-only (CI-enforced). IDs `VA-D-###`, `VA-R-###`, `VA-Q-###`.
+- Error codes are stable `Area.Reason` strings (`Assessment.NotFound`, `Validation.Failed`, `RateLimit.Exceeded`);
+  messages are fixed text, never input values. The Api returns them as the ProblemDetails `code` extension.
 - Nullable on, warnings as errors, `TimeProvider` instead of `DateTime.UtcNow`.
 - Structured logging with message templates. Never log questionnaire answers, scores of a named user, tokens,
   file contents or prospectus text.
