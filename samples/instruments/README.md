@@ -33,4 +33,8 @@ Excluded on purpose: tax-exempt funds (no tax question in v1), duplicate share c
 
 ## Refreshing
 1. Planner session: re-read the fund list and literature pages, write a new dated file, never edit an old one.
-2. Brief: import the new file as a new catalog version; recommendation snapshots keep the old values.
+2. Brief: add the new file. It is embedded in `VestAlign.Infrastructure`, and the API imports the newest file (by the
+   date in its name, which must equal its `snapshotDate`) at startup, after migrations and under the same advisory
+   lock, when it is newer than the last import. Tickers are upserted; an instrument missing from the new file is
+   deactivated, never deleted; an instrument an admin deactivated stays inactive; each import writes a
+   `catalog_snapshots` row. Recommendation snapshots keep the old values. An invalid file fails the API start.

@@ -1,6 +1,6 @@
 # ADR-0007: Instrument universe, prospectus ingestion and section citations
 
-- Status: Accepted
+- Status: Accepted, amended
 - Date: 2026-12-05
 
 ## Context
@@ -32,3 +32,7 @@ model. US fund summary prospectuses follow the fixed section structure of Form N
 - RAG with embeddings now: rejected (keys or memory, non-deterministic citations).
 - Committing prospectus text to the repo: rejected (size, rights, staleness).
 - Calling Vanguard's internal JSON endpoints from the app: rejected (undocumented, terms, fragility).
+
+## Amendments
+- 2026-12-06 — VA-D-155: the catalog manifest is imported at startup after migrations, under the advisory lock
+  (Brief #11).
