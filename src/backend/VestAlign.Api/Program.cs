@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Serialization;
 using VestAlign.Api;
 using VestAlign.Api.ApiDocs;
 using VestAlign.Api.Authentication;
@@ -19,6 +20,8 @@ builder.AddVestAlignRateLimiting();
 // Request bodies up to 10 MB, the prospectus upload limit (VA-AR-002); larger ones are 413. Kestrel's default is 30 MB.
 builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = 10 * 1024 * 1024);
 builder.AddVestAlignAuthentication();
+// Enums travel as their names (profile levels, axes, horizon bands): codes the SPA renders, not numbers.
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 // RFC 9457 for every error the Api writes: results, exceptions and bare status codes (404, 405).
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
@@ -38,7 +41,7 @@ app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.MapVestAlignApiDocs();
-app.V1().MapMetaEndpoints().MapMeEndpoints();
+app.V1().MapMetaEndpoints().MapMeEndpoints().MapQuestionnaireEndpoints().MapAssessmentEndpoints();
 if (app.UsesDevTokenIssuer())
 {
     app.MapDevTokenEndpoints();
