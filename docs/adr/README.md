@@ -14,3 +14,4 @@ as a dated entry in its `## Amendments` section and its status becomes "Accepted
 | [0006](0006-identity-entra-external-id-user-owned-data.md) | Identity: Entra External ID, user-owned data, admin role | Accepted, amended |
 | [0007](0007-instrument-universe-and-citations.md) | Instrument universe, prospectus ingestion and section citations | Accepted, amended |
 | [0008](0008-compose-deployment-shape.md) | Compose deployment shape | Accepted |
+| [0009](0009-semantic-exploration-pgvector-offline-embeddings.md) | Semantic exploration with pgvector and offline embeddings | Accepted |
