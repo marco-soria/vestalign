@@ -111,13 +111,14 @@ public static class Extensions
         // The default response writer returns the overall status as plain text only: no check names, data or exceptions,
         // and the health check middleware sets Cache-Control: no-store.
         // All health checks must pass for app to be considered ready to accept traffic after starting
-        app.MapHealthChecks(HealthEndpointPath).AllowAnonymous();
+        // Exempt from rate limiting (contract row 13): probes must never get a 429.
+        app.MapHealthChecks(HealthEndpointPath).AllowAnonymous().DisableRateLimiting();
 
         // Only health checks tagged with the "live" tag must pass for app to be considered alive
         app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
         {
             Predicate = r => r.Tags.Contains("live")
-        }).AllowAnonymous();
+        }).AllowAnonymous().DisableRateLimiting();
 
         return app;
     }

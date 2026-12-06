@@ -2,6 +2,7 @@ using System.Diagnostics;
 using VestAlign.Api;
 using VestAlign.Api.ApiDocs;
 using VestAlign.Api.Errors;
+using VestAlign.Api.RequestProtection;
 using VestAlign.Application;
 using VestAlign.Infrastructure;
 
@@ -11,6 +12,8 @@ builder.AddServiceDefaults();
 builder.Services.AddApplication();
 builder.AddInfrastructure();
 builder.AddVestAlignApiDocs();
+builder.AddVestAlignForwardedHeaders();
+builder.AddVestAlignRateLimiting();
 
 // RFC 9457 for every error the Api writes: results, exceptions and bare status codes (404, 405).
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
@@ -19,8 +22,10 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 var app = builder.Build();
 
+app.UseVestAlignForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseRateLimiter();
 
 app.MapDefaultEndpoints();
 app.MapVestAlignApiDocs();
