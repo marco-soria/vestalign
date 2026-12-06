@@ -35,6 +35,12 @@ html {
       on-primary: var(--va-on-brand),
     )
   );
+  // Visible keyboard focus on every Material control, in the brand color.
+  @include mat.strong-focus-indicators(
+    (
+      border-color: var(--va-brand),
+    )
+  );
 }
 
 body {

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- VA brand mark, the same drawing as src/app/shared/brand-mark/brand-mark.ts with the light-theme colors
+       (brand oklch(48% 0.11 175) = #00715a, text on brand white). The right stroke of the V and the left stroke
+       of the A rise in parallel (the alignment motif). Strokes, not text: favicons cannot rely on installed fonts.
+       Regenerate the ICO and PNG with scripts/render-favicons.mjs. -->
+  <rect width="32" height="32" rx="6" fill="#00715a"/>
+  <path d="M5 9L10 23L15 9M17 23L22 9L27 23M19.2 17.5H24.8" fill="none" stroke="#ffffff" stroke-width="3"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

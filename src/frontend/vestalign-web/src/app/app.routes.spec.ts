@@ -1,0 +1,38 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from './app.routes';
+import { RUNTIME_CONFIG } from './core/config/runtime-config';
+
+describe('app routes', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: RUNTIME_CONFIG, useValue: { apiBaseUrl: '' } },
+      ],
+    });
+  });
+
+  it('renders the home page at the root URL', async () => {
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/');
+
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe(
+      'Find investments that match your risk profile',
+    );
+  });
+
+  it('redirects an unknown URL to the root URL', async () => {
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/does-not-exist');
+
+    expect(TestBed.inject(Router).url).toBe('/');
+  });
+});

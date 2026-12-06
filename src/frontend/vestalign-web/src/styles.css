@@ -8,3 +8,8 @@
   --va-note-bg: light-dark(oklch(95% 0.03 175), oklch(28% 0.04 175));
   --va-note-fg: light-dark(oklch(30% 0.05 175), oklch(92% 0.03 175));
 }
+
+/* The page renderStartupError writes when the app cannot start (no Angular, so a global rule). */
+.startup-error {
+  padding: 1.5rem;
+}

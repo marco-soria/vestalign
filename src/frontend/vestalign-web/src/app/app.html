@@ -1,1 +1,22 @@
-<router-outlet />
+<header class="app-header">
+  <mat-toolbar>
+    <a class="app-brand" routerLink="/">
+      <app-brand-mark />
+      <span class="app-name">VestAlign</span>
+    </a>
+    <button
+      matIconButton
+      type="button"
+      [attr.aria-label]="themeLabel()"
+      [matTooltip]="themeLabel()"
+      (click)="theme.cycle()"
+    >
+      <mat-icon [svgIcon]="themeIcon()" />
+    </button>
+  </mat-toolbar>
+</header>
+<app-disclaimer-banner />
+<main class="app-main">
+  <router-outlet />
+</main>
+<app-site-footer />
