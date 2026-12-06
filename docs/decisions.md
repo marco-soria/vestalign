@@ -4,6 +4,63 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-06 (Brief #9 execution: assessments API)
+
+Brief #9 executed on `feat/assessments-api`: the `Assessment` aggregate, questionnaire wording v1, paging building
+blocks, the submit/current/detail/history use cases, migration `AddAssessments`, the questionnaire and assessment
+endpoints, and the DbContext domain event hook test (closes VA-D-071). Owner approved the plan and both open choices
+(VA-D-129, VA-D-130), adding the stable tie-breaker.
+
+### Planning decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-122 | Wording lives in Application: `Features/Questionnaire/QuestionnaireText.V1`, keyed by policy version and codes, with section titles per `Axis`. A unit test fails when a policy code has no text or a text has no code | VA-D-113 |
+| VA-D-123 | `GET /api/v1/questionnaire` never returns points. The rules are published on the methodology page (#10), so users answer what is true rather than what scores higher | Integration test: no property name contains "point" |
+| VA-D-124 | Submission is one request with all answers; no drafts, no edits. A new submission creates a new immutable assessment; the latest one is the current profile | Baseline 3.3 |
+| VA-D-125 | The request carries `policyVersion`; any version other than the current one is 409 `Assessment.PolicyOutdated` (the client reloads the questionnaire) | |
+| VA-D-126 | Responses carry codes, not sentences: profile, level, axis and horizon names, cap and notice reason codes; the SPA renders them (#10). Every assessment response includes `disclaimer` | Enums serialized as names by one `JsonStringEnumConverter` in `ConfigureHttpJsonOptions` |
+| VA-D-127 | Another user's assessment is 404 `Assessment.NotFound`, never 403 (no existence leak) | Ownership integration test |
+| VA-D-128 | Submitting as a user who is not provisioned is 403 `User.NotProvisioned`: same code and message as the 404 of `GET /me`, type `Forbidden` (`SubmitAssessmentCommandHandler.NotProvisioned`) | The SPA always calls `POST /me` first |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-129 | History sort whitelist: `completedAt` (oldest first) and `-completedAt` (newest first, the default); a leading `-` means descending. Every list orders by the sort field, then by id in the same direction, so pages never repeat or skip items when timestamps are equal. Anything else is 400 `Paging.SortInvalid` | Owner decision. Tested with a frozen clock: 12 assessments with one `completedAt` page by id without repeats or gaps, ascending is the exact reverse |
+| VA-D-130 | Reads by a user who is not provisioned return no data instead of 403: `current` is 404 `Assessment.NoneCompleted`, `{id}` is 404 `Assessment.NotFound`, the list is an empty page. Only `POST /assessments` is 403 | Owner decision |
+| VA-D-131 | The policy version check wins over answer validation: the validator skips the answer checks for another version, so the handler answers 409 instead of 400 | |
+| VA-D-132 | Request validation: a question answered more than once is one `Answers.Duplicate` on `answers.<code>`; a malformed question code is `Answers.UnknownQuestion` on `answers[<index>].questionCode` (field names never echo a malformed code); a malformed option is `Answers.UnknownOption` on its question, not also `Answers.Missing`; then the `AnswerSet` checks (VA-D-119). A missing `answers` array counts as empty | |
+| VA-D-133 | `Assessment` (`VestAlign.Domain/Assessments/`): `AssessmentId` (v7 GUID), `OwnerId`, `PolicyVersion`, `Answers` (`AnswerSnapshot(QuestionCode, OptionCode)` strings in policy order), `Profile` (`ProfileSnapshot`: profile, scores, binding axis, horizon band, plus `ProfileDetails`: the three levels, applied caps, notices, max instrument risk, target equity share), `CompletedAt`. `Complete` raises `AssessmentCompleted(AssessmentId, OwnerId)`; no mutators | |
+| VA-D-134 | Table `vestalign.assessments`: `profile`, `binding_axis`, `horizon_band` as `varchar(32)` enum names; `capacity_score`, `tolerance_score` integers; `answers` and `result_details` jsonb through System.Text.Json value converters (web defaults, enum names) with reference comparers, the aggregate being immutable; `owner_id` FK to `users` with `ON DELETE CASCADE` (ready for data deletion, #21); index `ix_assessments_owner_id_completed_at (owner_id, completed_at DESC)` | Converters over EF complex JSON mapping: predictable on EF 10 + Npgsql |
+| VA-D-135 | `completedAt` is truncated to whole microseconds before it is stored, so the submit response and every later read agree (PostgreSQL keeps microseconds) | Found by the detail-equals-submit integration test |
+| VA-D-136 | `PagedRequest(page = 1, pageSize = 20, sort)`: page 1 to `int.MaxValue / 50` (so `Skip` cannot overflow), page size 1 to 50; codes `Paging.PageInvalid`, `Paging.PageSizeInvalid`, `Paging.SortInvalid`. `PagedResponse<T>(items, page, pageSize, totalCount)` | |
+| VA-D-137 | Log capture test: an in-memory logger (`AddFakeLogging`) at `Trace` for every category records one full flow (questionnaire, valid and invalid submission, current); no question or option code of four or more characters may appear. Shorter codes (`A`, `NO`, `LT1`) cannot be searched without false hits | |
+| VA-D-138 | Event hook (VA-D-071 closed): a test-only `IDomainEventHandler<AssessmentCompleted>` registered by the test factory counts the row over its own connection, proving dispatch happens after the commit; it receives exactly one event per 201 and none on 400 | |
+
+### Verified locally
+- `dotnet build` 0 warnings; `dotnet format --verify-no-changes` clean; `dotnet test` 350 passed: Domain 162 (3 new),
+  Application 59 (38 new: wording 4, paging 18, submit validator and handler 16), Architecture 8, AppHost 14, Api
+  integration 107 (38 new: questionnaire 3, assessments 32 incl. the 12 golden personas, event hook 2, log capture 1).
+- `-StartAspire -DevAuth`: dev token, then `POST /me` 200, `GET /questionnaire` 200 (v1, 5 + 5 questions),
+  `POST /assessments` 201 with `Location`, `GET current` 200, `GET {id}` 200, `GET ?page=1&pageSize=20&sort=-completedAt`
+  200, `policyVersion: 2` 409, the admin dev user reading the investor's id 404. `/scalar` served and the OpenAPI
+  document lists the four new routes. The migration applied on startup on the existing development database.
+- New package references (versions from CPM, none added): `Microsoft.Extensions.Diagnostics.Testing` and
+  `Microsoft.Extensions.TimeProvider.Testing` in `VestAlign.Api.IntegrationTests`. Not verified: CI on the PR.
+
+### Deviations
+- Extra commit `fix: store completedAt at database precision` (VA-D-135), between the endpoints and the tests.
+- The Scalar flow was exercised with `curl` against the same endpoints and a dev token, not by clicking in Scalar.
+
+### Risks and flags
+- `GET /api/v1/meta` still returns `suitabilityPolicyVersion: null` although policy v1 now serves assessments; left
+  unchanged (out of scope, its test asserts null). Candidate for Brief #10.
+
+### Open questions
+None open.
+
+### Next step
+Owner: push `feat/assessments-api`, open the PR, merge. Then Brief #10 (questionnaire and result UI, methodology page).
+
 ## Delta 2026-12-06 (chore: Dependabot ignores Node majors)
 
 - VA-D-121: the Dependabot `docker` entry ignores `node` semver-major updates (Node 25 is not LTS; LTS moves are adopted in a dedicated brief, like Angular and .NET); digest, minor and patch updates of `node:24-alpine` still arrive, and the owner closes the Node 25 PR with `@dependabot ignore this major version`.
