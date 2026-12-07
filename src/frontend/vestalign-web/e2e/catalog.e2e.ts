@@ -68,3 +68,21 @@ test('the catalog can be used with the keyboard only', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/catalog/${ticker}$`));
 });
+
+test('back from a detail page restores the filtered list', async ({ page }) => {
+  await signInAs(page, 'investor');
+  await page.goto('/catalog');
+  const table = page.getByRole('table');
+  await expect(table).toBeVisible();
+
+  await page.getByLabel('Asset class').selectOption({ label: 'Fixed income' });
+  await expect(page).toHaveURL(/\/catalog\?assetClass=FixedIncome$/);
+  await table.getByRole('link', { name: 'BSV', exact: true }).click();
+  await expect(page).toHaveURL(/\/catalog\/BSV$/);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/catalog\?assetClass=FixedIncome$/);
+  await expect(page.getByLabel('Asset class')).toHaveValue('FixedIncome');
+  await expect(table.getByRole('link', { name: 'BSV', exact: true })).toBeVisible();
+  await expect(table.getByRole('link', { name: 'VTI', exact: true })).toHaveCount(0);
+});

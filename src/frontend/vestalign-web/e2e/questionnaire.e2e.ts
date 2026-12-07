@@ -70,6 +70,6 @@ test('keyboard only: the error summary link moves focus to the question, which c
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     'How your profile was set',
     'What your profile allows',
-    'Recommendations',
+    'Funds for your profile',
   ]);
 });
