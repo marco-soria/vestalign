@@ -32,3 +32,6 @@ for a broker or outbox. MediatR changed to a commercial license; a small mediato
 ## Amendments
 - 2026-12-06 — VA-D-220: handlers that need the commit outcome (concurrency → 412, new ETag) may call SaveChanges
   explicitly; the UnitOfWork behavior then has nothing to save, and domain events are dispatched once (Brief #13).
+- 2026-12-07 — VA-D-224, VA-D-225: a recommendation is not derived by an `AssessmentCompleted` handler. It is created
+  once on the user's request (`POST`, idempotent) and never recomputed, so the "lost derived action" consequence does
+  not apply to it: the user asks again (Briefs #14 and #16).

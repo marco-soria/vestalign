@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MethodologyApi } from '../../core/api/methodology-api';
 import { errorMessage } from '../../core/http/problem-details.interceptor';
+import { horizonClassLabel, sectionLabel } from '../../core/catalog/labels';
+import { criterionText, windowRuleText } from '../../core/recommendations/reason-text';
 import { levelName, profileText, reasonText } from '../../core/suitability/reason-text';
 
 /** The published rules (public): everything comes from `GET /api/v1/methodology`; no rule lives here (ADR-0002). */
@@ -32,5 +34,9 @@ export default class MethodologyPage {
   protected readonly levelName = levelName;
   protected readonly profileText = profileText;
   protected readonly reasonText = reasonText;
+  protected readonly horizonClassLabel = horizonClassLabel;
+  protected readonly sectionLabel = sectionLabel;
+  protected readonly criterionText = criterionText;
+  protected readonly windowRuleText = windowRuleText;
   protected readonly errorMessage = errorMessage;
 }

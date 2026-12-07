@@ -70,14 +70,14 @@
       </ul>
     </section>
 
-    <mat-card appearance="outlined" class="placeholder">
-      <mat-card-header>
-        <mat-card-title><h2>Recommendations</h2></mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p>Recommendations arrive in a later version.</p>
-      </mat-card-content>
-    </mat-card>
+    <section class="matching" aria-labelledby="matching-title">
+      <h2 id="matching-title">Funds for your profile</h2>
+      <p>See which funds of the catalog match your profile, and why.</p>
+      <app-see-matching-funds
+        [assessmentId]="result.id"
+        (created)="showRecommendation(result.id)"
+      />
+    </section>
 
     <section class="answers-section">
       <mat-expansion-panel>

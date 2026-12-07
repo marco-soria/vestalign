@@ -1,0 +1,106 @@
+@if (recommendation.hasValue()) {
+  @let r = recommendation.value();
+  <article class="recommendation" aria-labelledby="recommendation-title">
+    <p class="back"><a [routerLink]="['/assessments', r.assessmentId]">Back to your profile</a></p>
+    <h1 id="recommendation-title">Funds that match your profile</h1>
+    <ul class="profile">
+      <li>Profile: {{ levelName(r.profile.level) }}</li>
+      <li>Horizon: {{ horizonBandLabel(r.profile.horizonBand) }}</li>
+      <li>Highest fund risk level: {{ r.profile.maxInstrumentRisk }} of 5</li>
+      <li>Target share in stocks: {{ r.profile.targetEquityShare }}%</li>
+    </ul>
+    <p class="versions">
+      Evaluated in {{ r.evaluationYear }} · catalog snapshot of
+      {{ r.catalogSnapshotDate | date: 'd MMM y' }} · {{ versions() }}
+    </p>
+
+    @for (code of r.notices; track code) {
+      <p class="notice" role="note">{{ text(code) }}</p>
+    }
+
+    @if (r.primary; as primary) {
+      <section aria-labelledby="primary-title">
+        <h2 id="primary-title">Primary pick</h2>
+        <app-instrument-card [ranked]="primary" />
+      </section>
+    }
+
+    <section aria-labelledby="shortlist-title">
+      <h2 id="shortlist-title">Shortlist</h2>
+      @if (r.shortlist.length > 0) {
+        <ol class="shortlist">
+          @for (item of r.shortlist; track item.instrument.ticker) {
+            <li><app-instrument-card [ranked]="item" [compact]="true" /></li>
+          }
+        </ol>
+      } @else {
+        <p>No fund fits your horizon and risk level.</p>
+      }
+    </section>
+
+    <section class="why-not">
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Why not other funds?</mat-panel-title>
+        </mat-expansion-panel-header>
+        <p class="counts">
+          {{ r.counts.evaluated }} evaluated, {{ r.counts.eligible }} eligible,
+          {{ r.counts.inactiveSkipped }} inactive not evaluated
+        </p>
+        <div class="table-scroll">
+          <table matSort (matSortChange)="changeSort($event)" class="others">
+            <caption class="visually-hidden">
+              Funds not listed and why
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" mat-sort-header="ticker" sortActionDescription="Sort by ticker">
+                  Ticker
+                </th>
+                <th scope="col">Result</th>
+                <th scope="col">Reasons</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (outcome of others(); track outcome.ticker) {
+                <tr>
+                  <th scope="row">{{ outcome.ticker }}</th>
+                  <td>{{ outcome.eligible ? 'Eligible, not listed' : 'Not eligible' }}</td>
+                  <td>
+                    <ul class="reasons">
+                      @for (reason of outcome.reasons; track $index) {
+                        <li>{{ text(reason.code, reason.parameters) }}</li>
+                      }
+                    </ul>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </mat-expansion-panel>
+    </section>
+
+    <p class="attribution">{{ r.attribution }}</p>
+    <p class="disclaimer" role="note">{{ r.disclaimer }}</p>
+
+    <nav class="links" aria-label="Next steps">
+      <a matButton routerLink="/assessments">My assessments</a>
+      <a matButton routerLink="/methodology">How funds are matched</a>
+    </nav>
+  </article>
+} @else if (notFound()) {
+  <section aria-labelledby="none-title" class="recommendation">
+    <h1 id="none-title">No recommendation found</h1>
+    <p>
+      There is no recommendation for this assessment yet, or the assessment is not found. Ask for
+      one to see the funds that match your profile.
+    </p>
+    <app-see-matching-funds [assessmentId]="id()!" (created)="recommendation.set($event)" />
+    <p><a routerLink="/assessments">My assessments</a></p>
+  </section>
+} @else if (recommendation.error()) {
+  <p role="alert">{{ errorMessage(recommendation.error()) }}</p>
+} @else {
+  <p role="status">Loading the matching funds…</p>
+}

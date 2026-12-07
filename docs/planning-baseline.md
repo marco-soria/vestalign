@@ -197,6 +197,27 @@ version), so history stays reproducible after the catalog changes.
    - **Statuses**: `Citation.Included`; `Citation.ProspectusNotIngested` (no document captured: the link only);
      `Citation.SectionMissing` (the document lacks that section).
    - Recommendations created before citations have `citations: null` and `Notice.CitationsUnavailable`.
+6. **Reason codes** (final for Phase 3; parameters are named invariant-culture strings in ordinal key order):
+   `Eligible.RiskWithinProfile` / `Ineligible.RiskAboveProfile` (`risk`, `max`); `Eligible.HorizonCovered` /
+   `Ineligible.HorizonTooShort` (`minYears`, `bandLowerBound`); `Eligible.TargetDateInWindow` /
+   `Ineligible.TargetDateOutsideWindow` (`yearsToTarget`, `band`); `Ranked.EquityShareMatch` (`share`, `target`);
+   `Ranked.LowCost` (`expenseRatio`); `Ranked.RiskDistance` (`distance`); `Ranked.Diversified`; `Ranked.Concentrated`;
+   `Ranked.CategoryAlreadyRepresented`; `Ranked.ShortlistFull`; notices `Notice.NoPrimaryPick` and
+   `Notice.CitationsUnavailable`. Every eligible instrument that is not recommended ends its outcome with
+   `Ranked.CategoryAlreadyRepresented` or `Ranked.ShortlistFull`. The primary pick's category does not count against
+   the one-per-category rule. `409 Catalog.NotImported` before the first catalog import.
+7. **Published rules**: `GET /api/v1/methodology` carries `matching`: the catalog policy version, every horizon class
+   with its minimum years (null for target-date funds), the target-date rule (`yearsToTargetWithinBand`), the ranking
+   order as criterion codes (primary: `EquityShareDistance`, `ExpenseRatio`, `Ticker`; shortlist: `DiversifiedFirst`,
+   `RiskDistance`, `ExpenseRatio`, `Ticker`; size 5), the citation policy (version, sections, excerpt limit, statuses)
+   and every reason code with its parameter names. The SPA's text catalog is checked against it.
+8. **UI flow**: the result page offers "See matching funds" (`POST`, then `/assessments/{id}/recommendation`); opening
+   that URL calls `GET` and offers the same button on 404. The page shows the profile header, notices first, the
+   primary pick and the numbered shortlist with reasons and citations (excerpts as plain text in a `blockquote`,
+   "(shortened)" when truncated, source line and PDF link), a closed "Why not other funds?" panel with every other
+   evaluated instrument and the counts, then the attribution and the disclaimer. Reason texts and number formatting
+   (percentages with two decimals, years as integers) live in the SPA; an unknown code or a missing parameter renders a
+   neutral fallback.
 
 **Tests:** eligibility table per rule; ranking golden cases per profile, computed from the 2026-12-05 seed with
 current year 2026 (dry run in planning session 1):
@@ -233,7 +254,7 @@ four to five weeks.
 | 0 Foundations | #1 hygiene · #2 skeleton · #3 SPA · #3a theme toggle · #4 test stack · #5 building blocks · #6 identity · #7 Compose readiness | Done |
 | 1 Risk profile | #8 suitability domain · #9 assessments API · #10 questionnaire, result, history, methodology + E2E | Done |
 | 2 Instruments | #11 catalog model + import · #11a docs reconciliation · #12 prospectus ingestion · #13 catalog UI, admin actions, bundle-size investigation | Done |
-| 3 Recommendation | #14 eligibility + ranking + snapshot · #15 citations · #16 recommendation UI | Planned |
+| 3 Recommendation | #14 eligibility + ranking + snapshot · #15 citations · #16 recommendation UI | Done |
 | 3b Semantic exploration | #17 offline chunk-embedding tool + seed import · #18 similar instruments + risk topics | Planned (ADR-0009) |
 | 4 Narrative | #19 template narrator · #20 optional context narrator | Planned |
 | 5 Readiness | #21 hardening, data deletion, JSON logs, memory, status table rows 1–14 | Planned |
@@ -271,3 +292,7 @@ Versions are re-resolved by Brief #1 with `scripts/Get-LatestNuGetVersion.ps1`; 
 - **VA-R-019** (closed by Brief #13) The initial bundle was over the 500 kB warning budget (507 kB raw). The shell's
   tooltip pulled the CDK overlay, and every piece the lazy pages share with it, into the initial chunk; without it
   the initial bundle is 454 kB raw with the catalog pages added. Budget unchanged.
+- **VA-R-024** (closed by Brief #16) Coming back from a catalog detail page reset the list. Filters, sort and page now
+  live in the URL (`/catalog?assetClass=&maxRisk=&sort=&page=&inactiveOnly=`), so the browser's back restores them.
+- **VA-R-027** (open, accepted) The evaluation year is the UTC year: in the hours around New Year a user west of UTC
+  gets next year's target-date window.

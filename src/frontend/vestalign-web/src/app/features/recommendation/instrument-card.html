@@ -1,0 +1,84 @@
+@let r = ranked();
+@let i = r.instrument;
+<mat-card appearance="outlined" class="card" [class.compact]="compact()">
+  <mat-card-content>
+    <h3 class="title">{{ i.ticker }} · {{ i.name }}</h3>
+    <dl class="attributes">
+      <div>
+        <dt>Vehicle</dt>
+        <dd>{{ vehicleLabel(i.vehicle) }}</dd>
+      </div>
+      <div>
+        <dt>Asset class</dt>
+        <dd>{{ assetClassLabel(i.assetClass) }}</dd>
+      </div>
+      <div>
+        <dt>Category</dt>
+        <dd>{{ i.vanguardCategory }}</dd>
+      </div>
+      <div>
+        <dt>Risk</dt>
+        <dd>{{ riskText(i.riskLevel) }}</dd>
+      </div>
+      <div>
+        <dt>Expense ratio</dt>
+        <dd>{{ i.expenseRatioPercent }}%</dd>
+      </div>
+      @if (i.equitySharePercent !== null) {
+        <div>
+          <dt>Share in stocks</dt>
+          <dd>{{ i.equitySharePercent }}%</dd>
+        </div>
+      }
+      @if (i.targetYear !== null) {
+        <div>
+          <dt>Target year</dt>
+          <dd>{{ i.targetYear }}</dd>
+        </div>
+      }
+    </dl>
+
+    <h4>Why this fund</h4>
+    <ul class="reasons">
+      @for (reason of r.reasons; track $index) {
+        <li>{{ text(reason.code, reason.parameters) }}</li>
+      }
+    </ul>
+
+    @if (r.citations) {
+      @for (citation of r.citations; track citation.section) {
+        <section
+          class="citation"
+          [attr.aria-label]="sectionLabel(citation.section) + ', ' + i.ticker"
+        >
+          <h4>{{ sectionLabel(citation.section) }}</h4>
+          @if (citation.status === included) {
+            <!-- Interpolation only: an excerpt is plain text, never HTML. -->
+            <blockquote [attr.cite]="citation.summaryProspectusUrl">
+              <p>{{ citation.excerpt }}</p>
+            </blockquote>
+            @if (citation.truncated) {
+              <p class="shortened">(shortened)</p>
+            }
+          } @else {
+            <p>{{ text(citation.status) }}</p>
+          }
+          <p class="source">
+            @if (citation.document; as document) {
+              Summary prospectus, loaded {{ document.ingestedAt | date: 'd MMM y' }} ·
+            }
+            <a [href]="citation.summaryProspectusUrl" target="_blank" rel="noopener noreferrer"
+              >{{ i.ticker }} summary prospectus (PDF)<span class="external">
+                (external site, opens in a new tab)</span
+              ></a
+            >
+          </p>
+        </section>
+      }
+    }
+
+    <p class="details">
+      <a [routerLink]="['/catalog', i.ticker]">All details of {{ i.ticker }}</a>
+    </p>
+  </mat-card-content>
+</mat-card>

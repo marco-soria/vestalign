@@ -75,6 +75,21 @@ public sealed class GoldenRecommendationTests
             recommendation.Details.Counts);
     }
 
+    [Fact]
+    public void All_ParameterNames_MatchEveryReasonTheGoldenCasesEmit()
+    {
+        var definitions = All.ToDictionary(d => d.Code, d => d.Parameters.Order(StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+        var emitted = Cases
+            .Select(c => Create(c.Data.Item1, c.Data.Item2))
+            .SelectMany(r => r.Details.Outcomes.SelectMany(o => o.Reasons)
+                .Concat(r.Details.Primary?.Reasons ?? [])
+                .Concat(r.Details.Shortlist.SelectMany(s => s.Reasons)))
+            .ToList();
+
+        // An undeclared code fails the lookup.
+        Assert.All(emitted, reason => Assert.Equal(definitions[reason.Code], reason.Parameters.Keys));
+    }
+
     internal static Recommendation Create(ProfileLevel level, HorizonBand band, int year = EvaluationYear, int inactiveSkipped = 0)
     {
         var parameters = SuitabilityPolicies.V1.ParametersFor(level);

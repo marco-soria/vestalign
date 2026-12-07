@@ -98,6 +98,39 @@ export async function submit(
   return page.url();
 }
 
+/** "P10 tolerance at 50" of the Brief #8 persona table: Balanced, 6 to 10 years, no caps. */
+export const P10: Readonly<Record<string, string>> = {
+  C1_HORIZON: 'Y6_10',
+  C2_EMERGENCY_FUND: 'M3_6',
+  C3_SHARE_OF_ASSETS: 'P25_50',
+  C4_INCOME_STABILITY: 'VARIABLE',
+  C5_LIQUIDITY_NEED: 'NO',
+  T1_DRAWDOWN_REACTION: 'HOLD',
+  T2_PRIMARY_GOAL: 'GROWTH_AND_INCOME',
+  T3_RANGE_CHOICE: 'C',
+  T4_LOSS_EXPERIENCE: 'NO_SUCH_FALL',
+  T5_KNOWLEDGE: 'NONE',
+};
+
+/** P03 with the lowest tolerance: Conservative, 1 to 2 years, so no all-in-one fund fits. */
+export const CONSERVATIVE_SHORT: Readonly<Record<string, string>> = {
+  ...P03,
+  T1_DRAWDOWN_REACTION: 'SELL_ALL',
+  T2_PRIMARY_GOAL: 'PRESERVE',
+  T3_RANGE_CHOICE: 'A',
+  T4_LOSS_EXPERIENCE: 'NEVER_INVESTED',
+  T5_KNOWLEDGE: 'NONE',
+};
+
+/** Submits, asks for matching funds on the result page and resolves on the recommendation page. */
+export async function recommend(page: Page, answers: Readonly<Record<string, string>>) {
+  const result = await submit(page, answers);
+  await page.getByRole('button', { name: 'See matching funds' }).click();
+  await expect(page).toHaveURL(`${result}/recommendation`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Funds that match your profile');
+  return page.url();
+}
+
 /** Switches the theme with the header toggle unless it is already on. */
 export async function switchTo(page: Page, theme: 'light' | 'dark'): Promise<void> {
   const toggle = page.getByRole('button', { name: `Switch to ${theme} theme` });

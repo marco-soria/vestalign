@@ -7,27 +7,23 @@
   <div class="filters">
     <mat-form-field subscriptSizing="dynamic">
       <mat-label>Asset class</mat-label>
-      <select
-        matNativeControl
-        [value]="assetClass() ?? ''"
-        (change)="changeAssetClass($any($event.target).value)"
-      >
-        <option value="">All</option>
+      <select matNativeControl (change)="changeAssetClass($any($event.target).value)">
+        <option value="" [selected]="assetClass() === null">All</option>
         @for (code of assetClasses; track code) {
-          <option [value]="code">{{ assetClassLabel(code) }}</option>
+          <option [value]="code" [selected]="code === assetClass()">
+            {{ assetClassLabel(code) }}
+          </option>
         }
       </select>
     </mat-form-field>
     <mat-form-field subscriptSizing="dynamic">
       <mat-label>Maximum risk</mat-label>
-      <select
-        matNativeControl
-        [value]="maxRiskLevel() ?? ''"
-        (change)="changeMaxRisk($any($event.target).value)"
-      >
-        <option value="">Any</option>
+      <select matNativeControl (change)="changeMaxRisk($any($event.target).value)">
+        <option value="" [selected]="maxRiskLevel() === null">Any</option>
         @for (level of riskLevels; track level) {
-          <option [value]="level">{{ riskText(level) }}</option>
+          <option [value]="level" [selected]="level === maxRiskLevel()">
+            {{ riskText(level) }}
+          </option>
         }
       </select>
     </mat-form-field>
@@ -48,8 +44,8 @@
           mat-table
           [dataSource]="result.items"
           matSort
-          matSortActive="ticker"
-          matSortDirection="asc"
+          [matSortActive]="sortField()"
+          [matSortDirection]="sortDirection()"
           matSortDisableClear
           (matSortChange)="changeSort($event)"
         >

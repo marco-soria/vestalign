@@ -58,13 +58,8 @@ h3 {
   margin-top: 0.25rem;
 }
 
-.placeholder {
+.matching {
   margin: 1.5rem 0;
-}
-
-.placeholder h2 {
-  margin: 0;
-  font: var(--mat-sys-title-medium);
 }
 
 .answers dt {

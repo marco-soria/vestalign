@@ -1,0 +1,67 @@
+.card {
+  margin: 0 0 1rem;
+}
+
+.title {
+  margin: 0 0 0.75rem;
+  font: var(--mat-sys-title-large);
+  overflow-wrap: anywhere;
+}
+
+.compact .title {
+  font: var(--mat-sys-title-medium);
+}
+
+h4 {
+  margin: 1rem 0 0.25rem;
+  font: var(--mat-sys-title-small);
+}
+
+.attributes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.attributes dt {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+}
+
+.attributes dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.reasons {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+blockquote {
+  margin: 0.25rem 0;
+  padding: 0.25rem 0 0.25rem 0.75rem;
+  border-inline-start: 0.25rem solid var(--mat-sys-outline-variant);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+blockquote p {
+  margin: 0;
+}
+
+.shortened,
+.source {
+  margin: 0.25rem 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.source a {
+  overflow-wrap: anywhere;
+}
+
+.details {
+  margin: 1rem 0 0;
+}

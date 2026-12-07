@@ -4,6 +4,58 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-07 (Brief #16 execution: recommendation UI, matching rules, catalog list state in the URL, Phase 3 close-out)
+
+Brief #16 executed on `feat/recommendation-ui`. The SPA shows a recommendation (primary pick, numbered shortlist,
+reasons, plain-text prospectus excerpts, "Why not other funds?"), the methodology page explains the matching rules from
+`GET /api/v1/methodology`, and the catalog list keeps its state in the URL. Phase 3 is done. Owner approved the plan as
+presented. Tests: backend 755 (2 new), Vitest 235, E2E 26 (green twice), README screenshots 3. Initial bundle
+454.27 kB raw / 113.59 kB transfer (budget 500 kB); recommendation chunk 18.82 kB.
+
+### Planning decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-253 | The methodology endpoint publishes the matching rules too (`matching`): the catalog policy version, every horizon class with its minimum years, the target-date rule as a code (`windowRule: "yearsToTargetWithinBand"`), the ranking order as criterion codes, the citation policy (version, sections, excerpt limit, statuses) and every recommendation reason code with its parameter names. The SPA's text catalog is checked against this list (same pattern as Brief #10) | Baseline 5 item 7 |
+| VA-D-254 | Reason texts with parameters live in the SPA (`core/recommendations/reason-text.ts`). Numbers are formatted there: percentages with two decimals, years and levels as integers. An unknown code, a missing parameter or a non-numeric value renders the neutral fallback "An additional rule applied to this fund." | ADR-0002 |
+| VA-D-255 | Excerpts are rendered as plain text (interpolation only) inside a `blockquote`, with "(shortened)" when truncated, a source line ("Summary prospectus, loaded {date}") and an external link to the PDF. Never as HTML (spec with `<b>` in the excerpt) | |
+| VA-D-256 | The recommendation is requested explicitly by "See matching funds" on the result page (`POST`, `aria-disabled` while sending, then navigate). Opening `/assessments/:id/recommendation` directly calls `GET`; on 404 it offers the same button | |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-257 | One source for the parameter names: `RecommendationReasonCodes.All` (code + parameter names, declaration order). A domain test checks every reason the golden cases emit against it; the integration test compares the endpoint with `All`, with the string constants of `RecommendationReasonCodes` and `Citation` found by reflection, and with the policies in code. No hand-written list in the tests | |
+| VA-D-258 | Ranking criterion codes are declared next to the ordering code (`Ranker.PrimaryOrder`, `Ranker.ShortlistOrder`) and published with `shortlistSize`. Their wording and the target-date rule's wording are SPA texts (`CRITERION_TEXT`, `WINDOW_RULE_TEXT`), code shown as-is when unknown | |
+| VA-D-259 | Placeholder check: every placeholder of the brief's texts matches the API's parameter names; no adjustment was needed. `Eligible.TargetDateInWindow` / `Ineligible.TargetDateOutsideWindow` also send `band`, which their texts do not use | Reported |
+| VA-D-260 | History rows keep linking to the result page only: `AssessmentSummary` has no recommendation flag, and a call per row would be N+1. The Api is unchanged | Brief allowed this fallback |
+| VA-D-261 | The 404 view reads "No recommendation found" for both cases (none created yet, or another user's assessment), so it never reveals which; another user pressing the button gets `404 Assessment.NotFound` (E2E: admin opening the investor's URL) | VA-D-236 |
+| VA-D-262 | "Why not other funds?" lists every outcome that is neither the primary pick nor shortlisted, in the Api's ticker order; the ticker sort only reverses that order for display. Rows show "Eligible, not listed" or "Not eligible" and every reason of the outcome. Counts line: "{evaluated} evaluated, {eligible} eligible, {inactiveSkipped} inactive not evaluated" | ADR-0002: no re-ranking |
+| VA-D-263 | Catalog list state is the URL: the page derives page, sort, asset class, maximum risk and "inactive only" from the query parameters and writes them with `router.navigate`; filters and sort replace the entry and reset the page, page changes push a new entry. Defaults are left out of the URL; invalid values fall back to the defaults. `maxRisk` is the URL name, `maxRiskLevel` the Api's | Closes VA-R-024 |
+| VA-D-264 | Bug found while adding URL state: a native `select` bound with `[value]` before its options render shows the first option. The filters now mark the chosen `option` with `[selected]` | Unit test "reads the list state from the URL on load" |
+| VA-D-265 | The unit test of back navigation re-opens the list URL after a detail page (the router testing harness does not replay `Location.back()`); the real browser back is checked in `catalog.e2e.ts` | |
+| VA-D-266 | E2E helpers `P10`, `CONSERVATIVE_SHORT` (P03 with the lowest tolerance: Conservative, 1–2 years) and `recommend()` live in `e2e/support.ts`: Playwright does not let one test file import another | |
+| VA-D-267 | No new colour pairs: the page uses `--mat-sys-on-surface-variant` on the surface and the existing `--va-note-*` pair; axe reports no serious or critical violations in both themes, panel closed and open | |
+
+### ADR audit (Briefs #14–#16 deltas against the ADRs, VA-D-175)
+| Decision | ADR | Outcome |
+| --- | --- | --- |
+| VA-D-224, VA-D-225 (recommendation on request, never recomputed) | ADR-0003 (consequence: derived data recomputed after a lost event) | Amended |
+| VA-D-234 (insert-once write outside the unit of work), with VA-D-086 | ADR-0004 (writes through repository + `IUnitOfWork`) | Amended |
+| VA-D-241 (citations built at creation and stored) | ADR-0007 | Already amended by Brief #15 |
+| VA-D-226..233, VA-D-235, VA-D-236, VA-D-242..252 | ADR-0002, ADR-0006, ADR-0007 | Not amended: consistent with the decisions (codes only, owner filter, deterministic citations) |
+| VA-D-253..267 | ADR-0002 (SPA renders codes, no rule in the SPA) | Not amended: consistent |
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-024 | Closed: the catalog list state is in the URL (VA-D-263) | |
+| VA-R-029 | The in-page "Back to the catalog" link on a detail page goes to `/catalog` with no state; only the browser's back restores the list | Accepted; revisit in Brief #21 if needed |
+
+### Open questions
+None.
+
+### Next step
+Owner: push `feat/recommendation-ui`, open the PR, merge. Then Phase 3b, Brief #17 (offline chunk-embedding tool).
+
 ## Delta 2026-12-07 (Brief #15 execution: deterministic prospectus citations in the recommendation snapshot)
 
 Brief #15 executed on `feat/citations`. Every recommended instrument (primary pick and shortlist) now carries two

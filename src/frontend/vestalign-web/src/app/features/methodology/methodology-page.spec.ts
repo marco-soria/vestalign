@@ -87,6 +87,39 @@ describe('MethodologyPage', () => {
     expect(text(element.querySelector('[role="note"]'))).toBe(METHODOLOGY_V1.disclaimer);
   });
 
+  it('explains how funds are matched from the matching rules of the Api', async () => {
+    const element = await render();
+
+    const matching = element.querySelector('section[aria-labelledby="matching-title"]')!;
+    expect(text(matching.querySelector('h2'))).toBe('How funds are matched');
+    expect(rows(table(element, 'Minimum horizon per horizon class'))).toContainEqual([
+      'Concentrated equity',
+      '7 years',
+    ]);
+    expect(rows(table(element, 'Minimum horizon per horizon class'))).toContainEqual([
+      'Short-term bond',
+      '1 year',
+    ]);
+    expect(rows(table(element, 'Minimum horizon per horizon class'))).toContainEqual([
+      'Target date',
+      'Set by the target year',
+    ]);
+    expect(text(matching)).toContain('fall inside the horizon you answered');
+    const [primary, shortlist] = Array.from(matching.querySelectorAll('ol')).map((ol) =>
+      Array.from(ol.querySelectorAll('li')).map(text),
+    );
+    expect(primary).toEqual([
+      'Share in stocks closest to your target share',
+      'Lower expense ratio',
+      'Ticker, alphabetically',
+    ]);
+    expect(shortlist[0]).toBe('Diversified funds before funds concentrated in one area');
+    expect(text(matching)).toContain('The shortlist holds up to 5 more eligible funds');
+    expect(text(matching)).toContain('One fund per category');
+    expect(text(matching)).toContain('in this order: Investment objective, Principal risks.');
+    expect(text(matching)).toContain('An excerpt is at most 500 characters');
+  });
+
   it('renders an unknown cap code with the neutral fallback', async () => {
     const element = await render({
       ...METHODOLOGY_V1,

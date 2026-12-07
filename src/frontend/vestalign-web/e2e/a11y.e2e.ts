@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
-import { expect, P03, signInAs, submit, switchTo, test } from './support';
+import { expect, P03, P10, recommend, signInAs, submit, switchTo, test } from './support';
 
 /** No serious or critical axe violations (WCAG 2.2 A and AA rules), in both themes. */
 async function expectAccessible(page: Page, name: string): Promise<void> {
@@ -24,6 +24,7 @@ test('home, questionnaire, result and methodology have no serious or critical vi
 }) => {
   await page.goto('/methodology');
   await expect(page.getByRole('table').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How funds are matched' })).toBeVisible();
   await expectAccessible(page, 'methodology');
 
   await signInAs(page, 'investor');
@@ -72,4 +73,27 @@ test('the questionnaire and the result fit a 320 px wide screen', async ({ page 
   await submit(page, P03);
   expect(await overflow()).toBeLessThanOrEqual(0);
   await expect(page.getByRole('note').first()).toBeVisible();
+});
+
+test('the recommendation page has no serious or critical violations, panel closed and open', async ({
+  page,
+}) => {
+  await signInAs(page, 'investor');
+  await recommend(page, P10);
+  await expectAccessible(page, 'recommendation');
+
+  await page.getByRole('button', { name: 'Why not other funds?' }).click();
+  await expect(page.getByRole('table')).toBeVisible();
+  await expectAccessible(page, 'recommendation with the why-not panel open');
+});
+
+test('the recommendation page fits a 320 px wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await signInAs(page, 'investor');
+  await recommend(page, P10);
+  await page.getByRole('button', { name: 'Why not other funds?' }).click();
+  await expect(page.getByRole('table')).toBeVisible();
+  const overflow = () =>
+    page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(await overflow()).toBeLessThanOrEqual(0);
 });

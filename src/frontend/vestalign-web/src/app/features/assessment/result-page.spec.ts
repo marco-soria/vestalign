@@ -1,7 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Assessment } from '../../core/api/assessments-api';
 import { RUNTIME_CONFIG } from '../../core/config/runtime-config';
@@ -16,7 +16,10 @@ describe('ResultPage', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'assessments/:id', component: ResultPage }]),
+        provideRouter([
+          { path: 'assessments/:id', component: ResultPage },
+          { path: 'assessments/:id/recommendation', children: [] },
+        ]),
         provideHttpClient(withInterceptors([problemDetailsInterceptor])),
         provideHttpClientTesting(),
         { provide: RUNTIME_CONFIG, useValue: { apiBaseUrl: '' } },
@@ -86,11 +89,27 @@ describe('ResultPage', () => {
     );
     expect(text(element.querySelector('.answers dd')!)).toBe('In 1 to 2 years');
     expect(text(element.querySelector('[role="note"]')!)).toBe(P03_ASSESSMENT.disclaimer);
-    expect(text(element)).toContain('Recommendations arrive in a later version.');
     expect(element.querySelector('a[href="/assessment"]')?.textContent?.trim()).toBe(
       'Take the questionnaire again',
     );
     expect(element.querySelector('a[href="/methodology"]')).not.toBeNull();
+  });
+
+  it('asks for the recommendation with "See matching funds", then shows it', async () => {
+    const element = await render(ok(P03_ASSESSMENT));
+    const button = Array.from(element.querySelectorAll('button')).find(
+      (b) => text(b) === 'See matching funds',
+    )!;
+
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    backend
+      .expectOne({ method: 'POST', url: `/api/v1/assessments/${P03_ASSESSMENT.id}/recommendation` })
+      .flush({}, { status: 201, statusText: 'Created' });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(TestBed.inject(Router).url).toBe(`/assessments/${P03_ASSESSMENT.id}/recommendation`);
   });
 
   it('renders unknown codes with neutral fallbacks instead of breaking', async () => {

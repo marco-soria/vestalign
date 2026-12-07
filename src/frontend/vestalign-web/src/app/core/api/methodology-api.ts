@@ -1,6 +1,8 @@
 import { httpResource } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_BASE } from './api-base';
+import { HorizonClass } from './catalog-api';
+import { SectionKind } from './prospectus-api';
 import { Axis, ProfileLevel } from './suitability-types';
 
 /** `GET /api/v1/methodology` (anonymous): the current policy as published rules, with wording and points. */
@@ -24,7 +26,34 @@ export interface Methodology {
     readonly maxInstrumentRisk: number;
     readonly targetEquityShare: number;
   }[];
+  readonly matching: MethodologyMatching;
   readonly disclaimer: string;
+}
+
+/** How funds are matched (Brief #16): codes and numbers; the page renders the wording. */
+export interface MethodologyMatching {
+  readonly catalogPolicyVersion: number;
+  /** `minimumYears` is null for the class that follows the target-date rule. */
+  readonly horizonClasses: readonly {
+    readonly horizonClass: HorizonClass;
+    readonly minimumYears: number | null;
+  }[];
+  readonly targetDate: { readonly windowRule: string };
+  readonly rankingOrder: {
+    readonly primary: readonly string[];
+    readonly shortlist: readonly string[];
+    readonly shortlistSize: number;
+  };
+  readonly citationPolicy: {
+    readonly version: number;
+    readonly sections: readonly SectionKind[];
+    readonly excerptLimit: number;
+    readonly statuses: readonly string[];
+  };
+  readonly reasonCodes: readonly {
+    readonly code: string;
+    readonly parameters: readonly string[];
+  }[];
 }
 
 export interface MethodologySection {

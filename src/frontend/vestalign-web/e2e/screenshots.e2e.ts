@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { Page } from '@playwright/test';
-import { expect, P03, signInAs, submit, switchTo, test } from './support';
+import { expect, P03, P10, recommend, signInAs, submit, switchTo, test } from './support';
 
 // README screenshots (P03, development users only). Excluded from the default run; see playwright.config.ts.
 const images = join(__dirname, '..', '..', '..', '..', 'docs', 'images');
@@ -48,6 +48,20 @@ test(
     ]);
   },
 );
+
+test('README screenshots of the recommendation page', { tag: '@screenshots' }, async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await signInAs(page, 'investor');
+
+  await capture(page, [['recommendation', () => recommend(page, P10)]]);
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.screenshot({
+    path: join(images, 'recommendation-320.png'),
+    fullPage: true,
+    animations: 'disabled',
+  });
+});
 
 /** Opens each view and saves it in both themes as docs/images/{name}-{theme}.png. */
 async function capture(page: Page, shots: [string, () => Promise<unknown>][]): Promise<void> {

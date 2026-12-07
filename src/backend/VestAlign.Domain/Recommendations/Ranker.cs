@@ -21,6 +21,12 @@ public static class Ranker
 {
     public const int ShortlistSize = 5;
 
+    /// <summary>The primary pick's order criteria, as applied below; published by the methodology endpoint.</summary>
+    public static IReadOnlyList<string> PrimaryOrder { get; } = ["EquityShareDistance", "ExpenseRatio", "Ticker"];
+
+    /// <summary>The shortlist's order criteria, as applied below, before the one-per-category rule.</summary>
+    public static IReadOnlyList<string> ShortlistOrder { get; } = ["DiversifiedFirst", "RiskDistance", "ExpenseRatio", "Ticker"];
+
     public static Ranking Rank(IEnumerable<InstrumentSnapshot> eligible, int maxRiskLevel, decimal targetEquityShare)
     {
         ArgumentNullException.ThrowIfNull(eligible);
