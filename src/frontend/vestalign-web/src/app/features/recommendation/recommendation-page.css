@@ -1,0 +1,93 @@
+.recommendation {
+  max-width: 48rem;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font: var(--mat-sys-headline-medium);
+  color: var(--va-brand);
+}
+
+h2 {
+  margin: 1.5rem 0 0.75rem;
+  font: var(--mat-sys-title-large);
+}
+
+.back {
+  margin: 0 0 0.5rem;
+}
+
+.profile {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.versions,
+.counts,
+.attribution {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.notice,
+.disclaimer {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--va-note-bg);
+  color: var(--va-note-fg);
+}
+
+.disclaimer {
+  font: var(--mat-sys-body-small);
+}
+
+.shortlist {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+}
+
+.shortlist li::marker {
+  font: var(--mat-sys-title-medium);
+}
+
+.why-not {
+  margin: 1.5rem 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.others {
+  border-collapse: collapse;
+  inline-size: 100%;
+}
+
+.others th,
+.others td {
+  padding: 0.5rem;
+  border-block-end: 1px solid var(--mat-sys-outline-variant);
+  text-align: start;
+  vertical-align: top;
+}
+
+.reasons {
+  margin: 0;
+  padding-inline-start: 1rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

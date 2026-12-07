@@ -2,6 +2,7 @@ import {
   Citation,
   InstrumentSnapshot,
   RankedInstrument,
+  Reason,
   Recommendation,
 } from '../app/core/api/recommendations-api';
 
@@ -69,6 +70,12 @@ const shortlisted = (ticker: string): RankedInstrument => ({
   citations: [notIngested('InvestmentObjective'), notIngested('PrincipalRisks')],
 });
 
+const RISK_OK: Reason = { code: 'Eligible.RiskWithinProfile', parameters: { risk: '4', max: '4' } };
+const HORIZON_OK: Reason = {
+  code: 'Eligible.HorizonCovered',
+  parameters: { minYears: '5', bandLowerBound: '6' },
+};
+
 export const BALANCED: Recommendation = {
   id: '0193f000-0000-7000-8000-0000000000aa',
   assessmentId: '0193f000-0000-7000-8000-0000000000bb',
@@ -103,27 +110,20 @@ export const BALANCED: Recommendation = {
     ...['TSA1', 'TSA2', 'TSA3', 'TSA4', 'TSA5', 'TSTP'].map((ticker) => ({
       ticker,
       eligible: true,
-      reasons: [
-        { code: 'Eligible.RiskWithinProfile', parameters: { risk: '4', max: '4' } },
-        { code: 'Eligible.HorizonCovered', parameters: { minYears: '5', bandLowerBound: '6' } },
-      ],
+      reasons: [RISK_OK, HORIZON_OK],
     })),
-    {
-      ticker: 'TSZB',
-      eligible: true,
-      reasons: [
-        { code: 'Eligible.RiskWithinProfile', parameters: { risk: '4', max: '4' } },
-        { code: 'Eligible.HorizonCovered', parameters: { minYears: '5', bandLowerBound: '6' } },
-        { code: 'Ranked.ShortlistFull', parameters: {} },
-      ],
-    },
     {
       ticker: 'TSXA',
       eligible: false,
       reasons: [
         { code: 'Ineligible.RiskAboveProfile', parameters: { risk: '5', max: '4' } },
-        { code: 'Eligible.HorizonCovered', parameters: { minYears: '5', bandLowerBound: '6' } },
+        HORIZON_OK,
       ],
+    },
+    {
+      ticker: 'TSZB',
+      eligible: true,
+      reasons: [RISK_OK, HORIZON_OK, { code: 'Ranked.ShortlistFull', parameters: {} }],
     },
   ],
   attribution: 'Sample attribution line.',
