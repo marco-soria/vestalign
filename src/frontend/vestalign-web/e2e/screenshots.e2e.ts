@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { Page } from '@playwright/test';
 import { expect, P03, signInAs, submit, switchTo, test } from './support';
 
 // README screenshots (P03, development users only). Excluded from the default run; see playwright.config.ts.
@@ -13,23 +14,55 @@ test(
     await page.emulateMedia({ colorScheme: 'light' });
     await signInAs(page, 'investor');
 
-    const shots: [string, () => Promise<unknown>][] = [
+    await capture(page, [
       ['questionnaire', () => page.goto('/assessment')],
       ['result', () => submit(page, P03)],
-    ];
-    for (const [name, open] of shots) {
-      await open();
-      for (const theme of ['light', 'dark'] as const) {
-        await switchTo(page, theme);
-        await page.mouse.move(0, 0);
-        await expect(page.getByRole('tooltip')).toHaveCount(0);
-        await page.screenshot({
-          path: join(images, `${name}-${theme}.png`),
-          fullPage: true,
-          animations: 'disabled',
-        });
-      }
-      await switchTo(page, 'light');
-    }
+    ]);
   },
 );
+
+test(
+  'README screenshots of the catalog list and a detail',
+  { tag: '@screenshots' },
+  async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await signInAs(page, 'investor');
+
+    await capture(page, [
+      [
+        'catalog',
+        async () => {
+          await page.goto('/catalog');
+          await expect(page.getByRole('table')).toBeVisible();
+        },
+      ],
+      [
+        'instrument',
+        async () => {
+          await page.goto('/catalog/VBIAX');
+          await expect(page.getByRole('region', { name: 'Prospectus' })).not.toContainText(
+            'Loading',
+          );
+        },
+      ],
+    ]);
+  },
+);
+
+/** Opens each view and saves it in both themes as docs/images/{name}-{theme}.png. */
+async function capture(page: Page, shots: [string, () => Promise<unknown>][]): Promise<void> {
+  for (const [name, open] of shots) {
+    await open();
+    for (const theme of ['light', 'dark'] as const) {
+      await switchTo(page, theme);
+      await page.mouse.move(0, 0);
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
+      await page.screenshot({
+        path: join(images, `${name}-${theme}.png`),
+        fullPage: true,
+        animations: 'disabled',
+      });
+    }
+    await switchTo(page, 'light');
+  }
+}

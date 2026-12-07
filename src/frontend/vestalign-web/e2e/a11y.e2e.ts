@@ -41,6 +41,25 @@ test('home, questionnaire, result and methodology have no serious or critical vi
   await expectAccessible(page, 'result');
 });
 
+test('the catalog list, a detail page and the admin panel have no serious or critical violations', async ({
+  page,
+}) => {
+  await signInAs(page, 'investor');
+  await page.goto('/catalog');
+  await expect(page.getByRole('table')).toBeVisible();
+  await expectAccessible(page, 'catalog');
+
+  await page.goto('/catalog/VBIAX');
+  await expect(page.getByRole('region', { name: 'Prospectus' })).toBeVisible();
+  await expectAccessible(page, 'instrument');
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signInAs(page, 'admin');
+  await page.goto('/catalog/VBIAX');
+  await expect(page.getByRole('region', { name: 'Catalog admin' })).toBeVisible();
+  await expectAccessible(page, 'instrument with admin panel');
+});
+
 test('the questionnaire and the result fit a 320 px wide screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await signInAs(page, 'investor');
