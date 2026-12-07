@@ -158,7 +158,8 @@ another user gets 404 on that assessment (ownership isolation); architecture tes
   - the PDF itself is not stored: a document keeps its SHA-256, page count, source, ingestion time and sections
     (VA-D-179). One current document per instrument: a new hash becomes current, older documents are kept for
     citations, the same hash is `Unchanged`, an older hash is `Reinstated` (VA-D-180, VA-D-192);
-  - section text is admin-only until citations (Brief #15).
+  - section text is admin-only; outside the admin endpoint, excerpts are public only through the owner's
+    recommendation (citations, Brief #15).
 - PDFs and prospectus text are never committed to the repo. Tests use a synthetic prospectus written for the tests.
 
 ## 5. Recommendation (Phase 3)
@@ -182,9 +183,20 @@ version), so history stays reproducible after the catalog changes.
    per `vanguardCategory`.
 4. **Reasons**: fixed reason codes with parameters (e.g. `Eligible.RiskWithinProfile(3, 3)`,
    `Eligible.HorizonCovered(5, 6)`, `Ranked.LowCost(0.03)`), rendered by the template.
-5. **Citations**: for each recommended instrument, the `Investment Objective` and `Principal Risks` sections of its
-   latest ingested summary prospectus (excerpt limit, source URL, document date). Missing prospectus → a link only.
-   No search model is involved.
+5. **Citations** (citation policy v1, version stored per recommendation): for the primary pick and each shortlisted
+   instrument, the `Investment Objective` and `Principal Risks` sections, in that order, of the prospectus document
+   that was current when the recommendation was created. Built at creation and stored in the snapshot; a prospectus
+   ingested later never changes it. Each citation carries the section, a status code, the excerpt, `truncated`, the
+   document (id, hash prefix, ingestion time, page count, source: fetched URL or `Uploaded`) and the summary
+   prospectus link. No search and no model are involved.
+   - **Excerpt rule** (limit 500 characters): collapse whitespace runs and join a word hyphenated across a line break
+     (only when the hyphen ends a line); keep the text whole when it fits; otherwise cut at the last sentence end
+     (`. `, `? `, `! `) at or before the limit when that keeps at least 200 characters, else at the last space before
+     the limit, and append `…` (at most 501 characters) with `truncated: true`. Never cut inside a word, except a
+     single token longer than the limit, cut at the limit without splitting a surrogate pair.
+   - **Statuses**: `Citation.Included`; `Citation.ProspectusNotIngested` (no document captured: the link only);
+     `Citation.SectionMissing` (the document lacks that section).
+   - Recommendations created before citations have `citations: null` and `Notice.CitationsUnavailable`.
 
 **Tests:** eligibility table per rule; ranking golden cases per profile, computed from the 2026-12-05 seed with
 current year 2026 (dry run in planning session 1):
