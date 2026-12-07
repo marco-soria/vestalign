@@ -12,7 +12,8 @@
          - Added Microsoft.Extensions.Caching.Hybrid 10.11.1 (HybridCache in memory) and PdfPig 0.1.16 (prospectus text,
            ADR-0007).
          - Not taken from FinGuard: Wolverine, Dapper, CsvHelper, Azure.*, Aspire.Hosting.Azure.*, Ollama, AI packages,
-           Azure Monitor exporter, Microsoft.Extensions.Diagnostics.Testing. -->
+           Azure Monitor exporter, Microsoft.Extensions.Diagnostics.Testing. Brief #17 adds Ollama and
+           Microsoft.Extensions.AI for the development embedding tool only (group "Embeddings" below). -->
     <AspireVersion>17.0.0</AspireVersion>
     <!-- 17.0.0 never shipped stable for this package; 17.0.1's net10.0 dependencies stay on 10.0.x and it has no
          Aspire.Hosting dependency, so it runs beside AspireVersion 17.0.0 (as FinGuard). Moves to AspireVersion with
@@ -75,6 +76,18 @@
     <!-- Package id is PdfPig (author UglyToad, Apache-2.0; namespace UglyToad.PdfPig). The NuGet id "UglyToad.PdfPig"
          has no stable version. 0.1.16 is the latest stable; 0.1.17 is alpha only. No dependencies on net8.0+. -->
     <PackageVersion Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+  <ItemGroup Label="Embeddings (development only, Brief #17)">
+    <!-- Only the AppHost (with -WithAi) and tools/VestAlign.EmbeddingTool use these; the Api never does (ADR-0009,
+         architecture test). Resolved on 2026-12-07, FinGuard's lines:
+         - Hosting.Ollama on AspireVersion (17.0.0 stable; needs Aspire.Hosting 17.0.0 and OllamaSharp >= 5.4.12).
+         - The client package stays 13.6.1 as in FinGuard: 17.0.0 needs Microsoft.Extensions.AI >= 11.0.0, which pulls
+           .NET 11 abstractions into net10.0; 13.6.1 needs >= 10.6.0 and has no Aspire dependency.
+         - Microsoft.Extensions.AI 10.11.1, the latest 10.x (FinGuard 10.11.0, held by Microsoft.Agents.AI; VestAlign has
+           no such constraint). -->
+    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Ollama" Version="$(AspireVersion)" />
+    <PackageVersion Include="CommunityToolkit.Aspire.OllamaSharp" Version="13.6.1" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="$(MicrosoftExtensions10Version)" />
   </ItemGroup>
   <ItemGroup Label="Analyzers">
     <!-- Stable 5.x requires Roslyn 5.6+; SDK 10.0.403 ships Roslyn 5.9. -->

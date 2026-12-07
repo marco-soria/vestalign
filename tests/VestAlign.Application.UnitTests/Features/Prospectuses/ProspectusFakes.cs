@@ -48,6 +48,10 @@ internal sealed class FakeProspectusReadService : IProspectusReadService
             .ToDictionary(d => d.Key, d => d.Value with { Sections = d.Value.Sections.Where(s => kinds.Contains(s.Key)).ToDictionary() }));
     }
 
+    public Task<IReadOnlyList<CurrentDocumentSections>> GetCurrentSectionsAsync(
+        IReadOnlyCollection<SectionKind> kinds, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Only the embedding tool reads every current document.");
+
     public Task<ProspectusSectionResponse?> GetCurrentSectionAsync(Ticker ticker, SectionKind kind, CancellationToken cancellationToken) =>
         Task.FromResult(Current.TryGetValue(ticker.Value, out var d) && d.Sections.SingleOrDefault(s => s.Kind == kind) is { } s
             ? new ProspectusSectionResponse(ticker.Value, d.Id.Value, s.Kind, s.Ordinal, s.Text, s.IsTruncated, "attribution")

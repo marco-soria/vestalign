@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using VestAlign.Api.Authentication;
+using VestAlign.Application.Features.Prospectuses;
 using VestAlign.Domain.Prospectuses;
 using VestAlign.Tests.Shared;
 
@@ -167,6 +169,27 @@ public sealed class EmbeddingImportTests(PostgresFixture postgres)
 
         Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Created), (other.StatusCode, matching.StatusCode));
         Assert.Equal((0L, 2L), (usableWithOtherDocument, usableWithMatchingDocument));
+    }
+
+    [Fact]
+    public async Task GetCurrentSectionsAsync_CurrentDocument_ReturnsTickerHashAndOnlyTheAskedSections()
+    {
+        var etfPdf = SyntheticProspectusPdf.Build(SyntheticProspectusPdf.EtfLines);
+        var connection = await TestDatabase.CreateAsync(postgres.ConnectionString, _ct);
+        await using var factory = EntraTokens.CreateFactory(connection, EmbeddingSeeds.Ship(null));
+        using var admin = EntraTokens.CreateClient(factory, EntraTokens.CreateToken(
+            DevIdentities.Admin.ObjectId, role: AuthorizationPolicies.CatalogAdminRole));
+        (await UploadAsync(admin, SyntheticProspectusPdf.Build(SyntheticProspectusPdf.MutualFundLines))).Dispose();
+        (await UploadAsync(admin, etfPdf)).Dispose();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var reads = scope.ServiceProvider.GetRequiredService<IProspectusReadService>();
+
+        var documents = await reads.GetCurrentSectionsAsync([SectionKind.InvestmentObjective, SectionKind.PrincipalRisks], _ct);
+
+        var document = Assert.Single(documents);
+        Assert.Equal(("VTI", DocumentHash.Of(etfPdf)), (document.Ticker.Value, document.Hash));
+        Assert.Equal([SectionKind.InvestmentObjective, SectionKind.PrincipalRisks], document.Sections.Keys.Order());
+        Assert.All(document.Sections.Values, text => Assert.False(string.IsNullOrWhiteSpace(text)));
     }
 
     /// <summary>A database owned by a new login role that is not a superuser; the extension optionally created first.</summary>

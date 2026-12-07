@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using VestAlign.Shared;
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -46,6 +47,11 @@ static void AddLocalResources(IDistributedApplicationBuilder builder, IResourceB
         AddEntraAuthentication(builder, api);
     }
 
+    if (builder.Configuration.GetValue(AiSettings.EnabledKey, defaultValue: false))
+    {
+        AddEmbeddingTool(builder, database);
+    }
+
     // The Angular dev server; proxy.conf.js forwards /api, /health and /alive to the Api (no CORS).
     builder.AddJavaScriptApp("web", "../../frontend/vestalign-web", runScriptName: "start")
         .WithPnpm(installArgs: ["--frozen-lockfile"])
@@ -53,6 +59,30 @@ static void AddLocalResources(IDistributedApplicationBuilder builder, IResourceB
         .WithHttpEndpoint(port: 4200, env: "PORT")
         .WithReference(api)
         .WaitFor(api);
+}
+
+// Offline embeddings (ADR-0009, Brief #17): a local Ollama with the pinned embedding model and the development tool that
+// writes samples/embeddings/. Opt in with VestAlign:Ai:Enabled=true (`dev-session.ps1 -StartAspire -WithAi`). The Api
+// never references the model: it only imports the committed seed.
+static void AddEmbeddingTool(IDistributedApplicationBuilder builder, IResourceBuilder<PostgresDatabaseResource> database)
+{
+    // The data volume keeps the downloaded model (about 274 MB) across sessions; never remove it to "clean up".
+    var model = builder.AddOllama("ollama")
+        .WithDataVolume("vestalign-ollama-data")
+        // Unload the model after two idle minutes instead of Ollama's default five (as FinGuard).
+        .WithEnvironment("OLLAMA_KEEP_ALIVE", "2m")
+        // The tag the tool pins by digest (tools/VestAlign.EmbeddingTool/NomicEmbedder.cs).
+        .AddModel(AiSettings.ModelConnectionName, AiSettings.ModelName);
+
+    builder.AddDotnetProject("embedding-tool", "../../../tools/VestAlign.EmbeddingTool/VestAlign.EmbeddingTool.csproj")
+        .WithReference(database)
+        .WithReference(model)
+        .WaitFor(database)
+        .WaitFor(model)
+        .WithEnvironment("EmbeddingTool__OutputDirectory",
+            Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "../../../samples/embeddings")))
+        // Runs only when started from the dashboard: it calls the model for every chunk of every prospectus.
+        .WithExplicitStart();
 }
 
 // The Api validates Entra access tokens: authority on ciamlogin.com, audience = the API app's client id (FinGuard D-370).
@@ -136,6 +166,14 @@ internal static class EntraSettings
     public const string TenantIdKey = "Entra:TenantId";
     public const string TenantSubdomainKey = "Entra:TenantSubdomain";
     public const string ApiClientIdKey = "Entra:ApiClientId";
+}
+
+// The development embedding tool (environment variable VestAlign__Ai__Enabled, set by dev-session.ps1 -WithAi).
+internal static class AiSettings
+{
+    public const string EnabledKey = "VestAlign:Ai:Enabled";
+    public const string ModelConnectionName = "embeddings";
+    public const string ModelName = "nomic-embed-text:v1.5";
 }
 
 internal sealed record EntraParameters(

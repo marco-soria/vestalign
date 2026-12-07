@@ -77,4 +77,13 @@ public sealed class LayerRulesTests
             .NotDependOnAny(TypesUnder("Microsoft.EntityFrameworkCore"))
             .WithoutRequiringPositiveResults());
     }
+
+    [Fact]
+    public void Pgvector_IsUsedOnlyByInfrastructure()
+    {
+        // ADR-0009: the vector type and its EF Core mapping stay behind IEmbeddingSeedRepository.
+        Check(Types().That().AreNot(TypesIn(InfrastructureAssembly)).Should()
+            .NotDependOnAny(TypesUnder("Pgvector"))
+            .WithoutRequiringPositiveResults());
+    }
 }

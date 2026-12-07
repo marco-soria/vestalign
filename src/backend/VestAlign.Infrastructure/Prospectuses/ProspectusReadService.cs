@@ -61,6 +61,25 @@ internal sealed class ProspectusReadService(VestAlignDbContext db) : IProspectus
                 r.Sections.ToDictionary(s => s.Kind, s => s.Text)));
     }
 
+    public async Task<IReadOnlyList<CurrentDocumentSections>> GetCurrentSectionsAsync(
+        IReadOnlyCollection<SectionKind> kinds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(kinds);
+        var wanted = kinds.ToList();
+        var rows = await db.Set<ProspectusDocument>().AsNoTracking()
+            .Where(d => d.IsCurrent)
+            .Join(db.Set<Instrument>(), d => d.InstrumentId, i => i.Id, (d, i) => new
+            {
+                i.Ticker,
+                d.Hash,
+                Sections = d.Sections.Where(s => wanted.Contains(s.Kind)).Select(s => new { s.Kind, s.Text }).ToList(),
+            })
+            .ToListAsync(cancellationToken);
+        return [.. rows
+            .OrderBy(r => r.Ticker.Value, StringComparer.Ordinal)
+            .Select(r => new CurrentDocumentSections(r.Ticker, r.Hash, r.Sections.ToDictionary(s => s.Kind, s => s.Text)))];
+    }
+
     public async Task<ProspectusSectionResponse?> GetCurrentSectionAsync(Ticker ticker, SectionKind kind, CancellationToken cancellationToken)
     {
         var row = await Current(ticker)

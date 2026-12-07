@@ -20,6 +20,16 @@ public interface IProspectusReadService
     Task<IReadOnlyDictionary<Guid, CitedDocument>> GetSectionsAsync(
         IReadOnlyCollection<Guid> documentIds, IReadOnlyCollection<SectionKind> kinds, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The current document of every instrument that has one, by ticker, with its hash and the text of the given section
+    /// kinds (absent kinds are missing in the document). Feeds the chunker (ADR-0009).
+    /// </summary>
+    Task<IReadOnlyList<CurrentDocumentSections>> GetCurrentSectionsAsync(
+        IReadOnlyCollection<SectionKind> kinds, CancellationToken cancellationToken);
+
     /// <summary>One section of the current document, or null when there is no such section or no current document.</summary>
     Task<ProspectusSectionResponse?> GetCurrentSectionAsync(Ticker ticker, SectionKind kind, CancellationToken cancellationToken);
 }
+
+/// <summary>An instrument's current prospectus: its ticker, the document hash and the text of some section kinds.</summary>
+public sealed record CurrentDocumentSections(Ticker Ticker, DocumentHash Hash, IReadOnlyDictionary<SectionKind, string> Sections);

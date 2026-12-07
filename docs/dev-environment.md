@@ -91,6 +91,7 @@ Work-session hygiene for agents. Both state files live in `.git`, so they are ne
 | `-Snapshot` | Records what already runs (processes, containers) in `.git/vestalign-session-baseline.txt`. First step of every brief. |
 | `-StartAspire` | The only way an agent starts Aspire: `aspire start` for this repo, recorded in `.git/vestalign-agent-processes.txt` (PID, start time, branch). Prints the dashboard URL. |
 | `-DevAuth` | With `-StartAspire`, on a machine configured for Entra: development sign-in for this run only (useful from Brief #6, see below). |
+| `-WithAi` | With `-StartAspire`: adds a local Ollama with the pinned embedding model and the development embedding tool (`VestAlign:Ai:Enabled=true`, Brief #17). Off by default. |
 | `-Report` | Default. Lists this repo's AppHosts, Api / ng serve / DCP processes, Playwright browsers, Testcontainers and Aspire containers, marked baseline / agent / new / unknown owner. |
 | `-Stop` | Stops agent-recorded AppHosts gracefully, then every other "new" item, then runs `dotnet build-server shutdown`. Never removes Docker volumes, never stops baseline items, leaves an unknown-owner AppHost alone. |
 | `-WhatIf` | With any switch: shows what would happen and changes nothing. |
@@ -129,6 +130,33 @@ Without `-Tickers` the script ingests every active instrument; without `-Token` 
 `file`. Read the result with `GET /api/v1/instruments/{ticker}/prospectus` (any signed-in user; no section text) and
 `GET /api/v1/admin/instruments/{ticker}/prospectus/sections/{kind}` (admin). Never commit a Vanguard PDF or its text;
 tests build synthetic PDFs (`tests/Shared/SyntheticProspectusPdf.cs`).
+
+## Regenerate the embeddings seed (from Brief #17)
+The deployed Api runs no model (ADR-0009). It imports `samples/embeddings/prospectus-embeddings-<date>.json` at startup,
+once per seed file hash. The seed holds chunk ids and vectors, never text: the Api recomputes chunk text from the stored
+sections with the chunking policy named in the seed. Regenerate it after a prospectus refresh, a new chunking policy, a
+new risk topic list or a new model.
+
+```powershell
+pwsh scripts/dev-session.ps1 -StartAspire -DevAuth -WithAi
+pwsh scripts/ingest-prospectuses.ps1                             # every active instrument, one second apart
+# Aspire dashboard: start "embedding-tool" (explicit start; it waits for the database and the model download)
+pwsh scripts/dev-session.ps1 -Stop
+```
+
+- `-WithAi` adds `ollama` (data volume `vestalign-ollama-data`, about 274 MB once; `OLLAMA_KEEP_ALIVE` 2 minutes), the
+  model `embeddings` (`nomic-embed-text:v1.5`) and `embedding-tool`. Without `-WithAi` none of them exists.
+- The tool checks the local model's digest against the pinned one (`tools/VestAlign.EmbeddingTool/NomicEmbedder.cs`)
+  and the dimension (768, the `vector(768)` columns). It adds the task prefixes `search_document: ` and
+  `search_query: `; they are never stored.
+- Its console output (dashboard, `embedding-tool` logs) lists chunks per ticker, missing sections, instruments without a
+  current document, the file size and the file's sha256 prefix. Exit code 1 means the seed is over 3 MB: do not commit it.
+- It writes the file with today's UTC date. Commit it, restart the Api and check the log line
+  `Embeddings seed ... imported: N chunk vector(s), 8 topic vector(s)`. Delete an older seed in the same commit, or
+  keep it: the Api always imports the newest by date.
+- A vector counts only while its document hash prefix matches the instrument's current document. A refreshed prospectus
+  makes that fund's vectors stale until the seed is regenerated.
+- A model with another dimension needs a migration first; the importer rejects the seed otherwise.
 
 ## End-to-end tests (Playwright, from Brief #10)
 Local only, like FinGuard: CI runs Vitest, not E2E. The suite runs against the Aspire stack in development sign-in,
