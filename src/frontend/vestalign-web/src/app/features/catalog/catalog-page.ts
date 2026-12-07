@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
@@ -16,7 +17,7 @@ import {
   MatRowDef,
   MatTable,
 } from '@angular/material/table';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import {
   ASSET_CLASSES,
   AssetClass,
@@ -30,7 +31,21 @@ import { errorMessage } from '../../core/http/problem-details.interceptor';
 
 export const CATALOG_PAGE_SIZE = 20;
 
-/** The instrument catalog, filtered, sorted and paged by the Api (the SPA never re-sorts, ADR-0002). */
+const RISK_LEVELS = [1, 2, 3, 4, 5];
+const SORTS: readonly string[] = (['ticker', 'expenseRatio', 'riskLevel'] as const).flatMap((f) => [
+  f,
+  `-${f}`,
+]);
+
+/** A whole number from 1 up, or undefined. */
+const positiveInteger = (value: string | null) =>
+  value !== null && /^[1-9]\d{0,5}$/.test(value) ? Number(value) : undefined;
+
+/**
+ * The instrument catalog, filtered, sorted and paged by the Api (the SPA never re-sorts, ADR-0002). The list state
+ * lives in the URL (`?assetClass=&maxRisk=&sort=&page=&inactiveOnly=`, VA-R-024), so back from a detail page restores
+ * it; an invalid value falls back to its default.
+ */
 @Component({
   selector: 'app-catalog-page',
   imports: [
@@ -70,14 +85,31 @@ export default class CatalogPage {
     'status',
   ];
   protected readonly assetClasses = ASSET_CLASSES;
-  protected readonly riskLevels = [1, 2, 3, 4, 5];
+  protected readonly riskLevels = RISK_LEVELS;
+
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly query = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
 
   /** One-based, like the Api. */
-  protected readonly page = signal(1);
-  protected readonly sort = signal<CatalogSort>('ticker');
-  protected readonly assetClass = signal<AssetClass | null>(null);
-  protected readonly maxRiskLevel = signal<number | null>(null);
-  protected readonly inactiveOnly = signal(false);
+  protected readonly page = computed(() => positiveInteger(this.query().get('page')) ?? 1);
+  protected readonly sort = computed(() => {
+    const value = this.query().get('sort');
+    return value !== null && SORTS.includes(value) ? (value as CatalogSort) : 'ticker';
+  });
+  protected readonly sortField = computed(() => this.sort().replace(/^-/, ''));
+  protected readonly sortDirection = computed(() => (this.sort().startsWith('-') ? 'desc' : 'asc'));
+  protected readonly assetClass = computed(() => {
+    const value = this.query().get('assetClass');
+    return ASSET_CLASSES.find((c) => c === value) ?? null;
+  });
+  protected readonly maxRiskLevel = computed(() => {
+    const value = positiveInteger(this.query().get('maxRisk'));
+    return value !== undefined && RISK_LEVELS.includes(value) ? value : null;
+  });
+  protected readonly inactiveOnly = computed(() => this.query().get('inactiveOnly') === 'true');
 
   private readonly me = inject(MeApi);
   protected readonly isCatalogAdmin = computed(() => this.me.current()?.isCatalogAdmin === true);
@@ -98,27 +130,39 @@ export default class CatalogPage {
   protected readonly errorMessage = errorMessage;
 
   protected changeAssetClass(value: string): void {
-    this.assetClass.set(value === '' ? null : (value as AssetClass));
-    this.page.set(1);
+    this.filter({ assetClass: (value as AssetClass) || null });
   }
 
   protected changeMaxRisk(value: string): void {
-    this.maxRiskLevel.set(value === '' ? null : Number(value));
-    this.page.set(1);
+    this.filter({ maxRisk: value || null });
   }
 
   protected changeInactiveOnly(checked: boolean): void {
-    this.inactiveOnly.set(checked);
-    this.page.set(1);
+    this.filter({ inactiveOnly: checked || null });
   }
 
+  /** A page change is a new history entry, so back returns to the previous page. */
   protected changePage(event: PageEvent): void {
-    this.page.set(event.pageIndex + 1);
+    void this.navigate({ page: event.pageIndex === 0 ? null : event.pageIndex + 1 }, false);
   }
 
   protected changeSort(event: Sort): void {
     const field = event.active as CatalogSortField;
-    this.sort.set(event.direction === 'desc' ? `-${field}` : field);
-    this.page.set(1);
+    const sort: CatalogSort = event.direction === 'desc' ? `-${field}` : field;
+    this.filter({ sort: sort === 'ticker' ? null : sort });
+  }
+
+  /** Filters and sort replace the current entry and go back to page 1. Defaults leave the URL (null). */
+  private filter(params: Params): void {
+    void this.navigate({ ...params, page: null }, true);
+  }
+
+  private navigate(params: Params, replaceUrl: boolean) {
+    return this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: params,
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
   }
 }
