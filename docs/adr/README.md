@@ -8,7 +8,7 @@ as a dated entry in its `## Amendments` section and its status becomes "Accepted
 | --- | --- | --- |
 | [0001](0001-layered-monolith-clean-architecture.md) | Layered monolith with Clean Architecture | Accepted |
 | [0002](0002-deterministic-suitability-ai-explains.md) | Deterministic suitability engine, AI only adds context | Accepted |
-| [0003](0003-custom-mediator-result-pattern.md) | Custom mediator, CQRS and the Result pattern | Accepted |
+| [0003](0003-custom-mediator-result-pattern.md) | Custom mediator, CQRS and the Result pattern | Accepted, amended |
 | [0004](0004-persistence-ef-core-repositories-read-services.md) | Persistence: EF Core with repositories and read services | Accepted, amended |
 | [0005](0005-local-first-joint-vps-deployment.md) | Local first, joint VPS deployment with FinGuard | Accepted |
 | [0006](0006-identity-entra-external-id-user-owned-data.md) | Identity: Entra External ID, user-owned data, admin role | Accepted, amended |

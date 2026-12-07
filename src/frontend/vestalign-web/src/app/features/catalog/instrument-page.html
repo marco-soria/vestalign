@@ -1,0 +1,168 @@
+@if (instrument.hasValue()) {
+  @let i = instrument.value();
+  <article class="instrument" aria-labelledby="instrument-title">
+    <p class="back"><a routerLink="/catalog">Back to the catalog</a></p>
+    <h1 id="instrument-title">{{ i.ticker }} · {{ i.name }}</h1>
+    <p class="status">Status: {{ i.isActive ? 'Active' : 'Inactive' }}</p>
+
+    <section aria-labelledby="attributes-title">
+      <h2 id="attributes-title">Attributes</h2>
+      <dl class="attributes">
+        <div>
+          <dt>Vehicle</dt>
+          <dd>{{ vehicleLabel(i.vehicle) }}</dd>
+        </div>
+        <div>
+          <dt>Asset class</dt>
+          <dd>{{ assetClassLabel(i.assetClass) }}</dd>
+        </div>
+        <div>
+          <dt>Management</dt>
+          <dd>{{ managementStyleLabel(i.managementStyle) }}</dd>
+        </div>
+        <div>
+          <dt>Category</dt>
+          <dd>{{ i.vanguardCategory }}</dd>
+        </div>
+        <div>
+          <dt>Style</dt>
+          <dd>{{ i.vanguardStyle }}</dd>
+        </div>
+        <div>
+          <dt>Type</dt>
+          <dd>{{ i.vanguardType }}</dd>
+        </div>
+        <div>
+          <dt>Risk</dt>
+          <dd>{{ riskText(i.riskLevel) }}</dd>
+        </div>
+        <div>
+          <dt>Expense ratio</dt>
+          <dd>{{ i.expenseRatioPercent }}% (as of {{ i.expenseRatioAsOf | date: 'd MMM y' }})</dd>
+        </div>
+        <div>
+          <dt>Horizon class</dt>
+          <dd>{{ horizonClassLabel(i.horizonClass) }}</dd>
+        </div>
+        <div>
+          <dt>Minimum horizon</dt>
+          <dd>
+            @if (i.minimumHorizonYears === null) {
+              Set by the target year
+            } @else {
+              {{ i.minimumHorizonYears }} {{ i.minimumHorizonYears === 1 ? 'year' : 'years' }}
+            }
+          </dd>
+        </div>
+        @if (i.equitySharePercent !== null) {
+          <div>
+            <dt>Equity share</dt>
+            <dd>{{ i.equitySharePercent }}%</dd>
+          </div>
+        }
+        @if (i.targetYear !== null) {
+          <div>
+            <dt>Target year</dt>
+            <dd>{{ i.targetYear }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Minimum initial investment</dt>
+          <dd>{{ '$' }}{{ i.minimumInitialInvestmentUsd | number }}</dd>
+        </div>
+        <div>
+          <dt>Inception date</dt>
+          <dd>{{ i.inceptionDate | date: 'd MMM y' }}</dd>
+        </div>
+        <div>
+          <dt>Vanguard fund id</dt>
+          <dd>{{ i.vanguardFundId }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="links-title">
+      <h2 id="links-title">At Vanguard</h2>
+      <ul class="links">
+        <li>
+          <a [href]="i.profileUrl" target="_blank" rel="noopener noreferrer"
+            >Fund profile<span class="external"> (external site, opens in a new tab)</span></a
+          >
+        </li>
+        <li>
+          <a [href]="i.literatureUrl" target="_blank" rel="noopener noreferrer"
+            >Fund literature<span class="external"> (external site, opens in a new tab)</span></a
+          >
+        </li>
+        <li>
+          <a [href]="i.summaryProspectusUrl" target="_blank" rel="noopener noreferrer"
+            >Summary prospectus (PDF)<span class="external">
+              (external site, opens in a new tab)</span
+            ></a
+          >
+        </li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="prospectus-title">
+      <h2 id="prospectus-title">Prospectus</h2>
+      @if (prospectus.hasValue()) {
+        @let p = prospectus.value();
+        <p>
+          Ingested {{ p.ingestedAt | date: 'd MMM y, HH:mm' }} · {{ p.pageCount }}
+          {{ p.pageCount === 1 ? 'page' : 'pages' }} ·
+          {{ p.source === 'Uploaded' ? 'uploaded by an admin' : 'fetched from Vanguard' }}
+        </p>
+        <ul class="sections" aria-label="Sections found">
+          @for (s of p.sections; track s.kind) {
+            <li>
+              {{ sectionLabel(s.kind) }}: {{ s.length | number }} characters{{
+                s.isTruncated ? ' (cut at the length limit)' : ''
+              }}
+            </li>
+          }
+        </ul>
+        @if (p.missingKinds.length > 0) {
+          <p>
+            Not found:
+            @for (kind of p.missingKinds; track kind; let last = $last) {
+              {{ sectionLabel(kind) }}{{ last ? '.' : ', ' }}
+            }
+          </p>
+        }
+        @for (w of p.warnings; track $index) {
+          <p>{{ warningText(w.code, w.kind) }}</p>
+        }
+        <p class="source">{{ p.attribution }}</p>
+      } @else if (notIngested()) {
+        <p>Not ingested yet.</p>
+      } @else if (prospectus.error()) {
+        <p role="alert">{{ errorMessage(prospectus.error()) }}</p>
+      } @else {
+        <p role="status">Loading the prospectus status…</p>
+      }
+    </section>
+
+    @if (isCatalogAdmin()) {
+      <app-instrument-admin-panel
+        [ticker]="i.ticker"
+        [isActive]="i.isActive"
+        [etag]="etag()"
+        (changed)="reload()"
+      />
+    }
+
+    <p class="source">{{ i.attribution }}</p>
+    <p class="source">{{ i.disclaimer }}</p>
+  </article>
+} @else if (notFound()) {
+  <section aria-labelledby="missing-title">
+    <h1 id="missing-title">Instrument not found</h1>
+    <p>There is no instrument with this ticker.</p>
+    <a matButton="filled" routerLink="/catalog">Back to the catalog</a>
+  </section>
+} @else if (instrument.error()) {
+  <p role="alert">{{ errorMessage(instrument.error()) }}</p>
+} @else {
+  <p role="status">Loading the instrument…</p>
+}

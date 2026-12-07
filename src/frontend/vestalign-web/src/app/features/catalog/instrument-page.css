@@ -1,0 +1,62 @@
+.instrument {
+  max-width: 48rem;
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font: var(--mat-sys-headline-medium);
+  color: var(--va-brand);
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  margin: 1.5rem 0 0.5rem;
+  font: var(--mat-sys-title-large);
+}
+
+.back {
+  margin: 0 0 0.5rem;
+}
+
+.status {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.attributes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+}
+
+.attributes dt {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+}
+
+.attributes dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.links,
+.sections {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.links li,
+.sections li {
+  margin: 0.25rem 0;
+}
+
+.external {
+  font: var(--mat-sys-body-small);
+}
+
+.source {
+  margin: 0.5rem 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}

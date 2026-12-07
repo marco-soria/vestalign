@@ -9,6 +9,7 @@
         <span class="app-badge">Catalog admin</span>
       }
       @if (auth.isAuthenticated()) {
+        <a matButton routerLink="/catalog">Catalog</a>
         <a matButton routerLink="/assessments">My assessments</a>
         <button matButton type="button" (click)="auth.signOut()">Sign out</button>
       } @else {
@@ -18,7 +19,7 @@
         matIconButton
         type="button"
         [attr.aria-label]="themeLabel()"
-        [matTooltip]="themeLabel()"
+        [title]="themeLabel()"
         (click)="theme.toggle()"
       >
         <mat-icon [svgIcon]="themeIcon()" />

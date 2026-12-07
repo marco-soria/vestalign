@@ -59,12 +59,12 @@ public sealed class InstrumentQueryTests
     }
 
     [Fact]
-    public async Task Get_KnownTicker_ReturnsDetailWithPolicyHorizon()
+    public async Task Get_KnownTicker_ReturnsDetailWithPolicyHorizonAndVersion()
     {
-        var detail = (await new GetInstrumentQueryHandler(new FakeCatalogReadService(Manifests.First))
+        var versioned = (await new GetInstrumentQueryHandler(new FakeCatalogReadService(Manifests.First))
             .Handle(new GetInstrumentQuery("VBIAX"), _ct)).Value;
 
-        Assert.Equal((5, Disclaimer.Text), (detail.MinimumHorizonYears, detail.Disclaimer));
+        Assert.Equal((5, Disclaimer.Text, "7"), (versioned.Instrument.MinimumHorizonYears, versioned.Instrument.Disclaimer, versioned.Version));
     }
 
     [Theory]

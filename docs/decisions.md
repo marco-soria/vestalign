@@ -4,6 +4,110 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-07 (Brief #13 execution: catalog UI, admin actions, bundle size, Phase 2 close-out)
+
+Brief #13 executed on `feat/catalog-ui`. It adds the activate and deactivate actions with `ETag` / `If-Match`, the
+catalog list and detail pages, the admin panel for instrument state and prospectus ingestion, the bundle-size fix,
+catalog end-to-end tests and the Phase 2 close-out. Owner approved the plan as presented: a hand-written synthetic
+PDF for the E2E upload, no "Fetch prospectus" click in E2E (Vitest covers its results with a mocked Api). Owner
+review of the result asked for three changes (VA-D-220..223).
+
+### Planning decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-203 | State changes are explicit actions, not a generic PATCH: `POST /api/v1/admin/instruments/{ticker}/activate` and `…/deactivate` (`CatalogAdmin`, rate policy `reads`). Instrument attributes are not editable; they come from the manifest | |
+| VA-D-204 | The `ETag` is the instrument's `xmin` value, quoted, on `GET /api/v1/instruments/{ticker}`. Both actions require `If-Match`: missing is `428 Instrument.VersionRequired`, stale `412 Instrument.VersionMismatch`; success is `204` with the new `ETag` | ADR-0004 |
+| VA-D-205 | Labels for enums live in the SPA (`core/catalog/labels.ts`: `Etf` → "ETF", `MutualFund` → "Mutual fund", asset, horizon and management classes, section kinds, ingestion statuses, `Prospectus.*` error texts), like the reason texts. `Record<Union, string>` makes a missing label a compile error; `labels.spec.ts` checks every code and fails on a missing or extra one | |
+| VA-D-206 | The catalog stays sign-in only (VA-D-159); no public catalog page in this version | |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-207 | Order of checks: unknown or malformed ticker → `404 Instrument.NotFound`; no version → 428; version other than the stored one → 412; already in the target state → `204` with the unchanged `ETag` and no write. The version is checked before the state, so two requests with the same `ETag` give one 204 and one 412 even when the second starts after the first finished (tested with parallel requests) | |
+| VA-D-208 | One `InstrumentStateChange` service (Application) serves both command handlers. It saves inside the handler, to map a lost race to 412 and to return the new version. `VestAlignDbContext` turns `DbUpdateConcurrencyException` into `ConcurrencyConflictException` (Application), so Application needs no EF Core type. The pipeline's later `SaveChanges` finds no changes. A change invalidates `ICatalogCache` after the save | ADR-0003 amended (VA-D-220) |
+| VA-D-209 | `If-Match` reading: a strong quoted value is the version. Any other form (weak, a list, `*`) is kept as sent and never matches: 412, not 428. `*` is not honoured: an admin action always names the version it saw | `EntityTags` (Api) |
+| VA-D-210 | The version is an opaque string in Application (`VersionedInstrument(InstrumentDetail, Version)` from `ICatalogReadService.GetVersionedAsync`; `IInstrumentRepository.GetVersion`). The detail body is unchanged; the version travels only in the header | |
+| VA-D-211 | The SPA reads the `ETag` from `httpResource().headers()`; `AdminCatalogApi` sends it in `If-Match` and returns the new `ETag` (`observe: 'response'`). After a change or a 412 the detail page reloads the instrument and the prospectus status | |
+| VA-D-212 | List filters use native `<select matNativeControl>` inside `mat-form-field`: keyboard and screen-reader behaviour of the platform, no overlay in the chunk, fits 320 px. Filter, sort and page state are signals sent as Api query params; they are not mirrored in the browser URL | VA-R-024 |
+| VA-D-213 | The "Inactive only" toggle (admins only) asks the Api for `active=false`, so it lists the inactive instruments only; the Api has no "both" filter. The caption says which list is shown | Named "Show inactive" in the brief; renamed by VA-D-221 |
+| VA-D-214 | Admin buttons use `disabledInteractive` (`aria-disabled="true"`) while busy and are described by a "Working…" status. The deactivate button stays unavailable until the `ETag` is known | |
+| VA-D-215 | Upload: `accept="application/pdf"` and a client check of 10 MiB (10 485 760 bytes) before sending; the server stays authoritative (VA-D-187). Ingestion errors show the text for the `Prospectus.*` code, otherwise `errorMessage` | |
+| VA-D-216 | Bundle (VA-R-019): the header theme toggle used `MatTooltip`, which put the CDK overlay into the shell; esbuild then hoisted every overlay, a11y, list-key-manager, typeahead and common-module piece the lazy pages share with it into the initial chunk. The toggle now uses a native `title` (its `aria-label` is unchanged). Budget unchanged | Measured, table below |
+| VA-D-217 | E2E: the upload uses a PDF written by a test helper (`e2e/synthetic-pdf.ts`, no dependency, invented text) with a per-run line, so each run sees `Created` then `Unchanged`. Admin flows use `VHT`, which no other flow opens; the deactivate flow re-activates first if an earlier run left it inactive. `switchTo` waits for running animations, so a contrast check never sees a form-field label mid-transition (the first a11y run failed on that) | |
+| VA-D-218 | README screenshots of the catalog come from a second `@screenshots` test, run alone with `--grep "catalog list and a detail.*@screenshots"`, so the questionnaire and result images are not regenerated | |
+| VA-D-219 | Contrast: the new pages use Material system tokens and existing `--va-*` tokens only; no new text pair. axe reports no serious or critical violation on the list, a detail page and the admin panel in both themes | |
+
+### Owner decisions (review of the result)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-220 | ADR-0003 is amended: handlers that need the commit outcome (concurrency → 412, new ETag) may call `SaveChanges` explicitly; the UnitOfWork behavior then has nothing to save, and domain events are dispatched once. `ExplicitSaveTests` runs a test-only command that raises `AssessmentCompleted` and saves in its handler through the real pipeline: two saves, one dispatched event (it reports two events when `TakeDomainEvents` does not clear, checked by a temporary change) | Replaces "Not amended" in the audit |
+| VA-D-221 | The admin toggle is labelled "Inactive only", which says what it lists | |
+| VA-D-222 | The theme toggle keeps its `aria-label`: a native `title` is not reliably announced. The `title` is only a hover hint | Already so in VA-D-216; `app.spec.ts` checks the label |
+| VA-D-223 | VA-R-024 (list state in the URL) is scheduled for Brief #16 or #21 | |
+
+### Bundle size (raw / estimated transfer, `pnpm build`)
+| Build | Initial total | `main` |
+| --- | --- | --- |
+| `3f45691` (before Brief #10), built in a scratch worktree with its own `pnpm install`, removed after | 444.24 kB / 108.80 kB | 433.98 kB |
+| `main` before this brief | 507.35 kB / 123.89 kB | 497.09 kB |
+| This branch, catalog pages added, before the fix | 527.46 kB / 128.71 kB | 517.20 kB |
+| This branch after the fix | 454.17 kB / 113.66 kB | 443.91 kB |
+
+Tools: `ng build --stats-json` (esbuild metafile) and `esbuild-visualizer` 0.7.0 through `pnpm dlx`, plus a metafile
+diff of the `main` chunk inputs. What moved into `main` between 444 kB and 507 kB (pre-minification bytes):
+`@angular/core` debug-node +16.6 kB and core +11.9 kB, `@angular/common` common-module +13.0 kB and module +2.3 kB,
+`@angular/cdk` overlay-module +10.9 kB, list-key-manager +5.3 kB, a11y-module +2.6 kB, portal +2.5 kB, typeahead
++1.5 kB, recycle-view-repeater +1.4 kB, Material ripple +2.6 kB, RxJS schedulers and `ReplaySubject` about +6 kB;
+router −2.5 kB. All of it is code the Brief #10 pages share with the shell's tooltip, not an eager import.
+
+### ADR audit (Briefs #11–#13 deltas against the ADRs, VA-D-175)
+| ADR | Decision checked | VA-D | Action |
+| --- | --- | --- | --- |
+| 0007 | Catalog imported at startup, not by a seed command | 155 | None; amended in Brief #11 |
+| 0007 | PDF not stored; one current document per instrument | 179, 180 | None; amended in Brief #12 |
+| 0007 | Fetch follows no redirect at all (ADR: "no cross-host redirects"); every resolved address public | 182, 197 | Not amended: stricter than the decision, no contradiction |
+| 0007 | Section text admin-only until citations; `Reinstated` status | 184, 192 | Not amended: details the ADR does not decide |
+| 0004 | `xmin` as `ETag`, `If-Match` required, 412 stale, 428 missing | 204, 209 | None: as decided |
+| 0004 | HybridCache holds the active catalog; admin changes invalidate it | 160, 208 | None; amended in Brief #11a |
+| 0003 | "One `SaveChanges` per command": the state change saves inside the handler; the pipeline's call finds nothing to write | 208, 220 | Amended (owner); dispatch-once integration test |
+| 0003 | Error types `Unprocessable` (422), `ContentTooLarge` (413) | 189 | Not amended (owner, Brief #12): additions |
+| 0006 | Admin actions behind `CatalogAdmin`; catalog sign-in only | 159, 203, 206 | None: as decided |
+| 0002 | The SPA shows labels and Api values only; it never sorts or filters itself | 205, 212 | None: as decided |
+| 0001, 0005, 0008, 0009 | None found | | |
+
+### Verified locally
+- Backend: `dotnet build` with no warnings; `dotnet test` 621 passed, 0 failed (19 new: 9 Application unit,
+  10 integration); `dotnet format --verify-no-changes` clean.
+- Frontend: `pnpm test` 211 passed (23 files); `pnpm lint` clean; Prettier clean; `pnpm build` initial 454.17 kB,
+  no budget warning.
+- E2E with `-StartAspire -DevAuth`: the whole suite twice, 18 passed both times (9 existing, 9 new); axe reports no
+  serious or critical violation.
+- The CI append-only check on `docs/decisions.md` (deleted lines against `main`): 0. Not verified: CI on the PR.
+
+### Deviations
+- Filter, sort and page state are not mirrored in the browser URL (VA-D-212); "query params" in the brief are read as
+  the Api request's query params, which the Vitest specs check.
+- The brief's "Show inactive" toggle lists only inactive instruments and is labelled "Inactive only" (VA-D-213,
+  VA-D-221).
+- The baseline's "`409` / `412` on conflict" is corrected to 412 / 428 (VA-D-204); no 409 exists.
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-024 | Coming back from a detail page resets the list to page 1 with no filters | Scheduled for Brief #16 or #21 (VA-D-223) |
+| VA-R-025 | The E2E run changes the development database: `VHT`'s current prospectus becomes the synthetic PDF, and an interrupted admin flow can leave `VHT` inactive until the next run | Re-fetch `VHT` with `scripts/ingest-prospectuses.ps1` when its real prospectus matters |
+| VA-R-026 | The theme toggle's native `title` shows on hover only, not on keyboard focus; its `aria-label` names the action for assistive technology (VA-D-222) | Accepted for the bundle budget |
+
+VA-R-019 is closed (baseline section 9). VA-R-021 (per-instance cache) stays open: one Api instance today.
+
+### Open questions
+None open.
+
+### Next step
+Owner: push `feat/catalog-ui`, open the PR, merge; re-upload `docs/decisions.md`, `docs/planning-baseline.md`,
+`docs/adr/0003-custom-mediator-result-pattern.md` and `docs/adr/README.md` to the Claude project. Then Brief #14
+(eligibility, ranking and snapshot).
+
 ## Delta 2026-12-07 (Brief #12 execution: prospectus ingestion)
 
 Brief #12 executed on `feat/prospectus-ingestion`. It adds the prospectus document model and the N-1A section splitter,

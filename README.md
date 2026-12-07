@@ -17,7 +17,7 @@ later deployed beside FinGuard on one VPS.
 | --- | --- | --- |
 | 0 Foundations | Done | repo hygiene, central package management, base CI (Brief #1); Clean Architecture solution skeleton, Aspire AppHost with PostgreSQL 18 + pgvector, `/health` and `/alive` (Brief #2); Angular 22 web app with runtime config, light/dark theme toggle (follows the OS until chosen) and the educational disclaimer, run by Aspire (Briefs #3, #3a); backend test stack: unit, integration (Testcontainers), architecture and AppHost tests, run in CI (Brief #4); building blocks: results, mediator, ProblemDetails, startup migrations, request protection (Brief #5); identity: Entra External ID sign-in, development sign-in, `/api/v1/me` and the Catalog admin badge (Brief #6); Docker Compose deployment with one nginx entry container, compose-smoke in CI and images on GHCR (Brief #7) |
 | 1 Risk profile | Done | suitability policy v1 and the deterministic risk profile scorer (Brief #8); questionnaire and assessment API with current profile and paged history (Brief #9); questionnaire, profile result, history and public methodology pages, `GET /api/v1/methodology`, Playwright end-to-end tests with axe checks (Brief #10) |
-| 2 Instruments | In progress | instrument catalog with catalog policy v1, the Vanguard sample imported at startup, `GET /api/v1/instruments` and `GET /api/v1/instruments/{ticker}` (Brief #11); summary prospectus ingestion by guarded fetch or admin upload (PDF up to about 10 MB), split into the Form N-1A sections, `GET /api/v1/instruments/{ticker}/prospectus` (Brief #12); next: catalog UI |
+| 2 Instruments | Done | instrument catalog with catalog policy v1, the Vanguard sample imported at startup, `GET /api/v1/instruments` and `GET /api/v1/instruments/{ticker}` (Brief #11); summary prospectus ingestion by guarded fetch or admin upload (PDF up to about 10 MB), split into the Form N-1A sections, `GET /api/v1/instruments/{ticker}/prospectus` (Brief #12); catalog list and detail pages, admin activate / deactivate with `ETag` and `If-Match`, prospectus fetch and upload from the UI, initial bundle back under budget (Brief #13) |
 | 3 Recommendation | Planned | Eligibility, ranking, immutable snapshots, citations, recommendation UI |
 | 4 Narrative | Planned | Template narrator; optional context narrator (local model) with a validator |
 | 5 Readiness | Planned | Hardening and the joint deployment contract rows |
@@ -29,6 +29,13 @@ Questionnaire and a result (golden persona P03: Moderate, capped by a 1 to 2 yea
 | --- | --- |
 | ![Questionnaire, light theme](docs/images/questionnaire-light.png) | ![Questionnaire, dark theme](docs/images/questionnaire-dark.png) |
 | ![Risk profile result, light theme](docs/images/result-light.png) | ![Risk profile result, dark theme](docs/images/result-dark.png) |
+
+The catalog and an instrument's details with its prospectus status, light and dark:
+
+| Light | Dark |
+| --- | --- |
+| ![Catalog list, light theme](docs/images/catalog-light.png) | ![Catalog list, dark theme](docs/images/catalog-dark.png) |
+| ![Instrument details, light theme](docs/images/instrument-light.png) | ![Instrument details, dark theme](docs/images/instrument-dark.png) |
 
 ## Stack
 .NET 10 (Minimal APIs, EF Core 10 + Npgsql), PostgreSQL 18, Aspire 17, Angular 22, Entra External ID. Versions are

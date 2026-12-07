@@ -33,6 +33,16 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () => import('./features/assessment/result-page'),
       },
+      {
+        path: 'catalog',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/catalog/catalog-page'),
+      },
+      {
+        path: 'catalog/:ticker',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/catalog/instrument-page'),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

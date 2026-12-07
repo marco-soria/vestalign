@@ -19,7 +19,16 @@ public sealed class VestAlignDbContext(DbContextOptions<VestAlignDbContext> opti
     {
         // Events are taken only after the save succeeded, so a failed save keeps them on the aggregates.
         var aggregates = ChangeTracker.Entries<AggregateRoot>().Select(entry => entry.Entity).ToList();
-        var written = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        int written;
+        try
+        {
+            written = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ConcurrencyConflictException(exception);
+        }
+
         var events = aggregates.SelectMany(aggregate => aggregate.TakeDomainEvents()).ToList();
         if (events.Count > 0)
         {

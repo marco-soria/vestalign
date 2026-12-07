@@ -110,4 +110,8 @@ export async function switchTo(page: Page, theme: 'light' | 'dark'): Promise<voi
   await page.mouse.move(0, 0);
   await page.locator('body').evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect(page.getByRole('tooltip')).toHaveCount(0);
+  // Colour transitions (form-field labels) must finish before a contrast check or a screenshot.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== 'running'),
+  );
 }

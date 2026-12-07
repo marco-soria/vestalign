@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using VestAlign.Application.Common.Paging;
 using VestAlign.Application.Features.Catalog;
@@ -71,6 +72,17 @@ internal sealed class CatalogReadService(VestAlignDbContext db) : ICatalogReadSe
     {
         var instrument = await db.Set<Instrument>().AsNoTracking().SingleOrDefaultAsync(i => i.Ticker == ticker, cancellationToken);
         return instrument is null ? null : InstrumentDetail.From(instrument);
+    }
+
+    public async Task<VersionedInstrument?> GetVersionedAsync(Ticker ticker, CancellationToken cancellationToken)
+    {
+        var row = await db.Set<Instrument>().AsNoTracking()
+            .Where(i => i.Ticker == ticker)
+            .Select(i => new { Instrument = i, Version = EF.Property<uint>(i, InstrumentConfiguration.VersionProperty) })
+            .SingleOrDefaultAsync(cancellationToken);
+        return row is null
+            ? null
+            : new VersionedInstrument(InstrumentDetail.From(row.Instrument), row.Version.ToString(CultureInfo.InvariantCulture));
     }
 
     public async Task<IReadOnlyList<InstrumentDetail>> ListActiveAsync(CancellationToken cancellationToken)

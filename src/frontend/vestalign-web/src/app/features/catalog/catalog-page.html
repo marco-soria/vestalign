@@ -1,0 +1,140 @@
+<section class="catalog" aria-labelledby="catalog-title">
+  <h1 id="catalog-title">Catalog</h1>
+  <p class="intro">
+    The Vanguard funds and ETFs VestAlign can recommend. Open one for its details.
+  </p>
+
+  <div class="filters">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Asset class</mat-label>
+      <select
+        matNativeControl
+        [value]="assetClass() ?? ''"
+        (change)="changeAssetClass($any($event.target).value)"
+      >
+        <option value="">All</option>
+        @for (code of assetClasses; track code) {
+          <option [value]="code">{{ assetClassLabel(code) }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Maximum risk</mat-label>
+      <select
+        matNativeControl
+        [value]="maxRiskLevel() ?? ''"
+        (change)="changeMaxRisk($any($event.target).value)"
+      >
+        <option value="">Any</option>
+        @for (level of riskLevels; track level) {
+          <option [value]="level">{{ riskText(level) }}</option>
+        }
+      </select>
+    </mat-form-field>
+    @if (isCatalogAdmin()) {
+      <mat-slide-toggle [checked]="inactiveOnly()" (change)="changeInactiveOnly($event.checked)"
+        >Inactive only</mat-slide-toggle
+      >
+    }
+  </div>
+
+  @if (catalog.hasValue()) {
+    @let result = catalog.value();
+    @if (result.totalCount === 0) {
+      <p role="status">No instruments match these filters.</p>
+    } @else {
+      <div class="table-scroll">
+        <table
+          mat-table
+          [dataSource]="result.items"
+          matSort
+          matSortActive="ticker"
+          matSortDirection="asc"
+          matSortDisableClear
+          (matSortChange)="changeSort($event)"
+        >
+          <caption class="caption">
+            {{
+              inactiveOnly() ? 'Inactive instruments' : 'Active instruments'
+            }},
+            {{
+              result.totalCount
+            }}
+            in total
+          </caption>
+          <ng-container matColumnDef="ticker">
+            <th
+              mat-header-cell
+              *matHeaderCellDef
+              mat-sort-header
+              sortActionDescription="Sort by ticker"
+            >
+              Ticker
+            </th>
+            <td mat-cell *matCellDef="let row">
+              <a [routerLink]="['/catalog', row.ticker]">{{ row.ticker }}</a>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef>Name</th>
+            <td mat-cell *matCellDef="let row">{{ row.name }}</td>
+          </ng-container>
+          <ng-container matColumnDef="vehicle">
+            <th mat-header-cell *matHeaderCellDef>Vehicle</th>
+            <td mat-cell *matCellDef="let row">{{ vehicleLabel(row.vehicle) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="assetClass">
+            <th mat-header-cell *matHeaderCellDef>Asset class</th>
+            <td mat-cell *matCellDef="let row">{{ assetClassLabel(row.assetClass) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="category">
+            <th mat-header-cell *matHeaderCellDef>Category</th>
+            <td mat-cell *matCellDef="let row">{{ row.vanguardCategory }}</td>
+          </ng-container>
+          <ng-container matColumnDef="riskLevel">
+            <th
+              mat-header-cell
+              *matHeaderCellDef
+              mat-sort-header
+              sortActionDescription="Sort by risk"
+            >
+              Risk
+            </th>
+            <td mat-cell *matCellDef="let row">{{ riskText(row.riskLevel) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="expenseRatio">
+            <th
+              mat-header-cell
+              *matHeaderCellDef
+              mat-sort-header
+              sortActionDescription="Sort by expense ratio"
+            >
+              Expense ratio
+            </th>
+            <td mat-cell *matCellDef="let row">{{ row.expenseRatioPercent }}%</td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let row">{{ row.isActive ? 'Active' : 'Inactive' }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+      <mat-paginator
+        [length]="result.totalCount"
+        [pageSize]="pageSize"
+        [pageIndex]="page() - 1"
+        hidePageSize
+        aria-label="Catalog pages"
+        (page)="changePage($event)"
+      />
+    }
+    <p class="source">{{ result.attribution }}</p>
+    <p class="source">{{ result.disclaimer }}</p>
+  } @else if (catalog.error()) {
+    <p role="alert">{{ errorMessage(catalog.error()) }}</p>
+  } @else {
+    <p role="status">Loading the catalog…</p>
+  }
+</section>

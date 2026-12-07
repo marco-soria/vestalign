@@ -1,0 +1,90 @@
+<section class="admin" aria-labelledby="admin-title">
+  <h2 id="admin-title">Catalog admin</h2>
+  @if (busy()) {
+    <p id="admin-busy" role="status">Working…</p>
+  }
+
+  <h3>State</h3>
+  <p>This instrument is {{ isActive() ? 'active' : 'inactive' }}.</p>
+  <button
+    matButton="outlined"
+    type="button"
+    disabledInteractive
+    [disabled]="busy() || etag() === null"
+    [attr.aria-describedby]="busy() ? 'admin-busy' : null"
+    (click)="changeState()"
+  >
+    {{ isActive() ? 'Deactivate' : 'Activate' }}
+  </button>
+  @if (stateMessage(); as message) {
+    <p role="status">{{ message }}</p>
+  }
+  @if (stateError(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
+
+  <h3>Prospectus</h3>
+  <div class="ingest">
+    <button
+      matButton="outlined"
+      type="button"
+      disabledInteractive
+      [disabled]="busy()"
+      [attr.aria-describedby]="busy() ? 'admin-busy' : null"
+      (click)="fetch()"
+    >
+      Fetch prospectus
+    </button>
+    <div class="upload">
+      <label for="prospectus-file">Prospectus PDF (at most 10 MB)</label>
+      <input
+        #fileInput
+        id="prospectus-file"
+        type="file"
+        accept="application/pdf"
+        (change)="chooseFile(fileInput)"
+      />
+      <button
+        matButton="outlined"
+        type="button"
+        disabledInteractive
+        [disabled]="busy()"
+        [attr.aria-describedby]="busy() ? 'admin-busy' : null"
+        (click)="upload()"
+      >
+        Upload PDF
+      </button>
+    </div>
+  </div>
+
+  @if (ingestion(); as result) {
+    <div class="result" role="status">
+      <p>{{ ingestionStatusText(result.status) }}</p>
+      <p>
+        {{ result.pageCount }} {{ result.pageCount === 1 ? 'page' : 'pages' }} ·
+        {{ result.sectionsFound.length }} sections found
+      </p>
+      @if (result.sectionsFound.length > 0) {
+        <ul aria-label="Sections found">
+          @for (kind of result.sectionsFound; track kind) {
+            <li>{{ sectionLabel(kind) }}</li>
+          }
+        </ul>
+      }
+      @if (result.missingKinds.length > 0) {
+        <p>
+          Missing:
+          @for (kind of result.missingKinds; track kind; let last = $last) {
+            {{ sectionLabel(kind) }}{{ last ? '.' : ', ' }}
+          }
+        </p>
+      }
+      @for (w of result.warnings; track $index) {
+        <p>{{ warningText(w.code, w.kind) }}</p>
+      }
+    </div>
+  }
+  @if (ingestionError(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
+</section>

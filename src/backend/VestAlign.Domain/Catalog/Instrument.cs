@@ -11,6 +11,12 @@ public sealed class Instrument : AggregateRoot
 {
     public static readonly Error NotFound = Error.NotFound("Instrument.NotFound", "The instrument does not exist.");
 
+    public static readonly Error VersionRequired = Error.PreconditionRequired(
+        "Instrument.VersionRequired", "Send the instrument's ETag in If-Match.");
+
+    public static readonly Error VersionMismatch = Error.PreconditionFailed(
+        "Instrument.VersionMismatch", "The instrument changed since it was read.");
+
     private Instrument(InstrumentId id, Ticker ticker, InstrumentAttributes attributes, DateOnly lastSnapshotDate)
     {
         Id = id;

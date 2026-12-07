@@ -141,15 +141,24 @@ another user gets 404 on that assessment (ownership isolation); architecture tes
   `Cash` 0, `ShortTermBond` 1, `CoreBond` 3, `ConservativeAllocation` 3, `LongTermBond` 5, `ModerateAllocation` 5,
   `BroadEquity` 5, `TargetDate` (special rule, 3.2 below), `ConcentratedEquity` 7. `equitySharePercent` only for fixed
   policy allocation funds.
-- Admin (`Catalog.Admin` role) can list, activate/deactivate an instrument (optimistic concurrency with `xmin`,
-  `If-Match`/`ETag`, `409` / `412` on conflict) and **ingest its summary prospectus**:
-  - fetched only from the manifest URL and only from the allow-listed host `personal1.vanguard.com` (SSRF guard: https,
-    no redirects to other hosts, 10 MB limit, `application/pdf`), or uploaded as a PDF by the admin;
+- Signed-in users browse the catalog (list with asset-class and maximum-risk filters, sort, paging) and each
+  instrument's details and prospectus status. There is no public catalog page in this version (VA-D-159).
+- Admin (`Catalog.Admin` role) can activate or deactivate an instrument with explicit actions, not a generic update.
+  Optimistic concurrency with `xmin`: the instrument's `ETag` is its version; an action without `If-Match` is `428`,
+  with a stale one `412`. Already in the target state is a success without a write. A change invalidates the cached
+  active catalog (Brief #13).
+- Admin can **ingest an instrument's summary prospectus** from the detail page:
+  - fetched only from the instrument's manifest URL (a request never names a URL) and only from
+    `personal1.vanguard.com` (SSRF guard: https, no redirects, every resolved address public, 30 s, 10 MB,
+    `application/pdf` and a PDF signature), or uploaded as a PDF of up to about 10 MB (VA-D-181, VA-D-182, VA-D-187);
   - text extracted with a PDF library; split into the standard Form N-1A summary sections (Investment Objective, Fees
     and Expenses, Portfolio Turnover, Principal Investment Strategies, Principal Risks, Annual Total Returns,
     Investment Advisor, Portfolio Managers, Purchase and Sale of Fund Shares, Tax Information, Payments to Financial
-    Intermediaries);
-  - stored with SHA-256, fetch time, page count and source URL; re-ingesting the same hash is a no-op.
+    Intermediaries); missing sections are reported, never a failure;
+  - the PDF itself is not stored: a document keeps its SHA-256, page count, source, ingestion time and sections
+    (VA-D-179). One current document per instrument: a new hash becomes current, older documents are kept for
+    citations, the same hash is `Unchanged`, an older hash is `Reinstated` (VA-D-180, VA-D-192);
+  - section text is admin-only until citations (Brief #15).
 - PDFs and prospectus text are never committed to the repo. Tests use a synthetic prospectus written for the tests.
 
 ## 5. Recommendation (Phase 3)
@@ -211,7 +220,7 @@ four to five weeks.
 | --- | --- | --- |
 | 0 Foundations | #1 hygiene · #2 skeleton · #3 SPA · #3a theme toggle · #4 test stack · #5 building blocks · #6 identity · #7 Compose readiness | Done |
 | 1 Risk profile | #8 suitability domain · #9 assessments API · #10 questionnaire, result, history, methodology + E2E | Done |
-| 2 Instruments | #11 catalog model + import · #11a docs reconciliation · #12 prospectus ingestion · #13 catalog UI, admin actions, bundle-size investigation | In progress |
+| 2 Instruments | #11 catalog model + import · #11a docs reconciliation · #12 prospectus ingestion · #13 catalog UI, admin actions, bundle-size investigation | Done |
 | 3 Recommendation | #14 eligibility + ranking + snapshot · #15 citations · #16 recommendation UI | Planned |
 | 3b Semantic exploration | #17 offline chunk-embedding tool + seed import · #18 similar instruments + risk topics | Planned (ADR-0009) |
 | 4 Narrative | #19 template narrator · #20 optional context narrator | Planned |
@@ -247,4 +256,6 @@ Versions are re-resolved by Brief #1 with `scripts/Get-LatestNuGetVersion.ps1`; 
   VA-AR-001 is required, not conditional (ADR-0009).
 - **VA-R-008** (open) The Aspire version is held at 17.0.0. Move VestAlign, FinGuard and the shared Aspire CLI to
   17.0.1 or later together, before the joint V1 brief.
-- **VA-R-019** (open) The initial bundle is over the 500 kB warning budget (507 kB raw). Investigated in Brief #13.
+- **VA-R-019** (closed by Brief #13) The initial bundle was over the 500 kB warning budget (507 kB raw). The shell's
+  tooltip pulled the CDK overlay, and every piece the lazy pages share with it, into the initial chunk; without it
+  the initial bundle is 454 kB raw with the catalog pages added. Budget unchanged.

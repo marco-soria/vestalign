@@ -87,6 +87,14 @@ describe('App', () => {
     expect(element.textContent).not.toContain('Sign out');
     expect(element.textContent).not.toContain('Catalog admin');
     expect(element.textContent).not.toContain('My assessments');
+    expect(element.querySelector('a[href="/catalog"]')).toBeNull();
+  });
+
+  it('links to the Catalog when signed in', async () => {
+    await signInAs(false);
+    const element = header(render());
+
+    expect(element.querySelector('a[href="/catalog"]')?.textContent?.trim()).toBe('Catalog');
   });
 
   it('links to My assessments when signed in', async () => {
