@@ -77,7 +77,7 @@ export default class CatalogPage {
   protected readonly sort = signal<CatalogSort>('ticker');
   protected readonly assetClass = signal<AssetClass | null>(null);
   protected readonly maxRiskLevel = signal<number | null>(null);
-  protected readonly showInactive = signal(false);
+  protected readonly inactiveOnly = signal(false);
 
   private readonly me = inject(MeApi);
   protected readonly isCatalogAdmin = computed(() => this.me.current()?.isCatalogAdmin === true);
@@ -89,7 +89,7 @@ export default class CatalogPage {
     assetClass: this.assetClass(),
     maxRiskLevel: this.maxRiskLevel(),
     // Only an admin can turn the toggle on; the Api returns the same rows to anyone who asks.
-    active: !(this.showInactive() && this.isCatalogAdmin()),
+    active: !(this.inactiveOnly() && this.isCatalogAdmin()),
   }));
 
   protected readonly assetClassLabel = assetClassLabel;
@@ -107,8 +107,8 @@ export default class CatalogPage {
     this.page.set(1);
   }
 
-  protected changeShowInactive(checked: boolean): void {
-    this.showInactive.set(checked);
+  protected changeInactiveOnly(checked: boolean): void {
+    this.inactiveOnly.set(checked);
     this.page.set(1);
   }
 

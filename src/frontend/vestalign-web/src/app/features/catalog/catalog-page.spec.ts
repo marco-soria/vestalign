@@ -149,10 +149,10 @@ describe('CatalogPage', () => {
     request.flush(catalogPage([summary(1)], 37, 2));
   });
 
-  it('offers no "Show inactive" toggle to an investor', async () => {
+  it('offers no "Inactive only" toggle to an investor', async () => {
     const { element } = await render((r) => r.flush(catalogPage([summary(1)])));
 
-    expect(element.textContent).not.toContain('Show inactive');
+    expect(element.textContent).not.toContain('Inactive only');
   });
 
   it('lets an admin list the inactive instruments', async () => {

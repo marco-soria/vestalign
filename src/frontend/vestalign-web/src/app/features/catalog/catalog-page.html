@@ -32,8 +32,8 @@
       </select>
     </mat-form-field>
     @if (isCatalogAdmin()) {
-      <mat-slide-toggle [checked]="showInactive()" (change)="changeShowInactive($event.checked)"
-        >Show inactive</mat-slide-toggle
+      <mat-slide-toggle [checked]="inactiveOnly()" (change)="changeInactiveOnly($event.checked)"
+        >Inactive only</mat-slide-toggle
       >
     }
   </div>
@@ -55,7 +55,7 @@
         >
           <caption class="caption">
             {{
-              showInactive() ? 'Inactive instruments' : 'Active instruments'
+              inactiveOnly() ? 'Inactive instruments' : 'Active instruments'
             }},
             {{
               result.totalCount

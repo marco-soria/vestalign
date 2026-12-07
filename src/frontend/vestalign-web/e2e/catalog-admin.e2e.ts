@@ -31,7 +31,7 @@ test('an admin deactivates and re-activates an instrument', async ({ page }) => 
   await page.getByLabel('Asset class').selectOption({ label: 'Equity' }); // every equity fund fits one page
   await expect(page.getByRole('link', { name: 'VTI', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: TICKER, exact: true })).toHaveCount(0);
-  await page.getByRole('switch', { name: 'Show inactive' }).click();
+  await page.getByRole('switch', { name: 'Inactive only' }).click();
   await expect(page.getByRole('link', { name: TICKER, exact: true })).toBeVisible();
 
   await page.getByRole('link', { name: TICKER, exact: true }).click();
