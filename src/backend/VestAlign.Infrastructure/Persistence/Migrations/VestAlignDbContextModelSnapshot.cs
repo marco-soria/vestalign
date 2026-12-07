@@ -330,6 +330,88 @@ namespace VestAlign.Infrastructure.Persistence.Migrations
                     b.ToTable("prospectus_documents", "vestalign");
                 });
 
+            modelBuilder.Entity("VestAlign.Domain.Recommendations.Recommendation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AssessmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assessment_id");
+
+                    b.Property<int>("CatalogPolicyVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("catalog_policy_version");
+
+                    b.Property<DateOnly>("CatalogSnapshotDate")
+                        .HasColumnType("date")
+                        .HasColumnName("catalog_snapshot_date");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("details");
+
+                    b.Property<int>("EvaluationYear")
+                        .HasColumnType("integer")
+                        .HasColumnName("evaluation_year");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("PrimaryTicker")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("primary_ticker");
+
+                    b.Property<int>("SuitabilityPolicyVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("suitability_policy_version");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Profile", "VestAlign.Domain.Recommendations.Recommendation.Profile#RecommendationProfile", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("HorizonBand")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("horizon_band");
+
+                            b1.Property<string>("Level")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("profile");
+
+                            b1.Property<int>("MaxInstrumentRisk")
+                                .HasColumnType("integer")
+                                .HasColumnName("max_instrument_risk");
+
+                            b1.Property<decimal>("TargetEquityShare")
+                                .HasColumnType("numeric")
+                                .HasColumnName("target_equity_share");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_recommendations");
+
+                    b.HasIndex("AssessmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_recommendations_assessment_id");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_recommendations_owner_id");
+
+                    b.ToTable("recommendations", "vestalign");
+                });
+
             modelBuilder.Entity("VestAlign.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -401,6 +483,23 @@ namespace VestAlign.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Sections");
+                });
+
+            modelBuilder.Entity("VestAlign.Domain.Recommendations.Recommendation", b =>
+                {
+                    b.HasOne("VestAlign.Domain.Assessments.Assessment", null)
+                        .WithOne()
+                        .HasForeignKey("VestAlign.Domain.Recommendations.Recommendation", "AssessmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recommendations_assessments_assessment_id");
+
+                    b.HasOne("VestAlign.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recommendations_users_owner_id");
                 });
 
             modelBuilder.Entity("VestAlign.Domain.Users.User", b =>

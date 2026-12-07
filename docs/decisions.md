@@ -4,6 +4,54 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-07 (Brief #14 execution: eligibility, ranking and recommendation snapshots)
+
+Brief #14 executed on `feat/recommendation-engine`. It adds the pure eligibility evaluator and ranker
+(`VestAlign.Domain/Recommendations/`), the immutable `Recommendation` aggregate stored in `vestalign.recommendations`,
+and `POST` / `GET /api/v1/assessments/{id}/recommendation`. Owner approved the plan with two answers (VA-D-229,
+VA-D-230). The five golden cases of baseline section 5 pass in the domain and through HTTP.
+
+### Planning decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-224 | A recommendation is created on request, not by the `AssessmentCompleted` event: `POST /api/v1/assessments/{id}/recommendation` creates it once (201 + `Location`) and returns the existing one afterwards (200); `GET` only reads (404 `Recommendation.NotFound`). Same pattern as `POST /me`: a failure after the assessment commit cannot leave a half state. `AssessmentCompleted` stays available | Brief #14 |
+| VA-D-225 | One recommendation per assessment, never recomputed; a new one needs a new assessment. The snapshot records the catalog snapshot date, both policy versions (suitability, catalog) and the evaluation year | |
+| VA-D-226 | Every active instrument's outcome is stored (eligible flag and reason codes), so the UI can answer "why not X?". Inactive instruments are not evaluated; their count is stored (`counts.inactiveSkipped`) | |
+| VA-D-227 | The snapshot copies the instrument attributes (ticker, name, vehicle, asset class, category, risk level, expense ratio and its date, horizon class, minimum horizon of the evaluated catalog policy, equity share, target year) and the current prospectus document id (nullable) for #15 | `InstrumentSnapshot` |
+| VA-D-228 | The evaluation year comes from `TimeProvider` at creation (UTC year) and is stored; the domain receives it as a value | VA-R-027 |
+
+### Owner decisions (plan review)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-229 | No catalog snapshot imported yet → `409 Catalog.NotImported` and nothing stored; `catalog_snapshot_date` is `NOT NULL`. A snapshot with no active instrument is different: the recommendation is stored with no primary pick, an empty shortlist and `Notice.NoPrimaryPick` | `CatalogSnapshot.NotImported`. The Api always imports the seed at startup, so the 409 is covered by an Application test, not through HTTP |
+| VA-D-230 | `Ranked.ShortlistFull` (no parameters) is added to every eligible instrument cut only because the shortlist already has five. With `Ranked.CategoryAlreadyRepresented` (checked first) every eligible instrument that is not recommended has a reason as the last entry of its outcome | Not in the brief's code list |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-231 | The primary pick's `vanguardCategory` does not count against the shortlist's one-per-category rule. The baseline golden table only matches this way (dry run against the seed before coding): Balanced 6–10 y lists `VASGX` (Moderate Allocation) next to the primary `VBIAX` (Moderate Allocation) | Baseline 5.3 was silent on it |
+| VA-D-232 | Reason parameters are named, invariant-culture strings: `{"code":"Eligible.RiskWithinProfile","parameters":{"max":"3","risk":"3"}}`; the band parameter of the target-date rule is the option code (`Y3_5`). Strings keep decimals exactly as stored (`0.07`, `60`). Keys are kept in ordinal order, because jsonb reorders object keys and a read must serialize exactly like the created response | `Reason` |
+| VA-D-233 | Two read-port additions: `ICatalogReadService.CountInactiveAsync` (the inactive-skipped count) and `IProspectusReadService.GetCurrentDocumentIdsAsync(tickers)` (one query for every active instrument instead of one per ticker). The latter reads every current document id and filters in memory (a few dozen rows; a `shortcut:` comment says when to move the filter into SQL) | |
+| VA-D-234 | The repository writes with one `INSERT … ON CONFLICT (assessment_id) DO NOTHING`, outside the unit of work, like `UserRepository`. A lost race reads the winner and answers 200 with it: two concurrent first `POST`s store one row (tested) | |
+| VA-D-235 | Columns: `id`, `owner_id` (FK users, cascade), `assessment_id` (unique, FK assessments, cascade), `created_at`, `evaluation_year`, `suitability_policy_version`, `catalog_policy_version`, `catalog_snapshot_date`, the profile as `profile`, `horizon_band`, `max_instrument_risk` and `target_equity_share`, `primary_ticker` (nullable) and `details` jsonb (primary, shortlist, outcomes, counts, notices). The profile columns go beyond the brief's single `profile` column so the jsonb holds only the ranked result | Migration `AddRecommendations` |
+| VA-D-236 | `POST` for an assessment that does not exist or belongs to someone else, or from a caller who is not provisioned → `404 Assessment.NotFound` (the owner-filtered assessment read finds nothing); never 403 | No existence leak |
+| VA-D-237 | Outcomes are ordered by ticker; an outcome holds the risk rule, then the horizon or target-date rule, then (eligible but not recommended) the not-listed reason. Primary reasons: `Ranked.EquityShareMatch(share, target)`, `Ranked.LowCost(expenseRatio)`; shortlist reasons: `Ranked.Diversified` or `Ranked.Concentrated`, `Ranked.RiskDistance(distance)`, `Ranked.LowCost(expenseRatio)` | |
+| VA-D-238 | The log line on creation carries the recommendation and assessment ids, the counts and the primary ticker only | |
+| VA-D-239 | Architecture rule: types in `VestAlign.Domain.Recommendations` depend only on Domain types and `System.*` namespaces. Shown failing with a temporary type that took a `Microsoft.Win32.SafeHandles.SafeFileHandle` | `LayerRulesTests` |
+| VA-D-240 | The Domain test project links the shipped seed (`samples/instruments/vanguard-sample-2026-12-05.json`) and computes the golden cases from it; the integration tests use the seed the Api imports at startup, with a `FakeTimeProvider` on 2026-12-06 | |
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-027 | The evaluation year is the UTC year: in the hours around New Year a user west of UTC gets next year's target-date window | Accepted for an educational demo |
+
+### Open questions
+None.
+
+### Next step
+Owner: push `feat/recommendation-engine`, open the PR, merge. Then Brief #15 (citations from the stored prospectus
+document ids).
+
 ## Delta 2026-12-07 (Brief #13 execution: catalog UI, admin actions, bundle size, Phase 2 close-out)
 
 Brief #13 executed on `feat/catalog-ui`. It adds the activate and deactivate actions with `ETag` / `If-Match`, the

@@ -6,11 +6,13 @@ using VestAlign.Application.Abstractions.Persistence;
 using VestAlign.Application.Features.Assessments;
 using VestAlign.Application.Features.Catalog;
 using VestAlign.Application.Features.Prospectuses;
+using VestAlign.Application.Features.Recommendations;
 using VestAlign.Application.Features.Users;
 using VestAlign.Application.Messaging;
 using VestAlign.Application.UnitTests.Features.Assessments;
 using VestAlign.Application.UnitTests.Features.Catalog;
 using VestAlign.Application.UnitTests.Features.Prospectuses;
+using VestAlign.Application.UnitTests.Features.Recommendations;
 using VestAlign.Application.UnitTests.Features.Users;
 using VestAlign.Domain.Common;
 
@@ -45,6 +47,9 @@ public sealed class SenderTests : IDisposable
         services.AddSingleton<IProspectusReadService>(new FakeProspectusReadService());
         services.AddSingleton<IProspectusFetcher>(new FakeProspectusFetcher());
         services.AddSingleton<IPdfTextExtractor>(new FakePdfTextExtractor());
+        var recommendations = new FakeRecommendations();
+        services.AddSingleton<IRecommendationRepository>(recommendations);
+        services.AddSingleton<IRecommendationReadService>(recommendations);
         services.AddScoped<IQueryHandler<Echo, Result<string>>, EchoHandler>();
         services.AddScoped<ICommandHandler<Rename, Result>, RenameHandler>();
         services.AddScoped<IValidator<Echo>>(sp => new RequiredValidator(_journal, "First.Required"));

@@ -15,6 +15,20 @@ internal sealed class ProspectusReadService(VestAlignDbContext db) : IProspectus
         return document is null ? null : ProspectusResponse.From(ticker, document);
     }
 
+    public async Task<IReadOnlyDictionary<string, Guid>> GetCurrentDocumentIdsAsync(
+        IReadOnlyCollection<string> tickers, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tickers);
+        // shortcut: reads every current document id (one per instrument, a few dozen rows) and filters in memory;
+        // filter in SQL if the catalog grows to thousands of instruments.
+        var rows = await db.Set<ProspectusDocument>().AsNoTracking()
+            .Where(d => d.IsCurrent)
+            .Join(db.Set<Instrument>(), d => d.InstrumentId, i => i.Id, (d, i) => new { i.Ticker, d.Id })
+            .ToListAsync(cancellationToken);
+        var wanted = tickers.ToHashSet(StringComparer.Ordinal);
+        return rows.Where(r => wanted.Contains(r.Ticker.Value)).ToDictionary(r => r.Ticker.Value, r => r.Id.Value, StringComparer.Ordinal);
+    }
+
     public async Task<ProspectusSectionResponse?> GetCurrentSectionAsync(Ticker ticker, SectionKind kind, CancellationToken cancellationToken)
     {
         var row = await Current(ticker)

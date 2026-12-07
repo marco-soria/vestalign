@@ -5,6 +5,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The shipped seed: the golden recommendation cases are computed from it (baseline section 5). -->
+    <None Include="..\..\samples\instruments\vanguard-sample-2026-12-05.json" Link="Recommendations\vanguard-sample-2026-12-05.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Domain only: Domain tests can never reach Application or Infrastructure. -->
     <ProjectReference Include="..\..\src\backend\VestAlign.Domain\VestAlign.Domain.csproj" />
   </ItemGroup>

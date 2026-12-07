@@ -26,6 +26,12 @@ internal sealed class FakeProspectusReadService : IProspectusReadService
     public Task<ProspectusResponse?> GetCurrentAsync(Ticker ticker, CancellationToken cancellationToken) =>
         Task.FromResult(Current.TryGetValue(ticker.Value, out var d) ? ProspectusResponse.From(ticker, d) : null);
 
+    public Task<IReadOnlyDictionary<string, Guid>> GetCurrentDocumentIdsAsync(IReadOnlyCollection<string> tickers, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<string, Guid>>(DocumentIds.Where(c => tickers.Contains(c.Key)).ToDictionary());
+
+    /// <summary>The current document id per ticker that <see cref="GetCurrentDocumentIdsAsync"/> serves.</summary>
+    public Dictionary<string, Guid> DocumentIds { get; } = [];
+
     public Task<ProspectusSectionResponse?> GetCurrentSectionAsync(Ticker ticker, SectionKind kind, CancellationToken cancellationToken) =>
         Task.FromResult(Current.TryGetValue(ticker.Value, out var d) && d.Sections.SingleOrDefault(s => s.Kind == kind) is { } s
             ? new ProspectusSectionResponse(ticker.Value, d.Id.Value, s.Kind, s.Ordinal, s.Text, s.IsTruncated, "attribution")

@@ -90,4 +90,7 @@ internal sealed class CatalogReadService(VestAlignDbContext db) : ICatalogReadSe
         var instruments = await db.Set<Instrument>().AsNoTracking().Where(i => i.IsActive).OrderBy(i => i.Ticker).ToListAsync(cancellationToken);
         return [.. instruments.Select(InstrumentDetail.From)];
     }
+
+    public Task<int> CountInactiveAsync(CancellationToken cancellationToken) =>
+        db.Set<Instrument>().CountAsync(i => !i.IsActive, cancellationToken);
 }

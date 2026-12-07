@@ -3,6 +3,10 @@ namespace VestAlign.Domain.Catalog;
 /// <summary>One catalog import: which manifest was applied, when, and what it changed. Immutable.</summary>
 public sealed class CatalogSnapshot : Common.AggregateRoot
 {
+    /// <summary>Nothing to evaluate against before the first import (409).</summary>
+    public static readonly Common.Error NotImported =
+        Common.Error.Conflict("Catalog.NotImported", "No catalog snapshot has been imported yet.");
+
     private CatalogSnapshot(
         CatalogSnapshotId id, DateOnly snapshotDate, string source, DateTimeOffset importedAt, int added, int updated, int deactivated)
     {

@@ -23,6 +23,15 @@ public sealed class LayerRulesTests
     }
 
     [Fact]
+    public void RecommendationDomain_Types_DependOnlyOnDomainAndTheBcl()
+    {
+        // Eligibility and ranking are pure (ADR-0002, Brief #14): Domain types and the System namespaces only.
+        Check(Types().That().ResideInNamespaceMatching(@"^VestAlign\.Domain\.Recommendations$").Should()
+            .NotDependOnAny(Types(true).That().AreNot(TypesIn(DomainAssembly)).And().DoNotResideInNamespaceMatching(@"^System(\..+)?$")
+                .As("types outside Domain and System")));
+    }
+
+    [Fact]
     public void Application_Types_DependOnNoOuterLayerOrInfrastructurePackage()
     {
         Check(Types().That().Are(TypesIn(ApplicationAssembly)).Should()
