@@ -243,16 +243,14 @@ describe('RecommendationPage', () => {
 
     [...element.querySelectorAll('button')].find((b) => text(b) === 'See matching funds')!.click();
     await settle(harness);
-    backend
-      .expectOne({ method: 'POST', url })
-      .flush(
-        {
-          title: 'The catalog has not been imported yet.',
-          status: 409,
-          code: 'Catalog.NotImported',
-        },
-        { status: 409, statusText: 'Conflict' },
-      );
+    backend.expectOne({ method: 'POST', url }).flush(
+      {
+        title: 'The catalog has not been imported yet.',
+        status: 409,
+        code: 'Catalog.NotImported',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
     await settle(harness);
 
     expect(text(element.querySelector('[role="alert"]'))).toContain(

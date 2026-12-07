@@ -91,3 +91,25 @@ const HORIZON_BAND_LABEL: Readonly<Record<string, string>> = {
 
 export const horizonBandLabel = (code: string) =>
   Object.hasOwn(HORIZON_BAND_LABEL, code) ? HORIZON_BAND_LABEL[code] : code;
+
+/** Ranking criterion codes of `GET /api/v1/methodology` (`matching.rankingOrder`). */
+export const CRITERION_TEXT: Readonly<Record<string, string>> = {
+  EquityShareDistance: 'Share in stocks closest to your target share',
+  ExpenseRatio: 'Lower expense ratio',
+  Ticker: 'Ticker, alphabetically',
+  DiversifiedFirst: 'Diversified funds before funds concentrated in one area',
+  RiskDistance: 'Risk level closest to your highest fund risk level',
+};
+
+/** Target-date window rules (`matching.targetDate.windowRule`). */
+export const WINDOW_RULE_TEXT: Readonly<Record<string, string>> = {
+  yearsToTargetWithinBand:
+    'A target-date fund has no minimum horizon. It is eligible when the years until its target year fall inside the horizon you answered.',
+};
+
+export const criterionText = (code: string) =>
+  Object.hasOwn(CRITERION_TEXT, code) ? CRITERION_TEXT[code] : code;
+export const windowRuleText = (code: string) =>
+  Object.hasOwn(WINDOW_RULE_TEXT, code)
+    ? WINDOW_RULE_TEXT[code]
+    : 'Target-date funds follow their own horizon rule.';

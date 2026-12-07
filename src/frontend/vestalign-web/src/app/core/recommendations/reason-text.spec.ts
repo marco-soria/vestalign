@@ -1,10 +1,14 @@
 import { METHODOLOGY_V1 } from '../../../testing/suitability-fixtures';
 import {
+  CRITERION_TEXT,
+  criterionText,
   horizonBandLabel,
   placeholders,
   RECOMMENDATION_TEXT,
   recommendationText,
   UNKNOWN_RECOMMENDATION_TEXT,
+  WINDOW_RULE_TEXT,
+  windowRuleText,
 } from './reason-text';
 
 describe('recommendation reason texts', () => {
@@ -58,6 +62,16 @@ describe('recommendation reason texts', () => {
     expect(recommendationText('Ranked.LowCost', { expenseRatio: '' })).toBe(
       UNKNOWN_RECOMMENDATION_TEXT,
     );
+  });
+
+  it('has a text for every ranking criterion and the target-date rule the methodology publishes', () => {
+    const { rankingOrder, targetDate } = METHODOLOGY_V1.matching;
+    for (const code of [...rankingOrder.primary, ...rankingOrder.shortlist]) {
+      expect(Object.hasOwn(CRITERION_TEXT, code), code).toBe(true);
+    }
+    expect(Object.hasOwn(WINDOW_RULE_TEXT, targetDate.windowRule)).toBe(true);
+    expect(criterionText('Newest')).toBe('Newest');
+    expect(windowRuleText('other')).toBe('Target-date funds follow their own horizon rule.');
   });
 
   it('labels horizon bands and shows an unknown band as its code', () => {

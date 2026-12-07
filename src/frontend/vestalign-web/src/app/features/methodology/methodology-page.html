@@ -138,6 +138,88 @@
       </table>
     </section>
 
+    @let matching = rules.matching;
+    <section aria-labelledby="matching-title">
+      <h2 id="matching-title">How funds are matched</h2>
+      <p class="version">Catalog policy version {{ matching.catalogPolicyVersion }}</p>
+
+      <h3>Which funds are eligible</h3>
+      <p>A fund is eligible only when it passes both rules:</p>
+      <ul>
+        <li>
+          <strong>Risk:</strong> its risk level on the 1 to 5 scale is at most the highest fund risk
+          level of your profile (table above).
+        </li>
+        <li>
+          <strong>Horizon:</strong> the minimum horizon of its horizon class is at most the start of
+          the horizon you answered, in whole years.
+        </li>
+      </ul>
+      <table class="rules">
+        <caption>
+          Minimum horizon per horizon class
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Horizon class</th>
+            <th scope="col">Minimum horizon</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of matching.horizonClasses; track row.horizonClass) {
+            <tr>
+              <td>{{ horizonClassLabel(row.horizonClass) }}</td>
+              <td>
+                @if (row.minimumYears === null) {
+                  Set by the target year
+                } @else {
+                  {{ row.minimumYears }} {{ row.minimumYears === 1 ? 'year' : 'years' }}
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p>{{ windowRuleText(matching.targetDate.windowRule) }}</p>
+      <p>Inactive funds are not evaluated.</p>
+
+      <h3>How the primary pick and the shortlist are ordered</h3>
+      <p>
+        The primary pick is the eligible all-in-one fund (a fund with a stated share in stocks) that
+        comes first in this order:
+      </p>
+      <ol>
+        @for (code of matching.rankingOrder.primary; track code) {
+          <li>{{ criterionText(code) }}</li>
+        }
+      </ol>
+      <p>
+        The shortlist holds up to {{ matching.rankingOrder.shortlistSize }} more eligible funds, in
+        this order:
+      </p>
+      <ol>
+        @for (code of matching.rankingOrder.shortlist; track code) {
+          <li>{{ criterionText(code) }}</li>
+        }
+      </ol>
+      <p>
+        One fund per category: a fund whose category is already on the shortlist is not listed. The
+        recommendation shows why every other fund was not chosen.
+      </p>
+
+      <h3>Prospectus excerpts</h3>
+      <p>
+        Each recommended fund quotes these sections of its summary prospectus, in this order:
+        @for (section of matching.citationPolicy.sections; track section; let last = $last) {
+          {{ sectionLabel(section) }}{{ last ? '.' : ',' }}
+        }
+        An excerpt is at most {{ matching.citationPolicy.excerptLimit }} characters; a longer
+        section is shortened at the end of a sentence or a word and marked "(shortened)". The
+        excerpts are chosen by rule, never by a language model, and link to the full document.
+      </p>
+      <p class="version">Citation policy version {{ matching.citationPolicy.version }}</p>
+    </section>
+
     <p class="disclaimer" role="note">{{ rules.disclaimer }}</p>
   } @else if (methodology.error()) {
     <p role="alert">{{ errorMessage(methodology.error()) }}</p>

@@ -2,13 +2,12 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatAnchor } from '@angular/material/button';
-import { MatCard, MatCardContent, MatCardHeader, MatCardTitle } from '@angular/material/card';
 import {
   MatExpansionPanel,
   MatExpansionPanelHeader,
   MatExpansionPanelTitle,
 } from '@angular/material/expansion';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AssessmentsApi } from '../../core/api/assessments-api';
 import { QuestionnaireApi } from '../../core/api/questionnaire-api';
@@ -20,6 +19,7 @@ import {
   profileText,
   reasonText,
 } from '../../core/suitability/reason-text';
+import { SeeMatchingFunds } from '../recommendation/see-matching-funds';
 
 /** One assessment as the Api computed it (ADR-0002): codes rendered as sentences, numbers as-is. */
 @Component({
@@ -28,19 +28,17 @@ import {
     DatePipe,
     RouterLink,
     MatAnchor,
-    MatCard,
-    MatCardContent,
-    MatCardHeader,
-    MatCardTitle,
     MatExpansionPanel,
     MatExpansionPanelHeader,
     MatExpansionPanelTitle,
+    SeeMatchingFunds,
   ],
   templateUrl: './result-page.html',
   styleUrl: './result-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class ResultPage {
+  private readonly router = inject(Router);
   private readonly id = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? undefined)),
   );
@@ -70,6 +68,10 @@ export default class ResultPage {
       };
     });
   });
+
+  protected showRecommendation(id: string): Promise<boolean> {
+    return this.router.navigate(['/assessments', id, 'recommendation']);
+  }
 
   protected readonly levelName = levelName;
   protected readonly profileText = profileText;
