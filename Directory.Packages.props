@@ -42,6 +42,10 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <!-- Community package; snake_case naming. -->
     <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
+    <!-- Brief #17 (ADR-0009), Infrastructure only. Latest stable on 2026-12-07; the EF plugin needs
+         Npgsql.EntityFrameworkCore.PostgreSQL >= 9.0.1 and runs on 10.0.4. -->
+    <PackageVersion Include="Pgvector" Version="0.3.2" />
+    <PackageVersion Include="Pgvector.EntityFrameworkCore" Version="0.3.0" />
   </ItemGroup>
   <ItemGroup Label="Application">
     <!-- Brief #5: the only packages Application may reference (DI registration, LoggerMessage source generator).

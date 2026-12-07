@@ -7,6 +7,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="PdfPig" />
+    <PackageReference Include="Pgvector" />
+    <PackageReference Include="Pgvector.EntityFrameworkCore" />
   </ItemGroup>
 
   <ItemGroup>
@@ -17,6 +19,8 @@
   <ItemGroup>
     <!-- The dated instrument manifests, linked from samples/ (never copied); the startup import applies the newest. -->
     <EmbeddedResource Include="..\..\..\samples\instruments\vanguard-sample-*.json" LogicalName="VestAlign.Catalog.%(Filename)%(Extension)" Link="Catalog\Manifests\%(Filename)%(Extension)" />
+    <!-- The dated embeddings seeds (Brief #17), linked the same way; the startup import applies the newest. -->
+    <EmbeddedResource Include="..\..\..\samples\embeddings\prospectus-embeddings-*.json" LogicalName="VestAlign.Embeddings.%(Filename)%(Extension)" Link="Embeddings\Seeds\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

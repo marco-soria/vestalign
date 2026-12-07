@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using VestAlign.Application.Abstractions.Messaging;
 using VestAlign.Application.Features.Catalog;
 using VestAlign.Application.Features.Catalog.ImportCatalog;
+using VestAlign.Application.Features.Embeddings.ImportEmbeddingSeed;
 using VestAlign.Application.Messaging;
 
 namespace VestAlign.Application;
@@ -23,6 +24,7 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<ISender, Sender>();
         services.AddScoped<CatalogImporter>();
+        services.AddScoped<EmbeddingSeedImporter>();
         services.AddScoped<InstrumentStateChange>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));

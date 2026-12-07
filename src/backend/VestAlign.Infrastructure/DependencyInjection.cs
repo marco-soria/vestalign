@@ -6,12 +6,14 @@ using VestAlign.Application.Abstractions.Authentication;
 using VestAlign.Application.Abstractions.Persistence;
 using VestAlign.Application.Features.Assessments;
 using VestAlign.Application.Features.Catalog;
+using VestAlign.Application.Features.Embeddings;
 using VestAlign.Application.Features.Prospectuses;
 using VestAlign.Application.Features.Recommendations;
 using VestAlign.Application.Features.Users;
 using VestAlign.Infrastructure.Assessments;
 using VestAlign.Infrastructure.Authentication;
 using VestAlign.Infrastructure.Catalog;
+using VestAlign.Infrastructure.Embeddings;
 using VestAlign.Infrastructure.Persistence;
 using VestAlign.Infrastructure.Prospectuses;
 using VestAlign.Infrastructure.Recommendations;
@@ -52,6 +54,8 @@ public static class DependencyInjection
         builder.Services.AddScoped<IRecommendationRepository, RecommendationRepository>();
         builder.Services.AddScoped<IRecommendationReadService, RecommendationReadService>();
         builder.Services.AddSingleton<IPdfTextExtractor, PdfPigTextExtractor>();
+        builder.Services.AddSingleton<IEmbeddingSeedSource, EmbeddedEmbeddingSeedSource>();
+        builder.Services.AddScoped<IEmbeddingSeedRepository, EmbeddingSeedRepository>();
         // The only outbound client of the app (ADR-0007); the service defaults add the standard resilience handler.
         builder.Services.AddHttpClient<IProspectusFetcher, VanguardProspectusFetcher>()
             .ConfigurePrimaryHttpMessageHandler(VanguardProspectusFetcher.CreatePrimaryHandler);
@@ -61,7 +65,9 @@ public static class DependencyInjection
     /// <summary>Shared by the Api and the design-time factory, so migrations see the same model and history table.</summary>
     internal static void ConfigureDbContext(DbContextOptionsBuilder options, string connectionString) =>
         options
-            .UseNpgsql(connectionString, npgsql =>
-                npgsql.MigrationsHistoryTable(VestAlignDbContext.MigrationsHistoryTable, VestAlignDbContext.Schema))
+            .UseNpgsql(connectionString, npgsql => npgsql
+                .MigrationsHistoryTable(VestAlignDbContext.MigrationsHistoryTable, VestAlignDbContext.Schema)
+                // pgvector's type mapping and its type on the data source EF Core builds (ADR-0009).
+                .UseVector())
             .UseSnakeCaseNamingConvention();
 }
