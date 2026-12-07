@@ -5,7 +5,8 @@ namespace VestAlign.Infrastructure.Embeddings;
 
 /// <summary>
 /// One stored chunk vector (ADR-0009). The id's parts are columns too, so a query can match
-/// <see cref="DocumentHashPrefix"/> with the instrument's current document (stale vectors are skipped at query time).
+/// <see cref="DocumentHashPrefix"/> with the instrument's current document and <see cref="TextFingerprint"/> with the
+/// chunk rebuilt from it (stale vectors are skipped at query time).
 /// </summary>
 internal sealed class ProspectusChunkEmbedding
 {
@@ -18,6 +19,8 @@ internal sealed class ProspectusChunkEmbedding
     public required SectionKind Section { get; init; }
 
     public required int ChunkIndex { get; init; }
+
+    public required string TextFingerprint { get; init; }
 
     public required string Model { get; init; }
 

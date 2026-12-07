@@ -2,8 +2,8 @@ using VestAlign.Domain.Embeddings;
 
 namespace VestAlign.Application.Features.Embeddings;
 
-/// <summary>A validated chunk vector, ready to store.</summary>
-public sealed record ChunkVector(ChunkId Id, float[] Vector);
+/// <summary>A validated chunk vector and the fingerprint of the text it was computed from, ready to store.</summary>
+public sealed record ChunkVector(ChunkId Id, string Fingerprint, float[] Vector);
 
 /// <summary>A validated risk topic vector, ready to store.</summary>
 public sealed record TopicVector(string Code, float[] Vector);

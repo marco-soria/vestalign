@@ -504,6 +504,13 @@ namespace VestAlign.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("section");
 
+                    b.Property<string>("TextFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character(16)")
+                        .HasColumnName("text_fingerprint")
+                        .IsFixedLength();
+
                     b.Property<string>("Ticker")
                         .IsRequired()
                         .HasMaxLength(5)

@@ -14,22 +14,23 @@ public sealed class EmbeddingSeedReaderTests
     [Fact]
     public void Read_ValidSeed_ReadsEveryField()
     {
-        var seed = Read($$"""{{{Header}},"chunks":[{"id":"VTI:0123456789ab:PrincipalRisks:0","vector":"AAAA"}],"topics":[{"code":"Credit","vector":"BBBB"}]}""");
+        var seed = Read($$"""{{{Header}},"chunks":[{"id":"VTI:0123456789ab:PrincipalRisks:0","fingerprint":"0123456789abcdef","vector":"AAAA"}],"topics":[{"code":"Credit","vector":"BBBB"}]}""");
 
         Assert.Equal(
             new EmbeddingSeedHeader("nomic-embed-text:v1.5", "dd", 768, 1, 1,
                 new DateTimeOffset(2026, 12, 7, 10, 0, 0, TimeSpan.Zero), new DateOnly(2026, 12, 5)),
             seed.Header);
-        Assert.Equal(new SeedChunk("VTI:0123456789ab:PrincipalRisks:0", "AAAA"), Assert.Single(seed.Chunks));
+        Assert.Equal(new SeedChunk("VTI:0123456789ab:PrincipalRisks:0", "0123456789abcdef", "AAAA"), Assert.Single(seed.Chunks));
         Assert.Equal(new SeedTopic("Credit", "BBBB"), Assert.Single(seed.Topics));
     }
 
     [Theory]
     [InlineData("""{HEADER,"chunks":[],"topics":[],"text":"no"}""")]
-    [InlineData("""{HEADER,"chunks":[{"id":"x","vector":"AAAA","text":"no"}],"topics":[]}""")]
+    [InlineData("""{HEADER,"chunks":[{"id":"x","fingerprint":"0123456789abcdef","vector":"AAAA","text":"no"}],"topics":[]}""")]
     [InlineData("""{HEADER,"chunks":[]}""")]
-    [InlineData("""{HEADER,"chunks":[{"id":null,"vector":"AAAA"}],"topics":[]}""")]
+    [InlineData("""{HEADER,"chunks":[{"id":"x","fingerprint":null,"vector":"AAAA"}],"topics":[]}""")]
     [InlineData("""{HEADER,"Chunks":[],"topics":[]}""")]
+    [InlineData("""{HEADER,"chunks":[{"id":"x","vector":"AAAA"}],"topics":[]}""")]
     public void Read_NotStrictlyTheFormat_Throws(string json)
     {
         Assert.ThrowsAny<JsonException>(() => Read(json.Replace("HEADER", Header, StringComparison.Ordinal)));
@@ -47,7 +48,7 @@ public sealed class EmbeddingSeedReaderTests
     {
         var seed = new EmbeddingSeed(
             new EmbeddingSeedHeader("m", "d", 768, 1, 1, DateTimeOffset.UnixEpoch, new DateOnly(2026, 12, 5)),
-            [new SeedChunk("VTI:0123456789ab:PrincipalRisks:0", "AAAA")],
+            [new SeedChunk("VTI:0123456789ab:PrincipalRisks:0", "0123456789abcdef", "AAAA")],
             [new SeedTopic("Credit", "BBBB")]);
 
         var copy = Read(JsonSerializer.Serialize(seed, EmbeddingSeedReader.Options));

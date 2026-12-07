@@ -25,6 +25,7 @@ internal sealed class ProspectusChunkEmbeddingConfiguration : IEntityTypeConfigu
         builder.Property(e => e.Ticker).HasMaxLength(5);
         builder.Property(e => e.DocumentHashPrefix).HasMaxLength(DocumentHash.PrefixLength).IsFixedLength();
         builder.Property(e => e.Section).HasConversion<string>().HasMaxLength(EmbeddingColumns.EnumMaxLength);
+        builder.Property(e => e.TextFingerprint).HasMaxLength(ChunkFingerprint.Length).IsFixedLength();
         builder.Property(e => e.Embedding).HasColumnType(EmbeddingColumns.VectorType);
         // Cosine distance (ADR-0009): HNSW needs no training data and fits a few hundred rows.
         builder.HasIndex(e => e.Embedding).HasMethod("hnsw").HasOperators("vector_cosine_ops")

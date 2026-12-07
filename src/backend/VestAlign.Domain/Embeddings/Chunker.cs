@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using VestAlign.Domain.Catalog;
@@ -7,7 +8,11 @@ using VestAlign.Domain.Prospectuses;
 namespace VestAlign.Domain.Embeddings;
 
 /// <summary>One chunk of a prospectus section: its id and its text (never stored; recomputed from the section).</summary>
-public sealed record Chunk(ChunkId Id, string Text);
+public sealed record Chunk(ChunkId Id, string Text)
+{
+    /// <summary>The fingerprint of <see cref="Text"/>, stored with the chunk's vector instead of the text.</summary>
+    public string Fingerprint => ChunkFingerprint.Of(Text);
+}
 
 /// <summary>
 /// Cuts prospectus sections into chunks, pure and deterministic (ADR-0009). Each paragraph (text between blank lines) is
@@ -128,4 +133,44 @@ public static partial class Chunker
     /// <summary>The space after a sentence end; the split keeps the punctuation with its sentence.</summary>
     [GeneratedRegex(@"(?<=[.?!]) ")]
     private static partial Regex SentenceEnd();
+}
+
+/// <summary>
+/// The first 16 hex characters of the SHA-256 of a chunk's text (UTF-8, as the chunker normalized it). A seed vector
+/// counts only while its fingerprint matches the chunk rebuilt now: a change of the normalization or the cut rules moves
+/// chunk boundaries without changing the document hash, and must not attach a vector to other text.
+/// </summary>
+public static class ChunkFingerprint
+{
+    public const int Length = 16;
+
+    public static string Of(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..Length];
+    }
+
+    public static bool IsValid(string? value) => value is { Length: Length } && value.All(char.IsAsciiHexDigitLower);
+}
+
+/// <summary>A stored chunk vector's identity: its chunk id and its text fingerprint.</summary>
+public sealed record StoredChunk(string Id, string Fingerprint);
+
+/// <summary>The query-time rule for stored chunk vectors (ADR-0009, Brief #17).</summary>
+public static class UsableChunks
+{
+    /// <summary>
+    /// The ids of the stored chunks that match a chunk rebuilt now from the current documents with the current policy:
+    /// same id (so the same ticker, current document hash prefix, section and index) and same text fingerprint.
+    /// </summary>
+    public static IReadOnlySet<string> Ids(IEnumerable<Chunk> rebuilt, IEnumerable<StoredChunk> stored)
+    {
+        ArgumentNullException.ThrowIfNull(rebuilt);
+        ArgumentNullException.ThrowIfNull(stored);
+        var current = rebuilt.ToDictionary(c => c.Id.ToString(), c => c.Fingerprint, StringComparer.Ordinal);
+        return stored
+            .Where(s => current.TryGetValue(s.Id, out var fingerprint) && fingerprint == s.Fingerprint)
+            .Select(s => s.Id)
+            .ToHashSet(StringComparer.Ordinal);
+    }
 }

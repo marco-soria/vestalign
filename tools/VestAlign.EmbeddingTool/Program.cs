@@ -65,7 +65,7 @@ var now = time.GetUtcNow();
 var seed = new EmbeddingSeed(
     new EmbeddingSeedHeader(NomicEmbedder.ModelName, NomicEmbedder.ModelDigest, NomicEmbedder.Dimension, policy.Version,
         topics.Version, now, snapshot.SnapshotDate),
-    [.. chunks.Select((c, i) => new SeedChunk(c.Id.ToString(), VectorEncoding.Encode(chunkVectors[i])))],
+    [.. chunks.Select((c, i) => new SeedChunk(c.Id.ToString(), c.Fingerprint, VectorEncoding.Encode(chunkVectors[i])))],
     [.. topics.Topics.Select((t, i) => new SeedTopic(t.Code, VectorEncoding.Encode(topicVectors[i])))]);
 var check = EmbeddingSeedImporter.Parse(seed);
 if (check.IsFailure)

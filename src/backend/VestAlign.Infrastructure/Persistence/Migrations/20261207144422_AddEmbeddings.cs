@@ -42,6 +42,7 @@ namespace VestAlign.Infrastructure.Persistence.Migrations
                     document_hash_prefix = table.Column<string>(type: "character(12)", fixedLength: true, maxLength: 12, nullable: false),
                     section = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
                     chunk_index = table.Column<int>(type: "integer", nullable: false),
+                    text_fingerprint = table.Column<string>(type: "character(16)", fixedLength: true, maxLength: 16, nullable: false),
                     model = table.Column<string>(type: "text", nullable: false),
                     embedding = table.Column<Vector>(type: "vector(768)", nullable: false)
                 },

@@ -9,14 +9,16 @@ public sealed record EmbeddingSeedImportResult(string FileName, bool Imported, i
 
 /// <summary>
 /// Applies the shipped embeddings seed (Brief #17): validates it, then, when its file hash is new, replaces every stored
-/// vector in one transaction. Stale vectors are not filtered here: each keeps its document hash prefix and a query
-/// uses it only while it matches the instrument's current document (ADR-0009). The seed is validated even when it was
+/// vector in one transaction. Stale vectors are not filtered here: each keeps its document hash prefix and text
+/// fingerprint, and a query uses it only while both match the chunk rebuilt from the current document
+/// (<see cref="UsableChunks"/>, ADR-0009). The seed is validated even when it was
 /// already imported, so a broken file never goes unnoticed. Callers serialise imports (the startup advisory lock).
 /// </summary>
 public sealed class EmbeddingSeedImporter(IEmbeddingSeedRepository repository, TimeProvider time)
 {
     public const string DimensionMismatchCode = "Embeddings.DimensionMismatch";
-    public const string VersionUnknownCode = "Embeddings.VersionUnknown";
+    public const string VersionMismatchCode = "Embeddings.VersionMismatch";
+    public const string FingerprintInvalidCode = "Embeddings.FingerprintInvalid";
     public const string VectorInvalidCode = "Embeddings.VectorInvalid";
     public const string DuplicateCode = "Embeddings.Duplicate";
     public const string TopicUnknownCode = "Embeddings.TopicUnknown";
@@ -62,15 +64,18 @@ public sealed class EmbeddingSeedImporter(IEmbeddingSeedRepository repository, T
             return new ValidationError(errors);
         }
 
-        if (ChunkingPolicies.Find(header.ChunkingPolicyVersion) is null)
+        // The Api rebuilds chunks and topics with the policies in code: a seed of other versions would not match them.
+        if (header.ChunkingPolicyVersion != ChunkingPolicies.Current.Version)
         {
-            errors.Add(new FieldError("header.chunkingPolicyVersion", VersionUnknownCode, "No chunking policy has this version."));
+            errors.Add(new FieldError("header.chunkingPolicyVersion", VersionMismatchCode,
+                "The chunking policy version differs from the current one; regenerate the seed."));
         }
 
-        var topicSet = RiskTopics.Find(header.RiskTopicsVersion);
+        var topicSet = header.RiskTopicsVersion == RiskTopics.Current.Version ? RiskTopics.Current : null;
         if (topicSet is null)
         {
-            errors.Add(new FieldError("header.riskTopicsVersion", VersionUnknownCode, "No risk topic list has this version."));
+            errors.Add(new FieldError("header.riskTopicsVersion", VersionMismatchCode,
+                "The risk topic list version differs from the current one; regenerate the seed."));
         }
 
         if (seed.Chunks is not { Count: > 0 })
@@ -94,10 +99,16 @@ public sealed class EmbeddingSeedImporter(IEmbeddingSeedRepository repository, T
                 errors.Add(new FieldError(field + "id", DuplicateCode, "The id is listed more than once."));
             }
 
-            var vector = Decode(errors, field, entry.Vector);
-            if (id.IsSuccess && vector is not null)
+            var fingerprintValid = ChunkFingerprint.IsValid(entry.Fingerprint);
+            if (!fingerprintValid)
             {
-                chunks.Add(new ChunkVector(id.Value, vector));
+                errors.Add(new FieldError(field + "fingerprint", FingerprintInvalidCode, "A fingerprint is 16 lower-case hex characters."));
+            }
+
+            var vector = Decode(errors, field, entry.Vector);
+            if (id.IsSuccess && fingerprintValid && vector is not null)
+            {
+                chunks.Add(new ChunkVector(id.Value, entry.Fingerprint, vector));
             }
         }
 

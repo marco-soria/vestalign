@@ -154,8 +154,10 @@ pwsh scripts/dev-session.ps1 -Stop
 - It writes the file with today's UTC date. Commit it, restart the Api and check the log line
   `Embeddings seed ... imported: N chunk vector(s), 8 topic vector(s)`. Delete an older seed in the same commit, or
   keep it: the Api always imports the newest by date.
-- A vector counts only while its document hash prefix matches the instrument's current document. A refreshed prospectus
-  makes that fund's vectors stale until the seed is regenerated.
+- A vector counts only while its document hash prefix and its text fingerprint match the chunk rebuilt from the
+  instrument's current document. A refreshed prospectus, or a change of the normalization or cut rules, makes the
+  affected vectors stale until the seed is regenerated. The Api refuses a seed of another chunking policy or risk topic
+  version.
 - A model with another dimension needs a migration first; the importer rejects the seed otherwise.
 
 ## End-to-end tests (Playwright, from Brief #10)

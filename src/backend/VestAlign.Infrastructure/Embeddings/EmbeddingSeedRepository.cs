@@ -32,6 +32,7 @@ internal sealed class EmbeddingSeedRepository(VestAlignDbContext db) : IEmbeddin
                 DocumentHashPrefix = c.Id.HashPrefix,
                 Section = c.Id.Section,
                 ChunkIndex = c.Id.Index,
+                TextFingerprint = c.Fingerprint,
                 Model = import.Model,
                 Embedding = new Vector(c.Vector),
             }));

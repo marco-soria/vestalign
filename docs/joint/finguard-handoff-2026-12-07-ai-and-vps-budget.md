@@ -26,7 +26,7 @@ inference on 2 shared vCPUs would slow both apis. Dokploy or other tooling chose
 | ID | Request | Reason |
 | --- | --- | --- |
 | VA-AR-001 | (unchanged) Shared PostgreSQL 18 from `pgvector/pgvector:pg18-*`, pinned by digest | VestAlign needs pgvector; superset of `postgres:18` |
-| VA-AR-003 | The V2 bootstrap creates the `vector` extension in the `vestalign` database as a superuser before the VestAlign api starts | `vector` is not a trusted extension; the `vestalign` login role is not a superuser. VestAlign's migration only runs `CREATE EXTENSION IF NOT EXISTS vector` |
+| VA-AR-003 | The V2 bootstrap creates the `vector` extension in schema `public` of the `vestalign` database (`CREATE EXTENSION vector SCHEMA public`) as a superuser before the VestAlign api starts | `vector` is not a trusted extension; the `vestalign` login role is not a superuser. VestAlign's migration only runs `CREATE EXTENSION IF NOT EXISTS vector` |
 | VA-AR-004 | In "Open for Phase 6", replace "a small local model" with "precomputed offline": AI options become **off (template only)**, **precomputed offline** (generated on the developer machine with any model, reviewed, shipped as data), or **a hosted API**. Add to row 12: "no model container on the VPS" | Section 2: a model on a 4 GiB VPS does not fit the budget |
 
 ## 4. Question for FinGuard: AI at runtime or precomputed?

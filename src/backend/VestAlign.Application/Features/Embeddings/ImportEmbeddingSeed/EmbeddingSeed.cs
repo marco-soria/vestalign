@@ -16,8 +16,11 @@ public sealed record EmbeddingSeedHeader(
     DateTimeOffset CreatedAt,
     DateOnly CatalogSnapshotDate);
 
-/// <summary>One prospectus chunk: its id (<c>ticker:hashPrefix:section:index</c>) and its vector.</summary>
-public sealed record SeedChunk(string Id, string Vector);
+/// <summary>
+/// One prospectus chunk: its id (<c>ticker:hashPrefix:section:index</c>), the fingerprint of its text (16 hex characters
+/// of SHA-256, never the text) and its vector.
+/// </summary>
+public sealed record SeedChunk(string Id, string Fingerprint, string Vector);
 
 /// <summary>One risk topic of the seed's topic list: its code and the vector of its query text.</summary>
 public sealed record SeedTopic(string Code, string Vector);

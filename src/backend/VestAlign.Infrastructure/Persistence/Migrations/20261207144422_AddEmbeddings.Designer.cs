@@ -14,7 +14,7 @@ using VestAlign.Infrastructure.Persistence;
 namespace VestAlign.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(VestAlignDbContext))]
-    [Migration("20261207143142_AddEmbeddings")]
+    [Migration("20261207144422_AddEmbeddings")]
     partial class AddEmbeddings
     {
         /// <inheritdoc />
@@ -506,6 +506,13 @@ namespace VestAlign.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("section");
+
+                    b.Property<string>("TextFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character(16)")
+                        .HasColumnName("text_fingerprint")
+                        .IsFixedLength();
 
                     b.Property<string>("Ticker")
                         .IsRequired()

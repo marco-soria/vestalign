@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using VestAlign.Api.Authentication;
 using VestAlign.Application.Features.Prospectuses;
+using VestAlign.Domain.Embeddings;
 using VestAlign.Domain.Prospectuses;
 using VestAlign.Tests.Shared;
 
@@ -172,6 +173,34 @@ public sealed class EmbeddingImportTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task UsableChunks_StoredFingerprintOfOtherText_ExcludesOnlyThatChunk()
+    {
+        var connection = await TestDatabase.CreateAsync(postgres.ConnectionString, _ct);
+        IReadOnlyList<Chunk> rebuilt;
+        await using (var ingest = EntraTokens.CreateFactory(connection, EmbeddingSeeds.Ship(null)))
+        {
+            using var admin = EntraTokens.CreateClient(ingest, EntraTokens.CreateToken(
+                DevIdentities.Admin.ObjectId, role: AuthorizationPolicies.CatalogAdminRole));
+            (await UploadAsync(admin, SyntheticProspectusPdf.Build(SyntheticProspectusPdf.EtfLines))).Dispose();
+            rebuilt = await RebuildAsync(ingest);
+        }
+
+        // The seed was computed from the same document, but its first chunk from text the code no longer produces
+        // (as after a change of the normalization or the cut rules).
+        var seed = EmbeddingSeeds.Create(HashA, [.. rebuilt.Select((c, i) =>
+            (c.Id.ToString(), i == 0 ? ChunkFingerprint.Of(c.Text + " (old cut)") : c.Fingerprint, EmbeddingSeeds.Axis(2 * i)))]);
+        await using var factory = new VestAlignApiFactory(connection, configure: EmbeddingSeeds.Ship(seed));
+        _ = factory.Server;
+        var stored = await StoredChunksAsync(connection);
+
+        var usable = UsableChunks.Ids(await RebuildAsync(factory), stored);
+
+        Assert.True(rebuilt.Count >= 2, "The synthetic prospectus must give at least two chunks.");
+        Assert.Equal(rebuilt.Count, stored.Count);
+        Assert.Equal(rebuilt.Skip(1).Select(c => c.Id.ToString()).Order(StringComparer.Ordinal), usable.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task GetCurrentSectionsAsync_CurrentDocument_ReturnsTickerHashAndOnlyTheAskedSections()
     {
         var etfPdf = SyntheticProspectusPdf.Build(SyntheticProspectusPdf.EtfLines);
@@ -190,6 +219,30 @@ public sealed class EmbeddingImportTests(PostgresFixture postgres)
         Assert.Equal(("VTI", DocumentHash.Of(etfPdf)), (document.Ticker.Value, document.Hash));
         Assert.Equal([SectionKind.InvestmentObjective, SectionKind.PrincipalRisks], document.Sections.Keys.Order());
         Assert.All(document.Sections.Values, text => Assert.False(string.IsNullOrWhiteSpace(text)));
+    }
+
+    /// <summary>The chunks the Api rebuilds now from the current documents with the current policy.</summary>
+    private async Task<IReadOnlyList<Chunk>> RebuildAsync(VestAlignApiFactory factory)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var documents = await scope.ServiceProvider.GetRequiredService<IProspectusReadService>()
+            .GetCurrentSectionsAsync(ChunkingPolicies.Current.Sections, _ct);
+        return [.. documents.SelectMany(d => Chunker.Chunk(ChunkingPolicies.Current, d.Ticker, d.Hash, d.Sections))];
+    }
+
+    private async Task<List<StoredChunk>> StoredChunksAsync(string connection)
+    {
+        await using var db = new NpgsqlConnection(connection);
+        await db.OpenAsync(_ct);
+        await using var command = new NpgsqlCommand("SELECT chunk_id, text_fingerprint FROM vestalign.prospectus_chunk_embeddings", db);
+        await using var reader = await command.ExecuteReaderAsync(_ct);
+        var rows = new List<StoredChunk>();
+        while (await reader.ReadAsync(_ct))
+        {
+            rows.Add(new StoredChunk(reader.GetString(0), reader.GetString(1)));
+        }
+
+        return rows;
     }
 
     /// <summary>A database owned by a new login role that is not a superuser; the extension optionally created first.</summary>

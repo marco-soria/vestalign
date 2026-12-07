@@ -21,12 +21,18 @@ internal static class EmbeddingSeeds
         return vector;
     }
 
-    /// <summary>A seed with the given chunks (id, vector) and every V1 topic on its own axis from 700 up.</summary>
+    /// <summary>
+    /// A seed with the given chunks and every V1 topic on its own axis from 700 up. Without a fingerprint a chunk gets a
+    /// placeholder one (of its id) for tests that do not rebuild chunk text.
+    /// </summary>
     public static EmbeddingSeedFile Create(string fileHash, params (string Id, float[] Vector)[] chunks) =>
+        Create(fileHash, [.. chunks.Select(c => (c.Id, ChunkFingerprint.Of(c.Id), c.Vector))]);
+
+    public static EmbeddingSeedFile Create(string fileHash, IReadOnlyList<(string Id, string Fingerprint, float[] Vector)> chunks) =>
         new($"prospectus-embeddings-{fileHash[..4]}.json", fileHash, new EmbeddingSeed(
             new EmbeddingSeedHeader(Model, new string('d', 64), EmbeddingModelInfo.StoredDimension, 1, 1,
                 new DateTimeOffset(2026, 12, 7, 0, 0, 0, TimeSpan.Zero), new DateOnly(2026, 12, 5)),
-            [.. chunks.Select(c => new SeedChunk(c.Id, VectorEncoding.Encode(c.Vector)))],
+            [.. chunks.Select(c => new SeedChunk(c.Id, c.Fingerprint, VectorEncoding.Encode(c.Vector)))],
             [.. RiskTopics.V1.Topics.Select((t, i) => new SeedTopic(t.Code, VectorEncoding.Encode(Axis(700 + i))))]));
 
     public static Action<IWebHostBuilder> Ship(EmbeddingSeedFile? seed) =>
