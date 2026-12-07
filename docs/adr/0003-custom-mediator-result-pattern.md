@@ -1,6 +1,6 @@
 # ADR-0003: Custom mediator, CQRS and the Result pattern
 
-- Status: Accepted
+- Status: Accepted, amended
 - Date: 2026-12-05
 
 ## Context
@@ -28,3 +28,7 @@ for a broker or outbox. MediatR changed to a commercial license; a small mediato
 - MediatR: rejected (license, dependency for a small surface).
 - Wolverine: rejected, no messaging needs; already shown in FinGuard.
 - Source-generated mediator libraries: rejected for now, extra dependency for little gain.
+
+## Amendments
+- 2026-12-06 — VA-D-220: handlers that need the commit outcome (concurrency → 412, new ETag) may call SaveChanges
+  explicitly; the UnitOfWork behavior then has nothing to save, and domain events are dispatched once (Brief #13).
