@@ -1,5 +1,6 @@
 using VestAlign.Domain.Assessments;
 using VestAlign.Domain.Catalog;
+using VestAlign.Domain.Citations;
 using VestAlign.Domain.Recommendations;
 using VestAlign.Domain.Suitability;
 using VestAlign.Domain.Users;
@@ -77,7 +78,7 @@ public sealed class GoldenRecommendationTests
     internal static Recommendation Create(ProfileLevel level, HorizonBand band, int year = EvaluationYear, int inactiveSkipped = 0)
     {
         var parameters = SuitabilityPolicies.V1.ParametersFor(level);
-        return Recommendation.Create(
+        var draft = Recommendation.Evaluate(
             new UserId(Guid.CreateVersion7()),
             AssessmentId.New(),
             1,
@@ -88,6 +89,9 @@ public sealed class GoldenRecommendationTests
             TestSnapshots.Seed,
             inactiveSkipped,
             new DateTimeOffset(2026, 12, 6, 10, 0, 0, TimeSpan.Zero));
+        return draft.Cite(
+            CitationPolicies.V1, new Dictionary<Guid, CitedDocument>(),
+            TestSnapshots.Seed.ToDictionary(i => i.Ticker, i => $"https://example.test/{i.Ticker}.pdf"));
     }
 
     internal static IEnumerable<string> Recommended(Recommendation recommendation) =>

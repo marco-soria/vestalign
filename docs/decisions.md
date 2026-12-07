@@ -4,6 +4,44 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-07 (Brief #15 execution: deterministic prospectus citations in the recommendation snapshot)
+
+Brief #15 executed on `feat/citations`. Every recommended instrument (primary pick and shortlist) now carries two
+citations, `Investment Objective` then `Principal Risks`, built by rule when the recommendation is created and stored in
+its immutable snapshot. Owner approved the plan as presented. Tests: 753 (Domain 348, Application 144, Infrastructure
+60, Api integration 177, Architecture 10, AppHost 14); 37 new.
+
+### Planning decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-241 | Citations are built when a recommendation is created, from the prospectus document id captured in its snapshot (VA-D-227), and stored in the snapshot. A prospectus ingested later never changes an existing recommendation. Recommendations created before Brief #15 have no stored citations: `citations: null` per instrument and `Notice.CitationsUnavailable` (development data only) | ADR-0007 amendment |
+| VA-D-242 | Citation policy v1 in code (`CitationPolicies.V1`, same pattern as the other policies): sections `InvestmentObjective` then `PrincipalRisks`; excerpt limit 500 characters; minimum 200 characters kept by a sentence-end cut. Its version is stored per recommendation (`citation_policy_version`, nullable for old rows) | Baseline 5 item 5 |
+| VA-D-243 | Excerpt rule (pure, `ExcerptBuilder`): join a word hyphenated across a line break only when the hyphen ends a line, collapse whitespace; keep the text whole when it fits; else cut at the last `. ` / `? ` / `! ` at or before the limit when that keeps at least 200 characters, else at the last space before the limit, and append `…` with `truncated: true`. Never cut inside a word, except a single token longer than the limit, cut at the limit without splitting a surrogate pair | At most 501 characters |
+| VA-D-244 | Missing data is a status code, not an error: no document captured → `Citation.ProspectusNotIngested` (only the summary prospectus link); section missing in the document → `Citation.SectionMissing`; otherwise `Citation.Included` | |
+| VA-D-245 | Excerpts are public only through the owner's recommendation; the section text endpoint stays admin-only. A foreign assessment id answers 404 with no excerpt (tested) | VA-D-236 |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-246 | `Recommendation.Create` is split in two: `Recommendation.Evaluate(...)` ranks and returns a `RecommendationDraft` that names the recommended instruments; `draft.Cite(policy, documents, summaryProspectusUrls)` builds the citations and returns the aggregate. Sections can only be read once the ranking is known, and the aggregate still has no mutators | Domain golden helper updated |
+| VA-D-247 | `RankedInstrument` gains `citations` (nullable, so old jsonb rows read back as null); `Citation` is a record `{ section, status, excerpt, truncated, document: { id, hashPrefix, ingestedAt, pageCount, source }, summaryProspectusUrl }` with no dictionaries, so jsonb key reordering cannot change it and `POST` / `GET` return identical JSON (tested byte for byte). `source` is the fetched URL or `Uploaded` | |
+| VA-D-248 | `citationPolicyVersion` is a top-level response field as the brief specifies, not part of `policyVersions`. `Notice.CitationsUnavailable` is added on read when the version is null and is never stored. The citation attribution sentence is always appended to `attribution` | |
+| VA-D-249 | `IProspectusReadService.GetSectionsAsync(documentIds, kinds)` reads the given documents whether current or not (older documents are kept, VA-D-180), with only the requested section kinds, in one query; it skips the query for an empty id set. The handler calls it once, with the documents of the primary pick and the shortlist only. A captured document that the query does not return is a programming fault (`InvalidOperationException`), not a status | |
+| VA-D-250 | The summary prospectus URL comes from the cached active catalog at creation and is stored in each citation; `InstrumentSnapshot` is unchanged | |
+| VA-D-251 | Commit plan deviation: the response record changes (`citationPolicyVersion`, notice, attribution) went into commit 3 with the handler, because its unit tests read them; commit 4 updates the endpoint summaries only | |
+| VA-D-252 | The citation integration tests run each on its own database (`TestDatabase.CreateAsync`), so their uploads do not reach the golden-case tests on the shared database. Synthetic prospectuses are built with PdfPig's builder from invented text | No Vanguard text |
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-028 | Excerpts are frozen at creation: a section boundary error of the splitter (VA-R-003) is kept in that recommendation permanently, even after a better ingestion | Accepted: immutability is the rule; a new assessment gets new citations |
+
+### Open questions
+None.
+
+### Next step
+Owner: push `feat/citations`, open the PR, merge. Then Brief #16 (recommendation UI, rendering the citations).
+
 ## Delta 2026-12-07 (Brief #14 execution: eligibility, ranking and recommendation snapshots)
 
 Brief #14 executed on `feat/recommendation-engine`. It adds the pure eligibility evaluator and ranker

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using VestAlign.Application.Features.Prospectuses;
 using VestAlign.Domain.Catalog;
+using VestAlign.Domain.Citations;
 using VestAlign.Domain.Prospectuses;
 using VestAlign.Infrastructure.Persistence;
 
@@ -27,6 +28,37 @@ internal sealed class ProspectusReadService(VestAlignDbContext db) : IProspectus
             .ToListAsync(cancellationToken);
         var wanted = tickers.ToHashSet(StringComparer.Ordinal);
         return rows.Where(r => wanted.Contains(r.Ticker.Value)).ToDictionary(r => r.Ticker.Value, r => r.Id.Value, StringComparer.Ordinal);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, CitedDocument>> GetSectionsAsync(
+        IReadOnlyCollection<Guid> documentIds, IReadOnlyCollection<SectionKind> kinds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(documentIds);
+        ArgumentNullException.ThrowIfNull(kinds);
+        if (documentIds.Count == 0)
+        {
+            return new Dictionary<Guid, CitedDocument>();
+        }
+
+        var ids = documentIds.Select(id => new ProspectusDocumentId(id)).ToList();
+        var wanted = kinds.ToList();
+        var rows = await db.Set<ProspectusDocument>().AsNoTracking()
+            .Where(d => ids.Contains(d.Id))
+            .Select(d => new
+            {
+                d.Id,
+                d.Hash,
+                d.IngestedAt,
+                d.PageCount,
+                d.Source,
+                Sections = d.Sections.Where(s => wanted.Contains(s.Kind)).Select(s => new { s.Kind, s.Text }).ToList(),
+            })
+            .ToListAsync(cancellationToken);
+        return rows.ToDictionary(
+            r => r.Id.Value,
+            r => new CitedDocument(
+                new CitationDocument(r.Id.Value, r.Hash.Prefix, r.IngestedAt, r.PageCount, CitationDocument.SourceOf(r.Source)),
+                r.Sections.ToDictionary(s => s.Kind, s => s.Text)));
     }
 
     public async Task<ProspectusSectionResponse?> GetCurrentSectionAsync(Ticker ticker, SectionKind kind, CancellationToken cancellationToken)

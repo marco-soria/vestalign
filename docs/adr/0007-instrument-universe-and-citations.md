@@ -42,3 +42,6 @@ model. US fund summary prospectuses follow the fixed section structure of Form N
   upload), ingestion time and extracted sections; the file can be fetched again (Brief #12).
 - 2026-12-07 — VA-D-180: one current document per instrument. A new hash becomes current; older documents and their
   sections are kept, marked not current, because recommendation snapshots may cite them (Brief #12).
+- 2026-12-07 — VA-D-241: citations are built when a recommendation is created, from the document captured then, and
+  stored in the immutable snapshot with the citation policy version; a later ingestion never changes them. Excerpts
+  follow citation policy v1 (baseline 5 item 5) (Brief #15).

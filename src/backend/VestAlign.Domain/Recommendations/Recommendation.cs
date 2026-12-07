@@ -1,5 +1,6 @@
 using VestAlign.Domain.Assessments;
 using VestAlign.Domain.Catalog;
+using VestAlign.Domain.Citations;
 using VestAlign.Domain.Common;
 using VestAlign.Domain.Suitability;
 using VestAlign.Domain.Users;
@@ -39,7 +40,7 @@ public sealed class Recommendation : AggregateRoot
     private Recommendation(
         RecommendationId id, UserId ownerId, AssessmentId assessmentId, DateTimeOffset createdAt, int evaluationYear,
         int suitabilityPolicyVersion, int catalogPolicyVersion, DateOnly catalogSnapshotDate, RecommendationProfile profile,
-        RecommendationDetails details)
+        RecommendationDetails details, int? citationPolicyVersion)
     {
         Id = id;
         OwnerId = ownerId;
@@ -51,6 +52,7 @@ public sealed class Recommendation : AggregateRoot
         CatalogSnapshotDate = catalogSnapshotDate;
         Profile = profile;
         Details = details;
+        CitationPolicyVersion = citationPolicyVersion;
         PrimaryTicker = details.Primary?.Instrument.Ticker;
     }
 
@@ -82,8 +84,15 @@ public sealed class Recommendation : AggregateRoot
 
     public RecommendationDetails Details { get; private set; }
 
-    /// <summary>Evaluates <paramref name="activeInstruments"/> against <paramref name="profile"/>, ranks the eligible ones and freezes the result.</summary>
-    public static Recommendation Create(
+    /// <summary>Null only for recommendations created before citations (Brief #15): they have no stored citations.</summary>
+    public int? CitationPolicyVersion { get; private set; }
+
+    /// <summary>
+    /// Evaluates <paramref name="activeInstruments"/> against <paramref name="profile"/> and ranks the eligible ones. The
+    /// draft names the recommended instruments, whose prospectus sections the caller reads before it freezes the result
+    /// with <see cref="RecommendationDraft.Cite"/>.
+    /// </summary>
+    public static RecommendationDraft Evaluate(
         UserId ownerId,
         AssessmentId assessmentId,
         int suitabilityPolicyVersion,
@@ -112,8 +121,50 @@ public sealed class Recommendation : AggregateRoot
             new RecommendationCounts(outcomes.Count, eligibleTickers.Count, inactiveSkipped),
             ranking.Primary is null ? [RecommendationReasonCodes.NoPrimaryPick] : []);
 
-        return new Recommendation(
+        return new RecommendationDraft(new Recommendation(
             RecommendationId.New(), ownerId, assessmentId, createdAt, evaluationYear, suitabilityPolicyVersion,
-            catalogPolicy.Version, catalogSnapshotDate, profile, details);
+            catalogPolicy.Version, catalogSnapshotDate, profile, details, null));
+    }
+
+    internal Recommendation WithCitations(CitationPolicy policy, Func<InstrumentSnapshot, IReadOnlyList<Citation>> cite)
+    {
+        RankedInstrument Cited(RankedInstrument ranked) => ranked with { Citations = cite(ranked.Instrument) };
+        var details = Details with { Primary = Details.Primary is { } primary ? Cited(primary) : null, Shortlist = [.. Details.Shortlist.Select(Cited)] };
+        return new Recommendation(
+            Id, OwnerId, AssessmentId, CreatedAt, EvaluationYear, SuitabilityPolicyVersion, CatalogPolicyVersion,
+            CatalogSnapshotDate, Profile, details, policy.Version);
+    }
+}
+
+/// <summary>A ranked recommendation that still needs its citations; only <see cref="Cite"/> makes the aggregate.</summary>
+public sealed class RecommendationDraft
+{
+    private readonly Recommendation _uncited;
+
+    internal RecommendationDraft(Recommendation uncited) => _uncited = uncited;
+
+    /// <summary>The primary pick, then the shortlist in order: the instruments that get citations.</summary>
+    public IReadOnlyList<InstrumentSnapshot> Recommended =>
+        [.. (_uncited.Details.Primary is { } primary ? [primary] : Array.Empty<RankedInstrument>()).Concat(_uncited.Details.Shortlist).Select(r => r.Instrument)];
+
+    /// <summary>
+    /// Builds the citations of every recommended instrument from the document captured in its snapshot. Every captured
+    /// document must be in <paramref name="documents"/> and every recommended ticker in
+    /// <paramref name="summaryProspectusUrls"/>; a gap is a programming fault.
+    /// </summary>
+    public Recommendation Cite(
+        CitationPolicy policy, IReadOnlyDictionary<Guid, CitedDocument> documents, IReadOnlyDictionary<string, string> summaryProspectusUrls)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        ArgumentNullException.ThrowIfNull(documents);
+        ArgumentNullException.ThrowIfNull(summaryProspectusUrls);
+        return _uncited.WithCitations(policy, instrument => Citation.For(
+            policy,
+            summaryProspectusUrls[instrument.Ticker],
+            instrument.ProspectusDocumentId is { } id
+                ? documents.TryGetValue(id, out var document)
+                    ? document
+                    : throw new InvalidOperationException("A captured prospectus document was not read.")
+                : null));
     }
 }
