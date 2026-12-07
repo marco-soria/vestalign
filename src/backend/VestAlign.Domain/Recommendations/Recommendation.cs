@@ -1,0 +1,119 @@
+using VestAlign.Domain.Assessments;
+using VestAlign.Domain.Catalog;
+using VestAlign.Domain.Common;
+using VestAlign.Domain.Suitability;
+using VestAlign.Domain.Users;
+
+namespace VestAlign.Domain.Recommendations;
+
+public readonly record struct RecommendationId(Guid Value)
+{
+    public static RecommendationId New() => new(Guid.CreateVersion7());
+}
+
+/// <summary>The profile a recommendation was computed for, copied from the assessment.</summary>
+public sealed record RecommendationProfile(ProfileLevel Level, HorizonBand HorizonBand, int MaxInstrumentRisk, decimal TargetEquityShare);
+
+public sealed record RecommendationCounts(int Evaluated, int Eligible, int InactiveSkipped);
+
+/// <summary>
+/// The ranked result: primary pick (null when none), shortlist in order, the outcome of every evaluated instrument by
+/// ticker (eligibility reasons, plus why an eligible instrument was not listed), counts and notice codes.
+/// </summary>
+public sealed record RecommendationDetails(
+    RankedInstrument? Primary,
+    IReadOnlyList<RankedInstrument> Shortlist,
+    IReadOnlyList<InstrumentOutcome> Outcomes,
+    RecommendationCounts Counts,
+    IReadOnlyList<string> Notices);
+
+/// <summary>
+/// The immutable recommendation snapshot of one assessment (baseline 5): instrument attributes, policy versions,
+/// catalog snapshot date and evaluation year are copied, so it reads the same after the catalog changes. No mutators;
+/// a new recommendation needs a new assessment.
+/// </summary>
+public sealed class Recommendation : AggregateRoot
+{
+    public static readonly Error NotFound = Error.NotFound("Recommendation.NotFound", "The recommendation does not exist.");
+
+    private Recommendation(
+        RecommendationId id, UserId ownerId, AssessmentId assessmentId, DateTimeOffset createdAt, int evaluationYear,
+        int suitabilityPolicyVersion, int catalogPolicyVersion, DateOnly catalogSnapshotDate, RecommendationProfile profile,
+        RecommendationDetails details)
+    {
+        Id = id;
+        OwnerId = ownerId;
+        AssessmentId = assessmentId;
+        CreatedAt = createdAt;
+        EvaluationYear = evaluationYear;
+        SuitabilityPolicyVersion = suitabilityPolicyVersion;
+        CatalogPolicyVersion = catalogPolicyVersion;
+        CatalogSnapshotDate = catalogSnapshotDate;
+        Profile = profile;
+        Details = details;
+        PrimaryTicker = details.Primary?.Instrument.Ticker;
+    }
+
+#pragma warning disable CS8618 // EF Core materialises through this constructor and sets every property.
+    private Recommendation()
+    {
+    }
+#pragma warning restore CS8618
+
+    public RecommendationId Id { get; private set; }
+
+    public UserId OwnerId { get; private set; }
+
+    public AssessmentId AssessmentId { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public int EvaluationYear { get; private set; }
+
+    public int SuitabilityPolicyVersion { get; private set; }
+
+    public int CatalogPolicyVersion { get; private set; }
+
+    public DateOnly CatalogSnapshotDate { get; private set; }
+
+    public RecommendationProfile Profile { get; private set; }
+
+    public string? PrimaryTicker { get; private set; }
+
+    public RecommendationDetails Details { get; private set; }
+
+    /// <summary>Evaluates <paramref name="activeInstruments"/> against <paramref name="profile"/>, ranks the eligible ones and freezes the result.</summary>
+    public static Recommendation Create(
+        UserId ownerId,
+        AssessmentId assessmentId,
+        int suitabilityPolicyVersion,
+        RecommendationProfile profile,
+        CatalogPolicy catalogPolicy,
+        DateOnly catalogSnapshotDate,
+        int evaluationYear,
+        IReadOnlyCollection<InstrumentSnapshot> activeInstruments,
+        int inactiveSkipped,
+        DateTimeOffset createdAt)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(catalogPolicy);
+        ArgumentNullException.ThrowIfNull(activeInstruments);
+
+        var outcomes = EligibilityEvaluator.Evaluate(
+            profile.MaxInstrumentRisk, profile.HorizonBand, catalogPolicy, evaluationYear, activeInstruments);
+        var eligibleTickers = outcomes.Where(o => o.Eligible).Select(o => o.Ticker).ToHashSet(StringComparer.Ordinal);
+        var ranking = Ranker.Rank(
+            activeInstruments.Where(i => eligibleTickers.Contains(i.Ticker)), profile.MaxInstrumentRisk, profile.TargetEquityShare);
+
+        var details = new RecommendationDetails(
+            ranking.Primary,
+            ranking.Shortlist,
+            [.. outcomes.Select(o => ranking.NotListed.TryGetValue(o.Ticker, out var reason) ? o with { Reasons = [.. o.Reasons, reason] } : o)],
+            new RecommendationCounts(outcomes.Count, eligibleTickers.Count, inactiveSkipped),
+            ranking.Primary is null ? [RecommendationReasonCodes.NoPrimaryPick] : []);
+
+        return new Recommendation(
+            RecommendationId.New(), ownerId, assessmentId, createdAt, evaluationYear, suitabilityPolicyVersion,
+            catalogPolicy.Version, catalogSnapshotDate, profile, details);
+    }
+}

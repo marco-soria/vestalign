@@ -27,4 +27,7 @@ public interface ICatalogReadService
 
     /// <summary>Every active instrument, by ticker.</summary>
     Task<IReadOnlyList<InstrumentDetail>> ListActiveAsync(CancellationToken cancellationToken);
+
+    /// <summary>How many instruments are inactive (not evaluated by a recommendation).</summary>
+    Task<int> CountInactiveAsync(CancellationToken cancellationToken);
 }

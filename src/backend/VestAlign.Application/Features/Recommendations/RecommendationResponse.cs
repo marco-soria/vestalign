@@ -1,0 +1,48 @@
+using VestAlign.Domain.Catalog;
+using VestAlign.Domain.Recommendations;
+
+namespace VestAlign.Application.Features.Recommendations;
+
+/// <summary>
+/// A recommendation snapshot: codes and numbers only, never sentences (ADR-0002); the SPA renders the wording. The
+/// attribution names the catalog snapshot the recommendation was computed from.
+/// </summary>
+public sealed record RecommendationResponse(
+    Guid Id,
+    Guid AssessmentId,
+    DateTimeOffset CreatedAt,
+    RecommendationProfile Profile,
+    int EvaluationYear,
+    PolicyVersions PolicyVersions,
+    DateOnly CatalogSnapshotDate,
+    RankedInstrument? Primary,
+    IReadOnlyList<RankedInstrument> Shortlist,
+    IReadOnlyList<string> Notices,
+    RecommendationCounts Counts,
+    IReadOnlyList<InstrumentOutcome> Outcomes,
+    string Attribution,
+    string Disclaimer)
+{
+    public static RecommendationResponse From(Recommendation recommendation)
+    {
+        ArgumentNullException.ThrowIfNull(recommendation);
+        var details = recommendation.Details;
+        return new RecommendationResponse(
+            recommendation.Id.Value,
+            recommendation.AssessmentId.Value,
+            recommendation.CreatedAt,
+            recommendation.Profile,
+            recommendation.EvaluationYear,
+            new PolicyVersions(recommendation.SuitabilityPolicyVersion, recommendation.CatalogPolicyVersion),
+            recommendation.CatalogSnapshotDate,
+            details.Primary,
+            details.Shortlist,
+            details.Notices,
+            details.Counts,
+            details.Outcomes,
+            CatalogAttribution.For(recommendation.CatalogSnapshotDate),
+            Domain.Common.Disclaimer.Text);
+    }
+}
+
+public sealed record PolicyVersions(int Suitability, int Catalog);

@@ -7,12 +7,14 @@ using VestAlign.Application.Abstractions.Persistence;
 using VestAlign.Application.Features.Assessments;
 using VestAlign.Application.Features.Catalog;
 using VestAlign.Application.Features.Prospectuses;
+using VestAlign.Application.Features.Recommendations;
 using VestAlign.Application.Features.Users;
 using VestAlign.Infrastructure.Assessments;
 using VestAlign.Infrastructure.Authentication;
 using VestAlign.Infrastructure.Catalog;
 using VestAlign.Infrastructure.Persistence;
 using VestAlign.Infrastructure.Prospectuses;
+using VestAlign.Infrastructure.Recommendations;
 using VestAlign.Infrastructure.Users;
 
 namespace VestAlign.Infrastructure;
@@ -47,6 +49,8 @@ public static class DependencyInjection
         builder.Services.AddScoped<ICatalogCache, HybridCatalogCache>();
         builder.Services.AddScoped<IProspectusRepository, ProspectusRepository>();
         builder.Services.AddScoped<IProspectusReadService, ProspectusReadService>();
+        builder.Services.AddScoped<IRecommendationRepository, RecommendationRepository>();
+        builder.Services.AddScoped<IRecommendationReadService, RecommendationReadService>();
         builder.Services.AddSingleton<IPdfTextExtractor, PdfPigTextExtractor>();
         // The only outbound client of the app (ADR-0007); the service defaults add the standard resilience handler.
         builder.Services.AddHttpClient<IProspectusFetcher, VanguardProspectusFetcher>()

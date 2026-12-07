@@ -55,8 +55,10 @@ internal sealed class FakeCatalogCache : ICatalogCache
 {
     public int Invalidations { get; private set; }
 
+    public List<InstrumentDetail> Active { get; } = [];
+
     public ValueTask<IReadOnlyList<InstrumentDetail>> GetActiveAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<InstrumentDetail>>([]);
+        ValueTask.FromResult<IReadOnlyList<InstrumentDetail>>([.. Active]);
 
     public ValueTask InvalidateAsync(CancellationToken cancellationToken)
     {
@@ -89,6 +91,10 @@ internal sealed class FakeCatalogReadService(DateOnly? snapshotDate) : ICatalogR
 
     public Task<IReadOnlyList<InstrumentDetail>> ListActiveAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<InstrumentDetail>>([]);
+
+    public int Inactive { get; set; }
+
+    public Task<int> CountInactiveAsync(CancellationToken cancellationToken) => Task.FromResult(Inactive);
 }
 
 /// <summary>Small synthetic manifests: valid entries shaped like the 2026-12-05 sample.</summary>
