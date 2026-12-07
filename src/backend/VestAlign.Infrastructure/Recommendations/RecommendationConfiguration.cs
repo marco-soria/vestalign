@@ -10,7 +10,8 @@ using VestAlign.Domain.Users;
 namespace VestAlign.Infrastructure.Recommendations;
 
 /// <summary>
-/// Queried fields and the profile as columns; primary pick, shortlist, outcomes, counts and notices as jsonb. One per
+/// Queried fields and the profile as columns; primary pick and shortlist (with their citations), outcomes, counts and
+/// notices as jsonb. One per
 /// assessment (unique <c>assessment_id</c>). Recommendations are immutable, so the comparer only needs references.
 /// </summary>
 internal sealed class RecommendationConfiguration : IEntityTypeConfiguration<Recommendation>
@@ -47,6 +48,8 @@ internal sealed class RecommendationConfiguration : IEntityTypeConfiguration<Rec
             profile.Property(p => p.TargetEquityShare).HasColumnName("target_equity_share");
         });
         builder.Property(r => r.PrimaryTicker).HasMaxLength(8);
+        // Null for recommendations created before citations (Brief #15).
+        builder.Property(r => r.CitationPolicyVersion);
         builder.Property(r => r.Details)
             .HasColumnType("jsonb")
             .HasConversion(

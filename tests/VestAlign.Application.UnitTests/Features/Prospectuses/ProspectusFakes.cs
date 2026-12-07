@@ -1,5 +1,6 @@
 using VestAlign.Application.Features.Prospectuses;
 using VestAlign.Domain.Catalog;
+using VestAlign.Domain.Citations;
 using VestAlign.Domain.Common;
 using VestAlign.Domain.Prospectuses;
 
@@ -31,6 +32,21 @@ internal sealed class FakeProspectusReadService : IProspectusReadService
 
     /// <summary>The current document id per ticker that <see cref="GetCurrentDocumentIdsAsync"/> serves.</summary>
     public Dictionary<string, Guid> DocumentIds { get; } = [];
+
+    /// <summary>The documents <see cref="GetSectionsAsync"/> serves, by id, with every section kind.</summary>
+    public Dictionary<Guid, CitedDocument> Documents { get; } = [];
+
+    /// <summary>The document ids of each <see cref="GetSectionsAsync"/> call.</summary>
+    public List<IReadOnlyCollection<Guid>> SectionQueries { get; } = [];
+
+    public Task<IReadOnlyDictionary<Guid, CitedDocument>> GetSectionsAsync(
+        IReadOnlyCollection<Guid> documentIds, IReadOnlyCollection<SectionKind> kinds, CancellationToken cancellationToken)
+    {
+        SectionQueries.Add(documentIds);
+        return Task.FromResult<IReadOnlyDictionary<Guid, CitedDocument>>(Documents
+            .Where(d => documentIds.Contains(d.Key))
+            .ToDictionary(d => d.Key, d => d.Value with { Sections = d.Value.Sections.Where(s => kinds.Contains(s.Key)).ToDictionary() }));
+    }
 
     public Task<ProspectusSectionResponse?> GetCurrentSectionAsync(Ticker ticker, SectionKind kind, CancellationToken cancellationToken) =>
         Task.FromResult(Current.TryGetValue(ticker.Value, out var d) && d.Sections.SingleOrDefault(s => s.Kind == kind) is { } s

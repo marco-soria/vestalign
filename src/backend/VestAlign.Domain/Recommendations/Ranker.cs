@@ -1,10 +1,14 @@
 using VestAlign.Domain.Catalog;
+using VestAlign.Domain.Citations;
 using static VestAlign.Domain.Recommendations.RecommendationReasonCodes;
 
 namespace VestAlign.Domain.Recommendations;
 
-/// <summary>A recommended instrument and why it was picked.</summary>
-public sealed record RankedInstrument(InstrumentSnapshot Instrument, IReadOnlyList<Reason> Reasons);
+/// <summary>
+/// A recommended instrument, why it was picked and its prospectus citations (null until cited, and in recommendations
+/// created before citations).
+/// </summary>
+public sealed record RankedInstrument(InstrumentSnapshot Instrument, IReadOnlyList<Reason> Reasons, IReadOnlyList<Citation>? Citations = null);
 
 /// <summary>
 /// The primary pick (null when no eligible instrument has an equity share), the ordered shortlist, and, by ticker, the

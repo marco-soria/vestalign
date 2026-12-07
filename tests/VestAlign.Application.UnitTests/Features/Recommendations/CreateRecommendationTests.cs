@@ -11,6 +11,8 @@ using VestAlign.Application.UnitTests.Features.Prospectuses;
 using VestAlign.Application.UnitTests.Features.Users;
 using VestAlign.Domain.Assessments;
 using VestAlign.Domain.Catalog;
+using VestAlign.Domain.Citations;
+using VestAlign.Domain.Prospectuses;
 using VestAlign.Domain.Recommendations;
 using VestAlign.Domain.Suitability;
 using VestAlign.Domain.Users;
@@ -119,12 +121,84 @@ public sealed class CreateRecommendationTests
     {
         var documentId = Guid.CreateVersion7();
         _prospectuses.DocumentIds["VBIAX"] = documentId;
+        _prospectuses.Documents[documentId] = Document(documentId);
         _cache.Active.Add(Detail("VSMGX"));
 
         var recommendation = (await Handler().Handle(new CreateRecommendationCommand(AssessmentId.Value), _ct)).Value.Recommendation;
 
         Assert.Equal(documentId, recommendation.Primary!.Instrument.ProspectusDocumentId);
         Assert.Null(Assert.Single(recommendation.Shortlist).Instrument.ProspectusDocumentId);
+    }
+
+    [Fact]
+    public async Task Handle_DocumentsForRecommendedAndOtherInstruments_OneSectionsQueryForRecommendedOnly()
+    {
+        // All three share one category: VBIAX is the primary pick, VSMGX the shortlist, VTTTX is not listed.
+        _cache.Active.Add(Detail("VSMGX"));
+        _cache.Active.Add(Detail("VTTTX"));
+        var ids = new Dictionary<string, Guid>();
+        foreach (var ticker in new[] { "VBIAX", "VSMGX", "VTTTX" })
+        {
+            ids[ticker] = _prospectuses.DocumentIds[ticker] = Guid.CreateVersion7();
+            _prospectuses.Documents[ids[ticker]] = Document(ids[ticker], Enum.GetValues<SectionKind>());
+        }
+
+        var recommendation = (await Handler().Handle(new CreateRecommendationCommand(AssessmentId.Value), _ct)).Value.Recommendation;
+
+        var query = Assert.Single(_prospectuses.SectionQueries);
+        Assert.Equal(new HashSet<Guid> { ids["VBIAX"], ids["VSMGX"] }, query.ToHashSet());
+        Assert.Equal(1, recommendation.CitationPolicyVersion);
+        Assert.All([recommendation.Primary!, .. recommendation.Shortlist], r =>
+            Assert.Equal([Citation.Included, Citation.Included], r.Citations!.Select(c => c.Status)));
+        Assert.Equal([SectionKind.InvestmentObjective, SectionKind.PrincipalRisks], recommendation.Primary!.Citations!.Select(c => c.Section));
+    }
+
+    [Fact]
+    public async Task Handle_NoDocumentCaptured_ProspectusNotIngestedWithSummaryLink()
+    {
+        var recommendation = (await Handler().Handle(new CreateRecommendationCommand(AssessmentId.Value), _ct)).Value.Recommendation;
+
+        var citations = recommendation.Primary!.Citations!;
+        Assert.Equal([Citation.ProspectusNotIngested, Citation.ProspectusNotIngested], citations.Select(c => c.Status));
+        Assert.All(citations, c => Assert.Equal(("https://personal1.vanguard.com/pub/Pdf/sp2.pdf", null, null), (c.SummaryProspectusUrl, c.Excerpt, c.Document)));
+    }
+
+    [Fact]
+    public async Task Handle_DocumentWithoutPrincipalRisks_SectionMissingForThatSectionOnly()
+    {
+        var id = _prospectuses.DocumentIds["VBIAX"] = Guid.CreateVersion7();
+        _prospectuses.Documents[id] = Document(id, SectionKind.InvestmentObjective, SectionKind.FeesAndExpenses);
+
+        var recommendation = (await Handler().Handle(new CreateRecommendationCommand(AssessmentId.Value), _ct)).Value.Recommendation;
+
+        Assert.Equal([Citation.Included, Citation.SectionMissing], recommendation.Primary!.Citations!.Select(c => c.Status));
+        Assert.Equal(id, recommendation.Primary.Citations![1].Document!.Id);
+    }
+
+    [Fact]
+    public async Task Handle_Created_AttributionNamesTheCitationSource()
+    {
+        var recommendation = (await Handler().Handle(new CreateRecommendationCommand(AssessmentId.Value), _ct)).Value.Recommendation;
+
+        Assert.EndsWith(Citation.Attribution, recommendation.Attribution, StringComparison.Ordinal);
+        Assert.DoesNotContain(RecommendationReasonCodes.CitationsUnavailable, recommendation.Notices);
+    }
+
+    [Fact]
+    public async Task GetRecommendation_SnapshotFromBeforeCitations_NullCitationsAndNotice()
+    {
+        var old = CreateFor(AssessmentId);
+        // A row written before Brief #15 reads back with no citation policy version and no citations.
+        typeof(Recommendation).GetProperty(nameof(Recommendation.CitationPolicyVersion))!.SetValue(old, null);
+        typeof(Recommendation).GetProperty(nameof(Recommendation.Details))!.SetValue(
+            old, old.Details with { Primary = new RankedInstrument(TestInstrument(), []) });
+        _recommendations.Rows.Add(old);
+
+        var response = (await new GetRecommendationQueryHandler(_recommendations).Handle(new GetRecommendationQuery(AssessmentId.Value), _ct)).Value;
+
+        Assert.Null(response.CitationPolicyVersion);
+        Assert.Null(response.Primary!.Citations);
+        Assert.Contains(RecommendationReasonCodes.CitationsUnavailable, response.Notices);
     }
 
     [Fact]
@@ -142,9 +216,18 @@ public sealed class CreateRecommendationTests
     private static InstrumentDetail Detail(string ticker) =>
         InstrumentDetail.From(Instrument.Create(Ticker.Create(ticker).Value, Manifests.Attributes(Manifests.Entry(ticker)), Manifests.First));
 
-    private static Recommendation CreateFor(AssessmentId assessmentId) => Recommendation.Create(
-        Owner, assessmentId, 1, new RecommendationProfile(ProfileLevel.Balanced, HorizonBand.Y6_10, 4, 60m), CatalogPolicies.V1,
-        new DateOnly(2026, 12, 5), 2026, [], 0, DateTimeOffset.UnixEpoch);
+    private static Recommendation CreateFor(AssessmentId assessmentId) => Recommendation.Evaluate(
+            Owner, assessmentId, 1, new RecommendationProfile(ProfileLevel.Balanced, HorizonBand.Y6_10, 4, 60m), CatalogPolicies.V1,
+            new DateOnly(2026, 12, 5), 2026, [], 0, DateTimeOffset.UnixEpoch)
+        .Cite(CitationPolicies.V1, new Dictionary<Guid, CitedDocument>(), new Dictionary<string, string>());
+
+    private static CitedDocument Document(Guid id, params SectionKind[] kinds) => new(
+        new CitationDocument(id, "0123456789ab", DateTimeOffset.UnixEpoch, 2, "Uploaded"),
+        kinds.ToDictionary(k => k, k => $"Synthetic {k} text."));
+
+    private static InstrumentSnapshot TestInstrument() => new(
+        "VBIAX", "Fund", Vehicle.MutualFund, AssetClass.MultiAsset, "Moderate Allocation", 3, 0.07m, new DateOnly(2025, 4, 29),
+        HorizonClass.ModerateAllocation, 5, 60m, null, null);
 
     private static AssessmentResponse Balanced(AssessmentId id) => new(
         id.Value, DateTimeOffset.UnixEpoch, 1, ProfileLevel.Balanced, new AxisResult(70, ProfileLevel.Balanced),

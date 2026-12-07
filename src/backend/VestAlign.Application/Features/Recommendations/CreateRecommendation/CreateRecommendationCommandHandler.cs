@@ -6,6 +6,7 @@ using VestAlign.Application.Features.Catalog;
 using VestAlign.Application.Features.Prospectuses;
 using VestAlign.Domain.Assessments;
 using VestAlign.Domain.Catalog;
+using VestAlign.Domain.Citations;
 using VestAlign.Domain.Common;
 using VestAlign.Domain.Recommendations;
 
@@ -14,7 +15,9 @@ namespace VestAlign.Application.Features.Recommendations.CreateRecommendation;
 /// <summary>
 /// One recommendation per assessment, created on request and never recomputed (Brief #14). A foreign or missing
 /// assessment is <see cref="Assessment.NotFound"/>; no imported catalog is <see cref="CatalogSnapshot.NotImported"/>.
-/// The row is written at once and race-safe, so two concurrent first requests store one recommendation.
+/// The row is written at once and race-safe, so two concurrent first requests store one recommendation. Citations are
+/// built after ranking from the documents captured in the snapshot, with one sections query for the recommended
+/// instruments only, and stored with it (Brief #15).
 /// </summary>
 public sealed partial class CreateRecommendationCommandHandler(
     ICurrentUser currentUser,
@@ -61,7 +64,7 @@ public sealed partial class CreateRecommendationCommandHandler(
         var now = timeProvider.GetUtcNow();
         var createdAt = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
         var parameters = assessment.Parameters;
-        var recommendation = Recommendation.Create(
+        var draft = Recommendation.Evaluate(
             ownerId,
             assessmentId,
             assessment.PolicyVersion,
@@ -72,6 +75,12 @@ public sealed partial class CreateRecommendationCommandHandler(
             snapshots,
             inactive,
             createdAt);
+
+        var citationPolicy = CitationPolicies.Current;
+        var documentIds = draft.Recommended.Select(i => i.ProspectusDocumentId).OfType<Guid>().ToHashSet();
+        var cited = await prospectuses.GetSectionsAsync(documentIds, [.. citationPolicy.Sections], cancellationToken);
+        var recommendation = draft.Cite(
+            citationPolicy, cited, active.ToDictionary(i => i.Ticker, i => i.SummaryProspectusUrl, StringComparer.Ordinal));
 
         if (!await recommendations.AddIfAbsentAsync(recommendation, cancellationToken))
         {

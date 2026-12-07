@@ -54,4 +54,7 @@ public static class RecommendationReasonCodes
     public const string ShortlistFull = "Ranked.ShortlistFull";
 
     public const string NoPrimaryPick = "Notice.NoPrimaryPick";
+
+    /// <summary>Added on read to a recommendation created before citations (Brief #15); never stored.</summary>
+    public const string CitationsUnavailable = "Notice.CitationsUnavailable";
 }

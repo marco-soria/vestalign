@@ -1,11 +1,14 @@
 using VestAlign.Domain.Catalog;
+using VestAlign.Domain.Citations;
 using VestAlign.Domain.Recommendations;
 
 namespace VestAlign.Application.Features.Recommendations;
 
 /// <summary>
 /// A recommendation snapshot: codes and numbers only, never sentences (ADR-0002); the SPA renders the wording. The
-/// attribution names the catalog snapshot the recommendation was computed from.
+/// attribution names the catalog snapshot the recommendation was computed from and the source of the citations. A
+/// recommendation created before citations has <c>citations: null</c> per instrument and
+/// <see cref="RecommendationReasonCodes.CitationsUnavailable"/>.
 /// </summary>
 public sealed record RecommendationResponse(
     Guid Id,
@@ -14,6 +17,7 @@ public sealed record RecommendationResponse(
     RecommendationProfile Profile,
     int EvaluationYear,
     PolicyVersions PolicyVersions,
+    int? CitationPolicyVersion,
     DateOnly CatalogSnapshotDate,
     RankedInstrument? Primary,
     IReadOnlyList<RankedInstrument> Shortlist,
@@ -34,13 +38,14 @@ public sealed record RecommendationResponse(
             recommendation.Profile,
             recommendation.EvaluationYear,
             new PolicyVersions(recommendation.SuitabilityPolicyVersion, recommendation.CatalogPolicyVersion),
+            recommendation.CitationPolicyVersion,
             recommendation.CatalogSnapshotDate,
             details.Primary,
             details.Shortlist,
-            details.Notices,
+            recommendation.CitationPolicyVersion is null ? [.. details.Notices, RecommendationReasonCodes.CitationsUnavailable] : details.Notices,
             details.Counts,
             details.Outcomes,
-            CatalogAttribution.For(recommendation.CatalogSnapshotDate),
+            $"{CatalogAttribution.For(recommendation.CatalogSnapshotDate)} {Citation.Attribution}",
             Domain.Common.Disclaimer.Text);
     }
 }

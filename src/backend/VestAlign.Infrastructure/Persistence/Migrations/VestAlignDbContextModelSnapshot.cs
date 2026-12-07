@@ -348,6 +348,10 @@ namespace VestAlign.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("catalog_snapshot_date");
 
+                    b.Property<int?>("CitationPolicyVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("citation_policy_version");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
