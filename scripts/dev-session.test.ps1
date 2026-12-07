@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-    Checks for dev-session.ps1 -DevAuth, run locally: pwsh scripts/dev-session.test.ps1 (exit 1 on a failure).
+    Checks for dev-session.ps1 -DevAuth and -WithAi, run locally: pwsh scripts/dev-session.test.ps1 (exit 1 on a failure).
 
 .DESCRIPTION
     Copies dev-session.ps1 into a throwaway git repository under the temp folder, so the real
@@ -37,6 +37,7 @@ function Invoke-Session([hashtable] $arguments) {
 # Fakes: global functions win over aspire.exe, docker.exe and dotnet.exe inside the copied script.
 function global:aspire {
     $global:FakeSeenTenantId = $env:Entra__TenantId
+    $global:FakeSeenAi = $env:VestAlign__Ai__Enabled
     $global:LASTEXITCODE = 0
     switch ($args[0]) {
         'start' {
@@ -53,6 +54,7 @@ function global:docker { $global:LASTEXITCODE = 0 }
 function global:dotnet { $global:LASTEXITCODE = 0 }
 
 $previousTenantId = $env:Entra__TenantId
+$previousAi = $env:VestAlign__Ai__Enabled
 try {
     New-Item -ItemType Directory -Path $public, (Split-Path $script) -Force | Out-Null
     Copy-Item (Join-Path $PSScriptRoot 'dev-session.ps1') $script
@@ -83,7 +85,8 @@ try {
     Check ((Test-Path $aside) -and -not (Test-Path $config)) 'start: runtime-config.local.json moved aside'
     Check ($null -eq $env:Entra__TenantId) 'start: Entra__TenantId not left in the session'
     $agentFile = Join-Path $root '.git/vestalign-agent-processes.txt'
-    Check ((Get-Content $agentFile -Raw) -match 'devauth=True') 'start: agent file records devauth=True'
+    Check ((Get-Content $agentFile -Raw) -match 'ai=False devauth=True') 'start: agent file records ai=False devauth=True'
+    Check ($global:FakeSeenAi -eq 'false') "start: aspire start saw VestAlign__Ai__Enabled = 'false' (saw '$global:FakeSeenAi')"
 
     $ok = Invoke-Session @{ StartAspire = $true; DevAuth = $true }
     Check (-not $ok) 'second start: refused while a -DevAuth run is recorded'
@@ -101,13 +104,26 @@ try {
     $global:FakeAppHostPid = $sleeper.Id
     $ok = Invoke-Session @{ StartAspire = $true; DevAuth = $true }
     Check ($ok -and -not (Test-Path $aside) -and -not (Test-Path $config)) 'no local config: nothing moved'
+    Stop-Process -Id $sleeper.Id -Force
+
+    # -WithAi: the AppHost sees VestAlign__Ai__Enabled=true for the start only; the session keeps its own value.
+    $env:VestAlign__Ai__Enabled = 'owner-value'
+    $sleeper = Start-Process pwsh -ArgumentList '-NoProfile', '-Command', 'Start-Sleep 120' -PassThru -WindowStyle Hidden
+    $global:FakeAppHostPid = $sleeper.Id
+    $ok = Invoke-Session @{ StartAspire = $true; WithAi = $true }
+    Check $ok 'with ai: -StartAspire -WithAi succeeds'
+    Check ($global:FakeSeenAi -eq 'true') "with ai: aspire start saw VestAlign__Ai__Enabled = 'true' (saw '$global:FakeSeenAi')"
+    Check ($env:VestAlign__Ai__Enabled -eq 'owner-value') 'with ai: the session value is back'
+    Check ((Get-Content $agentFile -Raw) -match 'ai=True devauth=False') 'with ai: agent file records ai=True'
 }
 finally {
     if ($sleeper) { Stop-Process -Id $sleeper.Id -Force -ErrorAction SilentlyContinue }
     if ($null -eq $previousTenantId) { Remove-Item Env:Entra__TenantId -ErrorAction SilentlyContinue }
     else { $env:Entra__TenantId = $previousTenantId }
     Remove-Item Function:\aspire, Function:\docker, Function:\dotnet -ErrorAction SilentlyContinue
-    Remove-Variable FakeAspireMode, FakeSeenTenantId, FakeAppHostPid -Scope Global -ErrorAction SilentlyContinue
+    if ($null -eq $previousAi) { Remove-Item Env:VestAlign__Ai__Enabled -ErrorAction SilentlyContinue }
+    else { $env:VestAlign__Ai__Enabled = $previousAi }
+    Remove-Variable FakeAspireMode, FakeSeenTenantId, FakeSeenAi, FakeAppHostPid -Scope Global -ErrorAction SilentlyContinue
     Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
 }
 exit $failed

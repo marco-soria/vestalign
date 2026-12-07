@@ -41,6 +41,9 @@ public sealed class VestAlignDbContext(DbContextOptions<VestAlignDbContext> opti
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+        // The same annotation UseVector() adds at runtime (unqualified, so no model difference). Not a trusted
+        // extension: on the shared server an administrator creates it first (VA-AR-003).
+        modelBuilder.HasPostgresExtension("vector");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(VestAlignDbContext).Assembly);
     }
 }

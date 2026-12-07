@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using Pgvector;
 using VestAlign.Infrastructure.Persistence;
 
 #nullable disable
@@ -22,6 +23,7 @@ namespace VestAlign.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("VestAlign.Domain.Assessments.Assessment", b =>
@@ -430,6 +432,127 @@ namespace VestAlign.Infrastructure.Persistence.Migrations
                         .HasName("pk_users");
 
                     b.ToTable("users", "vestalign");
+                });
+
+            modelBuilder.Entity("VestAlign.Infrastructure.Embeddings.EmbeddingSeedImportRecord", b =>
+                {
+                    b.Property<string>("SeedFileHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("seed_file_hash")
+                        .IsFixedLength();
+
+                    b.Property<int>("ChunkCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("chunk_count");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("file_name");
+
+                    b.Property<DateTimeOffset>("ImportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("imported_at");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("model");
+
+                    b.Property<int>("TopicCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("topic_count");
+
+                    b.HasKey("SeedFileHash")
+                        .HasName("pk_embedding_seed_imports");
+
+                    b.ToTable("embedding_seed_imports", "vestalign");
+                });
+
+            modelBuilder.Entity("VestAlign.Infrastructure.Embeddings.ProspectusChunkEmbedding", b =>
+                {
+                    b.Property<string>("ChunkId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("chunk_id");
+
+                    b.Property<int>("ChunkIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("chunk_index");
+
+                    b.Property<string>("DocumentHashPrefix")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character(12)")
+                        .HasColumnName("document_hash_prefix")
+                        .IsFixedLength();
+
+                    b.Property<Vector>("Embedding")
+                        .IsRequired()
+                        .HasColumnType("vector(768)")
+                        .HasColumnName("embedding");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("model");
+
+                    b.Property<string>("Section")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("section");
+
+                    b.Property<string>("TextFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character(16)")
+                        .HasColumnName("text_fingerprint")
+                        .IsFixedLength();
+
+                    b.Property<string>("Ticker")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("ticker");
+
+                    b.HasKey("ChunkId")
+                        .HasName("pk_prospectus_chunk_embeddings");
+
+                    b.HasIndex("Embedding")
+                        .HasDatabaseName("ix_prospectus_chunk_embeddings_embedding_cosine");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Embedding"), "hnsw");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Embedding"), new[] { "vector_cosine_ops" });
+
+                    b.HasIndex("Ticker", "DocumentHashPrefix")
+                        .HasDatabaseName("ix_prospectus_chunk_embeddings_ticker_hash");
+
+                    b.ToTable("prospectus_chunk_embeddings", "vestalign");
+                });
+
+            modelBuilder.Entity("VestAlign.Infrastructure.Embeddings.RiskTopicEmbedding", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("code");
+
+                    b.Property<Vector>("Embedding")
+                        .IsRequired()
+                        .HasColumnType("vector(768)")
+                        .HasColumnName("embedding");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("model");
+
+                    b.HasKey("Code")
+                        .HasName("pk_risk_topic_embeddings");
+
+                    b.ToTable("risk_topic_embeddings", "vestalign");
                 });
 
             modelBuilder.Entity("VestAlign.Domain.Assessments.Assessment", b =>

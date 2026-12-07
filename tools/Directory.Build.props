@@ -1,0 +1,4 @@
+<Project>
+  <!-- Development tools follow the backend's rules (warnings as errors, banned APIs). -->
+  <Import Project="$(MSBuildThisFileDirectory)../src/backend/Directory.Build.props" />
+</Project>

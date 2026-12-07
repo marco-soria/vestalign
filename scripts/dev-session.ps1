@@ -11,6 +11,8 @@
                   `Entra__TenantId` is blanked for `aspire start` only, and public/runtime-config.local.json is moved
                   to runtime-config.local.json.devauth-bak while Aspire runs. A failed start restores it at once;
                   otherwise -Stop restores it. User secrets are never touched.
+                  Add -WithAi to start the local Ollama model and the development embedding tool too
+                  (VestAlign:Ai:Enabled=true, ADR-0009, Brief #17); off by default. The tool starts from the dashboard.
     -Report       (default) List this repo's AppHosts, Api / ng serve / dcp processes, Playwright browsers,
                   Testcontainers and Aspire session containers, marked baseline / agent / new / unknown owner.
     -Stop         Stop agent-recorded AppHosts (any session) gracefully, then every other "new" item, then run
@@ -22,6 +24,7 @@
     pwsh scripts/dev-session.ps1 -Snapshot
     pwsh scripts/dev-session.ps1 -StartAspire
     pwsh scripts/dev-session.ps1 -StartAspire -DevAuth
+    pwsh scripts/dev-session.ps1 -StartAspire -WithAi
     pwsh scripts/dev-session.ps1 -Stop -WhatIf
 #>
 [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Report')]
@@ -29,6 +32,7 @@ param(
     [Parameter(ParameterSetName = 'Snapshot')][switch] $Snapshot,
     [Parameter(ParameterSetName = 'StartAspire')][switch] $StartAspire,
     [Parameter(ParameterSetName = 'StartAspire')][switch] $DevAuth,
+    [Parameter(ParameterSetName = 'StartAspire')][switch] $WithAi,
     [Parameter(ParameterSetName = 'Report')][switch] $Report,
     [Parameter(ParameterSetName = 'Stop')][switch] $Stop
 )
@@ -223,9 +227,11 @@ switch ($PSCmdlet.ParameterSetName) {
                 Move-Item -LiteralPath $RuntimeConfig -Destination $RuntimeConfigAside
                 Write-Host 'runtime-config.local.json moved aside: yes (-Stop restores it)'
             }
-            # The AppHost reads Entra:TenantId from its environment, which it inherits from
+            # The AppHost reads Entra:TenantId and VestAlign:Ai:Enabled from its environment, which it inherits from
             # this session; environment variables override its user secrets.
             $previousTenantId = $env:Entra__TenantId
+            $previousAi = $env:VestAlign__Ai__Enabled
+            $env:VestAlign__Ai__Enabled = if ($WithAi) { 'true' } else { 'false' }
             if ($DevAuth) {
                 # A space, not empty: Windows deletes a variable set to '', and the secret store's tenant would win.
                 # The AppHost treats a whitespace tenant as unset (IsNullOrWhiteSpace), so the dev token issuer is
@@ -239,13 +245,15 @@ switch ($PSCmdlet.ParameterSetName) {
             finally {
                 if ($null -eq $previousTenantId) { Remove-Item Env:Entra__TenantId -ErrorAction SilentlyContinue }
                 else { $env:Entra__TenantId = $previousTenantId }
+                if ($null -eq $previousAi) { Remove-Item Env:VestAlign__Ai__Enabled -ErrorAction SilentlyContinue }
+                else { $env:VestAlign__Ai__Enabled = $previousAi }
             }
             if ($LASTEXITCODE -ne 0) { throw "aspire start failed (exit $LASTEXITCODE)." }
             $start = ($json.Substring($json.IndexOf('{'))) | ConvertFrom-Json
             $proc = Get-ProcessTable | Where-Object Pid -eq ([int]$start.appHostPid)
             $branch = (git -C $RepoRoot branch --show-current).Trim()
             if (-not (Test-Path $AgentFile)) { '# Agent-started processes (never committed)' | Set-Content $AgentFile -Encoding utf8 }
-            "P:$($proc.Pid):$($proc.Started) started=$(Get-Date -Format o) branch=$branch devauth=$([bool]$DevAuth) apphost=$($start.appHostPath)" |
+            "P:$($proc.Pid):$($proc.Started) started=$(Get-Date -Format o) branch=$branch ai=$([bool]$WithAi) devauth=$([bool]$DevAuth) apphost=$($start.appHostPath)" |
                 Add-Content -Path $AgentFile -Encoding utf8
             $recorded = $true
         }

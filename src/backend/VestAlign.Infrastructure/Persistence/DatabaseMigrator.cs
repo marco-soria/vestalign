@@ -1,10 +1,14 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using VestAlign.Application.Features.Catalog.ImportCatalog;
+using VestAlign.Application.Features.Embeddings.ImportEmbeddingSeed;
 using VestAlign.Domain.Common;
 using VestAlign.Infrastructure.Catalog;
+using VestAlign.Infrastructure.Embeddings;
 
 namespace VestAlign.Infrastructure.Persistence;
 
@@ -13,7 +17,8 @@ namespace VestAlign.Infrastructure.Persistence;
 /// PostgreSQL advisory lock first, so only one migrates at a time and the others then find nothing to do. Lock,
 /// migration and unlock run on one connection the migrator opens itself: the context keeps a connection it did not
 /// open, and an advisory lock belongs to the session that took it. Inside the same lock it then imports the newest
-/// shipped catalog manifest when it is newer than the last import (Brief #11); an invalid manifest fails the start.
+/// shipped catalog manifest when it is newer than the last import (Brief #11), then the newest embeddings seed when its
+/// file hash is new (Brief #17); an invalid manifest or seed fails the start.
 /// </summary>
 public sealed partial class DatabaseMigrator(IServiceScopeFactory scopes, ILogger<DatabaseMigrator> logger) : IHostedService
 {
@@ -24,6 +29,7 @@ public sealed partial class DatabaseMigrator(IServiceScopeFactory scopes, ILogge
     {
         await using var scope = scopes.CreateAsyncScope();
         var manifest = scope.ServiceProvider.GetRequiredService<ICatalogManifestSource>().Load();
+        var seed = scope.ServiceProvider.GetRequiredService<IEmbeddingSeedSource>().Load();
         var database = scope.ServiceProvider.GetRequiredService<VestAlignDbContext>().Database;
         await database.OpenConnectionAsync(cancellationToken);
         try
@@ -32,9 +38,10 @@ public sealed partial class DatabaseMigrator(IServiceScopeFactory scopes, ILogge
             try
             {
                 var pending = (await database.GetPendingMigrationsAsync(cancellationToken)).Count();
-                await database.MigrateAsync(cancellationToken);
+                await MigrateAsync(database, cancellationToken);
                 LogMigrated(logger, pending);
                 await ImportCatalogAsync(scope.ServiceProvider.GetRequiredService<CatalogImporter>(), manifest, cancellationToken);
+                await ImportEmbeddingsAsync(scope.ServiceProvider.GetRequiredService<EmbeddingSeedImporter>(), seed, cancellationToken);
             }
             finally
             {
@@ -49,6 +56,25 @@ public sealed partial class DatabaseMigrator(IServiceScopeFactory scopes, ILogge
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    /// <summary>
+    /// <c>vector</c> is not a trusted extension: a role that is not a superuser cannot create it, only find it there
+    /// (<c>CREATE EXTENSION IF NOT EXISTS</c> checks existence first). The shared server creates it beforehand.
+    /// </summary>
+    private static async Task MigrateAsync(DatabaseFacade database, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await database.MigrateAsync(cancellationToken);
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.InsufficientPrivilege
+            && exception.MessageText.Contains("extension", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "The pgvector extension 'vector' is missing and this database role may not create it. A superuser must run " +
+                "CREATE EXTENSION vector in this database before the Api starts (amendment request VA-AR-003).", exception);
+        }
+    }
 
     private async Task ImportCatalogAsync(CatalogImporter importer, CatalogManifest manifest, CancellationToken cancellationToken)
     {
@@ -73,6 +99,35 @@ public sealed partial class DatabaseMigrator(IServiceScopeFactory scopes, ILogge
         }
     }
 
+    private async Task ImportEmbeddingsAsync(EmbeddingSeedImporter importer, EmbeddingSeedFile? seed, CancellationToken cancellationToken)
+    {
+        if (seed is null)
+        {
+            LogNoEmbeddingSeed(logger);
+            return;
+        }
+
+        var result = await importer.ImportAsync(seed, cancellationToken);
+        if (result.IsFailure)
+        {
+            // The seed ships with the code, like the manifest: a failure is a bug. Field names and codes only.
+            var detail = result.Error is ValidationError validation
+                ? string.Join("; ", validation.Errors.Take(10).Select(e => $"{e.Field}: {e.Code}"))
+                : result.Error.Code;
+            throw new InvalidOperationException($"The embeddings seed {seed.FileName} is invalid: {detail}");
+        }
+
+        var import = result.Value;
+        if (import.Imported)
+        {
+            LogEmbeddingsImported(logger, import.FileName, import.Chunks, import.Topics);
+        }
+        else
+        {
+            LogEmbeddingsCurrent(logger, import.FileName);
+        }
+    }
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Database migrated: {PendingMigrations} pending migration(s) applied")]
     private static partial void LogMigrated(ILogger logger, int pendingMigrations);
 
@@ -82,4 +137,14 @@ public sealed partial class DatabaseMigrator(IServiceScopeFactory scopes, ILogge
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Catalog is current at snapshot {SnapshotDate:yyyy-MM-dd}")]
     private static partial void LogCatalogCurrent(ILogger logger, DateOnly snapshotDate);
+
+    [LoggerMessage(Level = LogLevel.Information,
+        Message = "Embeddings seed {FileName} imported: {Chunks} chunk vector(s), {Topics} topic vector(s)")]
+    private static partial void LogEmbeddingsImported(ILogger logger, string fileName, int chunks, int topics);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Embeddings are current with seed {FileName}")]
+    private static partial void LogEmbeddingsCurrent(ILogger logger, string fileName);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No embeddings seed is embedded; semantic features have no vectors")]
+    private static partial void LogNoEmbeddingSeed(ILogger logger);
 }
