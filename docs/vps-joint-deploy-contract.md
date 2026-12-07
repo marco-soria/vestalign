@@ -131,3 +131,10 @@ at the end of Phase 5.
 | --- | --- | --- |
 | VA-AR-001 | Run the shared PostgreSQL 18 server from `pgvector/pgvector:pg18-*` (pinned by digest) instead of `postgres:18` | Required: pgvector is in VestAlign's final scope (VA-D-025, VA-R-005). The image is a superset of `postgres:18`; FinGuard is unaffected |
 | VA-AR-002 | Row 13 upload size: VestAlign's admin-only prospectus upload needs 10 MB (FinGuard uses 5 MB) | Per-app setting inside each entry container; no shared-proxy change if the proxy allows ≥ 11 MB bodies |
+| VA-AR-003 | The V2 bootstrap creates the `vector` extension in the `vestalign` database as a superuser before the VestAlign api starts | `vector` is not a trusted extension; the `vestalign` login role is not a superuser. VestAlign's migration only runs `CREATE EXTENSION IF NOT EXISTS vector` |
+| VA-AR-004 | In "Open for Phase 6", replace "a small local model" with "precomputed offline": AI options become **off (template only)**, **precomputed offline** (generated on the developer machine with any model, reviewed, shipped as data), or **a hosted API**. Add to row 12: "no model container on the VPS" | A model on a 4 GiB VPS does not fit the memory budget (handoff section 2) |
+
+VA-AR-003 and VA-AR-004, the memory budget behind them and the open question "AI at runtime or precomputed?" are in
+[`docs/joint/finguard-handoff-2026-12-07-ai-and-vps-budget.md`](joint/finguard-handoff-2026-12-07-ai-and-vps-budget.md)
+(Brief #17). VA-AR-003 is verified by an integration test: a plain login role migrates when the extension exists and
+fails with a message naming VA-AR-003 when it does not.

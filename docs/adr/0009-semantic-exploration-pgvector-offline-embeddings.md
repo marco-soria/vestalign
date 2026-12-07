@@ -36,3 +36,10 @@ deterministic (ADR-0002). The universe is small (37 funds, a few hundred prospec
 - A local embedding model container on the VPS: memory on a small shared VPS.
 - An in-process ONNX model: breaks the memory budget and contract row 12.
 - PostgreSQL full-text search only: kept for the deterministic citations; no semantic similarity.
+
+## Amendments
+- 2026-12-07 — VA-D-271, VA-D-273 (Brief #17): the migration only runs `CREATE EXTENSION IF NOT EXISTS vector`.
+  `vector` is not a trusted extension, so on the shared server a superuser creates it before the api starts
+  (amendment request VA-AR-003); a start without it fails with a message naming VA-AR-003. Every seed vector is
+  imported with its document hash prefix; a vector counts only while that prefix matches the instrument's current
+  document, so staleness is decided at query time, not at import.
