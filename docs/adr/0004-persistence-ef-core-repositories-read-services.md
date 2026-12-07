@@ -39,3 +39,6 @@ persistence technology and show a different read strategy.
   in the database; HybridCache holds only the active catalog (Briefs #8 and #11).
 - 2026-12-06 — VA-D-025, VA-D-031: the `vector` extension is created by a migration in Phase 3b and is part of the
   final scope, not optional; see ADR-0009.
+- 2026-12-07 — VA-D-086, VA-D-234: rows created once per key (the user on first sign-in, the recommendation of an
+  assessment) are written by one idempotent `INSERT … ON CONFLICT DO NOTHING` outside the unit of work; a lost race
+  reads the winning row (Briefs #6 and #14).
