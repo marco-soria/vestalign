@@ -1,0 +1,53 @@
+using System.Globalization;
+
+namespace VestAlign.Domain.Recommendations;
+
+/// <summary>
+/// A reason code with named parameters (baseline 5.4). Values are invariant-culture strings so a snapshot reads back
+/// exactly as it was written; the UI and the template render the wording.
+/// </summary>
+public sealed record Reason(string Code, IReadOnlyDictionary<string, string> Parameters)
+{
+    public static Reason Of(string code, params ReadOnlySpan<(string Name, IFormattable Value)> parameters)
+    {
+        var values = new Dictionary<string, string>(parameters.Length, StringComparer.Ordinal);
+        foreach (var (name, value) in parameters)
+        {
+            values.Add(name, value.ToString(null, CultureInfo.InvariantCulture));
+        }
+
+        return new Reason(code, values);
+    }
+
+    public bool Equals(Reason? other) =>
+        other is not null
+        && string.Equals(Code, other.Code, StringComparison.Ordinal)
+        && Parameters.Count == other.Parameters.Count
+        && Parameters.All(p => other.Parameters.TryGetValue(p.Key, out var value) && string.Equals(value, p.Value, StringComparison.Ordinal));
+
+    public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Code);
+
+    public override string ToString() =>
+        Parameters.Count == 0 ? Code : $"{Code}({string.Join(", ", Parameters.Select(p => $"{p.Key}={p.Value}"))})";
+}
+
+/// <summary>Every code a recommendation can carry: codes, never sentences (suitability-domain rules).</summary>
+public static class RecommendationReasonCodes
+{
+    public const string RiskWithinProfile = "Eligible.RiskWithinProfile";
+    public const string RiskAboveProfile = "Ineligible.RiskAboveProfile";
+    public const string HorizonCovered = "Eligible.HorizonCovered";
+    public const string HorizonTooShort = "Ineligible.HorizonTooShort";
+    public const string TargetDateInWindow = "Eligible.TargetDateInWindow";
+    public const string TargetDateOutsideWindow = "Ineligible.TargetDateOutsideWindow";
+
+    public const string EquityShareMatch = "Ranked.EquityShareMatch";
+    public const string LowCost = "Ranked.LowCost";
+    public const string Diversified = "Ranked.Diversified";
+    public const string Concentrated = "Ranked.Concentrated";
+    public const string RiskDistance = "Ranked.RiskDistance";
+    public const string CategoryAlreadyRepresented = "Ranked.CategoryAlreadyRepresented";
+    public const string ShortlistFull = "Ranked.ShortlistFull";
+
+    public const string NoPrimaryPick = "Notice.NoPrimaryPick";
+}
