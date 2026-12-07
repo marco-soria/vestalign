@@ -73,9 +73,10 @@ if (check.IsFailure)
     throw new InvalidOperationException($"The generated seed is invalid: {check.Error.Code}");
 }
 
+// LF on every machine (.gitattributes eol=lf), so the reported sha256 is the hash of the committed file.
 var path = Path.Combine(outputDirectory, $"prospectus-embeddings-{now.UtcDateTime:yyyy-MM-dd}.json");
 Directory.CreateDirectory(outputDirectory);
-var json = JsonSerializer.SerializeToUtf8Bytes(seed, new JsonSerializerOptions(EmbeddingSeedReader.Options) { WriteIndented = true });
+var json = JsonSerializer.SerializeToUtf8Bytes(seed, new JsonSerializerOptions(EmbeddingSeedReader.Options) { WriteIndented = true, NewLine = "\n" });
 await File.WriteAllBytesAsync(path, json, ct);
 
 // 5. Report: counts per ticker, missing sections, tickers without a document, size.
