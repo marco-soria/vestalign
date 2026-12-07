@@ -18,11 +18,12 @@ import {
 } from '../../core/catalog/labels';
 import { ApiError } from '../../core/http/api-error';
 import { errorMessage } from '../../core/http/problem-details.interceptor';
+import { InstrumentAdminPanel } from './instrument-admin-panel';
 
 /** One instrument with every attribute and its prospectus status, as the Api returns them. */
 @Component({
   selector: 'app-instrument-page',
-  imports: [DatePipe, DecimalPipe, RouterLink, MatAnchor],
+  imports: [DatePipe, DecimalPipe, RouterLink, MatAnchor, InstrumentAdminPanel],
   templateUrl: './instrument-page.html',
   styleUrl: './instrument-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -8,6 +8,9 @@ import { Prospectus } from '../../core/api/prospectus-api';
 import { RUNTIME_CONFIG } from '../../core/config/runtime-config';
 import { problemDetailsInterceptor } from '../../core/http/problem-details.interceptor';
 import { DETAIL, meProvider, PROSPECTUS } from '../../../testing/catalog-fixtures';
+import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
+import { MeApi } from '../../core/api/me-api';
 import InstrumentPage from './instrument-page';
 
 describe('InstrumentPage', () => {
@@ -23,7 +26,6 @@ describe('InstrumentPage', () => {
         meProvider(false),
       ],
     });
-    backend = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => backend.verify());
@@ -37,6 +39,8 @@ describe('InstrumentPage', () => {
     detail: InstrumentDetail | 'missing' = DETAIL,
     prospectus: Prospectus | 'none' = 'none',
   ) {
+    // Injected here, not in beforeEach, so a test can still override providers first.
+    backend = TestBed.inject(HttpTestingController);
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/catalog/TSTB');
     TestBed.tick();
@@ -161,5 +165,49 @@ describe('InstrumentPage', () => {
 
     expect(text(element.querySelector('h1')!)).toBe('Instrument not found');
     expect(element.querySelector('a[href="/catalog"]')).not.toBeNull();
+  });
+
+  describe('admin panel', () => {
+    it('is not shown to an investor', async () => {
+      const element = await render();
+
+      expect(element.textContent).not.toContain('Catalog admin');
+      expect(element.querySelector('app-instrument-admin-panel')).toBeNull();
+    });
+
+    it('on 412 reloads the instrument and its prospectus and says it changed', async () => {
+      TestBed.overrideProvider(MeApi, meProvider(true));
+      TestBed.overrideProvider(MatDialog, {
+        useValue: { open: () => ({ afterClosed: () => of(true) }) },
+      });
+      const element = await render();
+      expect(text(element.querySelector('#admin-title')!)).toBe('Catalog admin');
+
+      Array.from(element.querySelectorAll('button'))
+        .find((b) => text(b) === 'Deactivate')!
+        .click();
+      await new Promise((resolve) => setTimeout(resolve));
+      const action = backend.expectOne('/api/v1/admin/instruments/TSTB/deactivate');
+      expect(action.request.headers.get('If-Match')).toBe('"41"');
+      action.flush(
+        { title: 'Precondition failed', code: 'Instrument.VersionMismatch', status: 412 },
+        { status: 412, statusText: 'Precondition Failed' },
+      );
+      await new Promise((resolve) => setTimeout(resolve));
+      TestBed.tick();
+
+      backend
+        .expectOne('/api/v1/instruments/TSTB')
+        .flush({ ...DETAIL, isActive: false }, { headers: { ETag: '"43"' } });
+      backend.expectOne('/api/v1/instruments/TSTB/prospectus').flush(PROSPECTUS);
+      await new Promise((resolve) => setTimeout(resolve));
+      TestBed.tick();
+
+      expect(text(element.querySelector('[role="alert"]')!)).toBe(
+        'This instrument changed. Review it and try again.',
+      );
+      expect(text(element)).toContain('Status: Inactive');
+      expect(Array.from(element.querySelectorAll('button')).map(text)).toContain('Activate');
+    });
   });
 });

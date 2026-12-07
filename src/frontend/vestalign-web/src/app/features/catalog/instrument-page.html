@@ -143,6 +143,15 @@
       }
     </section>
 
+    @if (isCatalogAdmin()) {
+      <app-instrument-admin-panel
+        [ticker]="i.ticker"
+        [isActive]="i.isActive"
+        [etag]="etag()"
+        (changed)="reload()"
+      />
+    }
+
     <p class="source">{{ i.attribution }}</p>
     <p class="source">{{ i.disclaimer }}</p>
   </article>
