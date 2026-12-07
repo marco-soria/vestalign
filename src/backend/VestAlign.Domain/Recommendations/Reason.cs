@@ -57,4 +57,30 @@ public static class RecommendationReasonCodes
 
     /// <summary>Added on read to a recommendation created before citations (Brief #15); never stored.</summary>
     public const string CitationsUnavailable = "Notice.CitationsUnavailable";
+
+    /// <summary>
+    /// Every code with the parameter names it carries, in declaration order; published by the methodology endpoint so the
+    /// UI can check its texts. A domain test checks the names against the reasons the evaluator and the ranker emit.
+    /// </summary>
+    public static IReadOnlyList<ReasonCodeDefinition> All { get; } =
+    [
+        new(RiskWithinProfile, ["risk", "max"]),
+        new(RiskAboveProfile, ["risk", "max"]),
+        new(HorizonCovered, ["minYears", "bandLowerBound"]),
+        new(HorizonTooShort, ["minYears", "bandLowerBound"]),
+        new(TargetDateInWindow, ["yearsToTarget", "band"]),
+        new(TargetDateOutsideWindow, ["yearsToTarget", "band"]),
+        new(EquityShareMatch, ["share", "target"]),
+        new(LowCost, ["expenseRatio"]),
+        new(Diversified, []),
+        new(Concentrated, []),
+        new(RiskDistance, ["distance"]),
+        new(CategoryAlreadyRepresented, []),
+        new(ShortlistFull, []),
+        new(NoPrimaryPick, []),
+        new(CitationsUnavailable, []),
+    ];
 }
+
+/// <summary>A reason code and the names of its parameters.</summary>
+public sealed record ReasonCodeDefinition(string Code, IReadOnlyList<string> Parameters);

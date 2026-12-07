@@ -1,6 +1,9 @@
 using VestAlign.Application.Abstractions.Messaging;
 using VestAlign.Application.Features.Questionnaire;
+using VestAlign.Domain.Catalog;
+using VestAlign.Domain.Citations;
 using VestAlign.Domain.Common;
+using VestAlign.Domain.Recommendations;
 using VestAlign.Domain.Suitability;
 
 namespace VestAlign.Application.Features.Methodology.GetMethodology;
@@ -39,5 +42,17 @@ public sealed class GetMethodologyQueryHandler : IQueryHandler<GetMethodologyQue
             [.. policy.LevelBands.Select(b => new MethodologyLevelBand(b.MinScore, b.MaxScore, b.Level))],
             [.. policy.Caps.Select(c => new MethodologyCap(c.ReasonCode, c.Question.Value, c.Option.Value, c.MaximumLevel))],
             [.. policy.Parameters.Select(p => new MethodologyParameters(p.Level, p.MaxInstrumentRisk.Value, p.TargetEquityShare.Percent))],
+            Matching(CatalogPolicies.Current, CitationPolicies.Current),
             Disclaimer.Text);
+
+    private static MethodologyMatching Matching(CatalogPolicy catalog, CitationPolicy citations) =>
+        new(
+            catalog.Version,
+            [.. Enum.GetValues<HorizonClass>().Select(c => new MethodologyHorizonClass(c, catalog.MinimumHorizonYears(c)))],
+            new MethodologyTargetDateRule("yearsToTargetWithinBand"),
+            new MethodologyRankingOrder(Ranker.PrimaryOrder, Ranker.ShortlistOrder, Ranker.ShortlistSize),
+            new MethodologyCitationPolicy(
+                citations.Version, citations.Sections, citations.ExcerptLimit,
+                [Citation.Included, Citation.ProspectusNotIngested, Citation.SectionMissing]),
+            [.. RecommendationReasonCodes.All.Select(d => new MethodologyReasonCode(d.Code, d.Parameters))]);
 }

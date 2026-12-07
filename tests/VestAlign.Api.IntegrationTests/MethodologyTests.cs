@@ -1,8 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Reflection;
 using System.Text.Json;
 using VestAlign.Application.Features.Questionnaire;
+using VestAlign.Domain.Catalog;
+using VestAlign.Domain.Citations;
 using VestAlign.Domain.Common;
+using VestAlign.Domain.Recommendations;
 using VestAlign.Domain.Suitability;
 
 namespace VestAlign.Api.IntegrationTests;
@@ -69,6 +73,48 @@ public sealed class MethodologyTests(PostgresFixture postgres)
                 (p.GetProperty("level").GetString()!, p.GetProperty("maxInstrumentRisk").GetInt32(), p.GetProperty("targetEquityShare").GetDecimal())));
         Assert.Equal(Disclaimer.Text, body.GetProperty("disclaimer").GetString());
     }
+
+    [Fact]
+    public async Task GetMethodology_Anonymous_MatchingEqualsThePoliciesAndReasonCodesInCode()
+    {
+        await using var factory = EntraTokens.CreateFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient();
+        var catalog = CatalogPolicies.Current;
+        var citations = CitationPolicies.Current;
+
+        var matching = (await client.GetFromJsonAsync<JsonElement>(Methodology, _ct)).GetProperty("matching");
+
+        Assert.Equal(catalog.Version, matching.GetProperty("catalogPolicyVersion").GetInt32());
+        Assert.Equal(
+            Enum.GetValues<HorizonClass>().Select(c => (c.ToString(), catalog.MinimumHorizonYears(c))),
+            matching.GetProperty("horizonClasses").EnumerateArray().Select(c => (
+                c.GetProperty("horizonClass").GetString()!,
+                c.GetProperty("minimumYears").ValueKind == JsonValueKind.Null ? (int?)null : c.GetProperty("minimumYears").GetInt32())));
+        Assert.Equal("yearsToTargetWithinBand", matching.GetProperty("targetDate").GetProperty("windowRule").GetString());
+
+        var ranking = matching.GetProperty("rankingOrder");
+        Assert.Equal(Ranker.PrimaryOrder, AssessmentApi.Strings(ranking.GetProperty("primary")));
+        Assert.Equal(Ranker.ShortlistOrder, AssessmentApi.Strings(ranking.GetProperty("shortlist")));
+        Assert.Equal(Ranker.ShortlistSize, ranking.GetProperty("shortlistSize").GetInt32());
+
+        var citationPolicy = matching.GetProperty("citationPolicy");
+        Assert.Equal(citations.Version, citationPolicy.GetProperty("version").GetInt32());
+        Assert.Equal(citations.Sections.Select(s => s.ToString()), AssessmentApi.Strings(citationPolicy.GetProperty("sections")));
+        Assert.Equal(citations.ExcerptLimit, citationPolicy.GetProperty("excerptLimit").GetInt32());
+        Assert.Equal(ConstantsOf(typeof(Citation)).Where(c => c.StartsWith("Citation.", StringComparison.Ordinal)), AssessmentApi.Strings(citationPolicy.GetProperty("statuses")));
+
+        var reasonCodes = matching.GetProperty("reasonCodes").EnumerateArray().ToList();
+        Assert.Equal(ConstantsOf(typeof(RecommendationReasonCodes)), reasonCodes.Select(r => r.GetProperty("code").GetString()!));
+        Assert.Equal(
+            RecommendationReasonCodes.All.Select(d => string.Join(',', d.Parameters)),
+            reasonCodes.Select(r => string.Join(',', AssessmentApi.Strings(r.GetProperty("parameters")))));
+    }
+
+    /// <summary>The string constants a type declares, in declaration order.</summary>
+    private static IEnumerable<string> ConstantsOf(Type type) =>
+        type.GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(f => f.IsLiteral && f.FieldType == typeof(string))
+            .Select(f => (string)f.GetRawConstantValue()!);
 
     [Fact]
     public async Task OpenApi_DocsEnabled_DescribesGetMethodology()
