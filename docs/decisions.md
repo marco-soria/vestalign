@@ -4,6 +4,65 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-07 (Brief #17 execution: offline embeddings, chunking policy, local embedding tool, vector seed and startup import)
+
+Brief #17 executed on `feat/offline-embeddings`. Prospectus sections become deterministic chunks; a development-only
+tool embeds them and eight risk topics with a local model and writes a committed seed; the Api creates the pgvector
+tables and imports the seed at startup. No model, key or extra memory in the deployed Api. Owner approved the plan and,
+before the seed was generated, added chunk text fingerprints, strict policy versions and the `public` schema in
+VA-AR-003. Tests: backend 848 (93 new), frontend unchanged. Phase 3b started.
+
+### Planning decisions (brief and owner)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-268 | Model `nomic-embed-text:v1.5` on Ollama, pinned by digest `0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f` (sha256 of its registry manifest, same as `latest`); 768 dimensions; task prefixes `search_document: ` / `search_query: ` added by the tool's adapter (`NomicEmbedder`), never stored | Re-checked 2026-12-07: registry manifest digest, model layer 274,290,656 bytes, 768 dimensions returned. Licence text not re-read |
+| VA-D-269 | `ChunkingPolicies.V1` in Domain: `InvestmentObjective`, `PrincipalInvestmentStrategies`, `PrincipalRisks`; chunks of at most 1 000 characters cut at paragraph, sentence, then space boundaries, a single longer token every 1 000 characters; chunk id `<ticker>:<sha256 prefix 12>:<section>:<index>` (index from 0 per section). The seed holds no text; the Api recomputes chunk text from stored sections | ADR-0009 |
+| VA-D-270 | `RiskTopics.V1` in Domain: `InterestRate`, `Credit`, `Inflation`, `Currency`, `EmergingMarkets`, `Concentration`, `StockMarketDeclines`, `Liquidity`, each with an English label and a query text written by VestAlign; their query vectors are in the seed | |
+| VA-D-271 | Staleness is decided at query time. Each chunk vector is stored with its document hash prefix and a text fingerprint (first 16 hex characters of the SHA-256 of the UTF-8 chunk text). A vector counts only when its id and fingerprint both match a chunk the Api rebuilds from the current document with the current policy (`UsableChunks.Ids`, Domain). A later ingestion of the same document makes its vectors usable again without an import | Owner addition: a change of `ExcerptBuilder.Normalize` or the cut rules shifts boundaries without changing the document hash |
+| VA-D-272 | The seed is committed: `samples/embeddings/prospectus-embeddings-2026-12-07.json`, 1,999,460 bytes (limit 3 MB), float32 little-endian, base64 per vector | Closes VA-R-007 |
+| VA-D-273 | The migration runs `CREATE EXTENSION IF NOT EXISTS vector`; on the VPS a superuser creates it beforehand in schema `public` (VA-AR-003). A plain login role migrates when the extension exists; without it the start fails with a message naming VA-AR-003 (SQLSTATE 42501). Both are integration tests on the pgvector image | `vector` confirmed not trusted |
+| VA-D-274 | The seed model is independent of the Phase 6 runtime AI provider: the tool embeds only public prospectus text and our own topic queries through `IEmbeddingGenerator`. A runtime feature that embeds a query must use the model in the seed header (and its query prefix) or regenerate the seed; the importer rejects a dimension other than the column's (768) | |
+| VA-D-275 | VestAlign's position for the joint Phase 6: no model on the VPS; every AI output is precomputed offline. Proposed to FinGuard as VA-AR-004 with `docs/joint/finguard-handoff-2026-12-07-ai-and-vps-budget.md` | |
+| VA-D-276 | The importer rejects a seed whose `chunkingPolicyVersion` or `riskTopicsVersion` differs from the code's current version (`Embeddings.VersionMismatch`), and a chunk fingerprint that is not 16 lower-case hex characters (`Embeddings.FingerprintInvalid`) | Owner addition |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-277 | The chunker normalizes each paragraph with `ExcerptBuilder.Normalize` (now public, shared with citations). Stored sections contain no blank lines (the splitter drops them), so in practice chunks are cut at sentence ends. The pieces of an oversized paragraph form their own chunks and are not joined with neighbouring paragraphs | Golden test with a synthetic section |
+| VA-D-278 | `ChunkId.Parse` accepts only the canonical form (`Ticker` rules, 12 lower-case hex characters, an exact `SectionKind` name, an index without sign or leading zeros) | |
+| VA-D-279 | Seed JSON: `header` (`model`, `modelDigest`, `dimension`, `chunkingPolicyVersion`, `riskTopicsVersion`, `createdAt`, `catalogSnapshotDate`), `chunks` (`id`, `fingerprint`, `vector`), `topics` (`code`, `vector`). Strict reader as for the catalog manifest; every topic of the version must be present. The seed is validated even when its hash was imported before. Embedded resource `VestAlign.Embeddings.*`, newest by the date in the file name, which must equal the UTC date of `createdAt`. No embedded seed: a warning and the start continues | |
+| VA-D-280 | Schema (migration `AddEmbeddings`): `vestalign.prospectus_chunk_embeddings` (`chunk_id` PK, `ticker`, `document_hash_prefix` char(12), `section`, `chunk_index`, `text_fingerprint` char(16), `model`, `embedding vector(768)`, HNSW `vector_cosine_ops` index, index on ticker + hash prefix); `vestalign.risk_topic_embeddings` (`code` PK, `model`, `embedding`); `vestalign.embedding_seed_imports` (`seed_file_hash` PK, `file_name`, `model`, `imported_at`, `chunk_count`, `topic_count`) | |
+| VA-D-281 | The model declares `HasPostgresExtension("vector")` itself: `UseVector()` does not add the extension to the design-time model (the first migration lacked it), and a schema-qualified declaration conflicted with the plugin's annotation. The unqualified statement creates the extension in the first schema of the search path (`public` for `postgres` locally) | |
+| VA-D-282 | `EmbeddingSeedRepository.ReplaceAllAsync` deletes and inserts in one transaction run through `CreateExecutionStrategy()`: the retrying strategy from `EnrichNpgsqlDbContext` refuses user-started transactions | |
+| VA-D-283 | `IProspectusReadService.GetCurrentSectionsAsync(kinds)`: the current document of every instrument with its hash and the requested sections, ordered by ticker. Used by the tool; Brief #18 rebuilds chunks with it | |
+| VA-D-284 | `tools/VestAlign.EmbeddingTool` (console, `/tools/` in the slnx, `IsPublishable=false`, rules of `src/backend/Directory.Build.props`). It references Infrastructure, builds the host without starting it (no migrator), checks the local model's digest through `/api/tags`, embeds in batches of 16, checks 768 dimensions, validates its output with `EmbeddingSeedImporter.Parse`, writes indented JSON with LF line endings, prints counts only and exits 1 over 3 MB | The first run wrote CRLF; fixed in `fix: write the embeddings seed with LF line endings` |
+| VA-D-285 | AppHost: `VestAlign:Ai:Enabled=true` adds `ollama` (volume `vestalign-ollama-data`, `OLLAMA_KEEP_ALIVE=2m`), the model resource `embeddings` and `embedding-tool` (explicit start, waits for the database and the model, `EmbeddingTool__OutputDirectory` = `samples/embeddings`). `dev-session.ps1 -WithAi` sets `VestAlign__Ai__Enabled` for `aspire start` only and records `ai=` in the agent file | AppHost tests with and without the flag; script tests |
+| VA-D-286 | Packages: `Pgvector` 0.3.2 and `Pgvector.EntityFrameworkCore` 0.3.0 (Infrastructure only); `CommunityToolkit.Aspire.Hosting.Ollama` 17.0.0 (= `AspireVersion`), `CommunityToolkit.Aspire.OllamaSharp` 13.6.1 (as FinGuard: 17.0.0 needs `Microsoft.Extensions.AI` 11.x), `Microsoft.Extensions.AI` 10.11.1 (FinGuard 10.11.0, held there by `Microsoft.Agents.AI`) | All latest stable on their lines on 2026-12-07 |
+| VA-D-287 | Architecture tests: Pgvector types only in Infrastructure; the Api's `deps.json` has no `OllamaSharp`, `Microsoft.Extensions.AI*`, `CommunityToolkit.Aspire.*` or the tool; no project references the tool. Each shown failing with a temporary violation in the Api first | |
+| VA-D-288 | Handoff file corrections: the memory figures read "after startup and smoke requests" (contract row 12) instead of "idle"; VA-AR-003 names schema `public` (owner). DigitalOcean prices were not re-checked | |
+| VA-D-289 | ADR-0009 gets an `## Amendments` entry: extension created by a superuser on the shared server, query-time staleness with hash prefix and fingerprint, strict policy versions | Not a change of substance |
+| VA-D-290 | Ingestion of all 37 prospectuses (one second apart): 34 Created, 3 Unchanged (VBIAX, VMFXX, VTI), no warnings, all three chunked sections found in every document. Only VMFXX and VUSXX miss `PortfolioTurnover`, which money market funds do not have: no heading variant added. `VHT` has its real document again (VA-R-025) | Closes VA-R-022 |
+| VA-D-291 | Seed facts: 37 documents, 440 chunks (9 to 18 per fund), 8 topics, 1,999,460 bytes (LF), sha256 `71734c19decd…`. Two tool runs differ only in `createdAt`: all 448 vectors and 440 fingerprints are byte-identical (max absolute difference 0). No-text check: only the whitelisted keys, every value matches its pattern (chunk id regex, 16 hex, base64 of 3 072 bytes, known topic codes), no string value contains a space, the longest non-vector string has 64 characters (the digest) | |
+| VA-D-292 | Import in the dev database after a full restart: "imported: 440 chunk vector(s), 8 topic vector(s)"; all 440 hash prefixes match current documents; extension in `public`; a second restart logs "Embeddings are current" and adds no import row | |
+| VA-D-293 | Sanity check for Brief #18 (ids only, average pairwise cosine): VOO → VIG, VYM, VUG; BND → VBIAX, VGSH, VGLT; VWINX → VBIAX, VWELX, VSMGX. InterestRate → VTTSX, VTHRX, VFORX `PrincipalRisks:3`; Currency → VXUS `PrincipalRisks:3`, VWO `PrincipalRisks:3`, VTTSX `PrincipalRisks:9` | Smoke check, not an acceptance criterion |
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-007 | Closed: the seed is committed (VA-D-272) | |
+| VA-R-022 | Closed: all 37 prospectuses split without heading warnings (VA-D-290) | |
+| VA-R-030 | Every regeneration writes a new `createdAt`, so the file hash changes and the Api replaces identical vectors once | Harmless; accepted |
+| VA-R-031 | `UsableChunks` is tested but not yet applied by a query; Brief #18 must filter every semantic result with it (hash prefix and fingerprint) | Brief #18 |
+| VA-R-032 | The embedding tool has no automated tests of its own; it validates its output with the importer's rules and was run twice by hand. The LF writer was not re-run against the model | Regenerate once in Brief #18 if the seed changes |
+
+### Open questions
+None.
+
+### Next step
+Owner: push `feat/offline-embeddings`, open the PR, merge. Take `docs/joint/finguard-handoff-2026-12-07-ai-and-vps-budget.md`
+(VA-AR-001, VA-AR-003, VA-AR-004 and the question "AI at runtime or precomputed?") to the FinGuard planning project.
+Then Brief #18 (similar instruments and risk topics: queries, endpoints, UI).
+
 ## Delta 2026-12-07 (Brief #16 execution: recommendation UI, matching rules, catalog list state in the URL, Phase 3 close-out)
 
 Brief #16 executed on `feat/recommendation-ui`. The SPA shows a recommendation (primary pick, numbered shortlist,
