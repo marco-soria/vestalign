@@ -6,6 +6,8 @@ namespace VestAlign.Infrastructure.Catalog;
 
 internal sealed class InstrumentConfiguration : IEntityTypeConfiguration<Instrument>
 {
+    public const string VersionProperty = "Version";
+
     public const string Table = "instruments";
     private const int EnumMaxLength = 32;
 
@@ -21,7 +23,7 @@ internal sealed class InstrumentConfiguration : IEntityTypeConfiguration<Instrum
         builder.Property(instrument => instrument.IsActive).IsRequired();
         builder.Property(instrument => instrument.LastSnapshotDate).IsRequired();
         // xmin as the concurrency token for the admin changes of Brief #13 (backend rules).
-        builder.Property<uint>("Version").IsRowVersion();
+        builder.Property<uint>(VersionProperty).IsRowVersion();
         builder.ComplexProperty(instrument => instrument.Attributes, a =>
         {
             a.Property(x => x.VanguardFundId).HasColumnName("vanguard_fund_id").HasMaxLength(4);

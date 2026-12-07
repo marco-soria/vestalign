@@ -19,6 +19,11 @@ internal sealed class FakeInstrumentRepository : IInstrumentRepository
     public void Add(Instrument instrument) => Stored.Add(instrument);
 
     public Instrument Get(string ticker) => Stored.Single(i => i.Ticker.Value == ticker);
+
+    /// <summary>The version every instrument reports; a test bumps it to model a save.</summary>
+    public int Version { get; set; } = 1;
+
+    public string GetVersion(Instrument instrument) => Version.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
 internal sealed class FakeCatalogSnapshotRepository : ICatalogSnapshotRepository
@@ -35,8 +40,12 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
 {
     public int Saves { get; private set; }
 
+    /// <summary>Runs on each save; throw a <see cref="ConcurrencyConflictException"/> here to simulate a lost race.</summary>
+    public Action? OnSave { get; set; }
+
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        OnSave?.Invoke();
         Saves++;
         return Task.FromResult(0);
     }
@@ -74,6 +83,9 @@ internal sealed class FakeCatalogReadService(DateOnly? snapshotDate) : ICatalogR
         Task.FromResult(ticker.Value == "VBIAX"
             ? InstrumentDetail.From(Instrument.Create(ticker, Manifests.Attributes(Manifests.Entry("VBIAX")), new DateOnly(2026, 12, 5)))
             : null);
+
+    public async Task<VersionedInstrument?> GetVersionedAsync(Ticker ticker, CancellationToken cancellationToken) =>
+        await GetAsync(ticker, cancellationToken) is { } detail ? new VersionedInstrument(detail, "7") : null;
 
     public Task<IReadOnlyList<InstrumentDetail>> ListActiveAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<InstrumentDetail>>([]);

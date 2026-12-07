@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using VestAlign.Application.Features.Catalog;
 using VestAlign.Domain.Catalog;
@@ -14,4 +15,7 @@ internal sealed class InstrumentRepository(VestAlignDbContext db) : IInstrumentR
         db.Set<Instrument>().SingleOrDefaultAsync(i => i.Ticker == ticker, cancellationToken);
 
     public void Add(Instrument instrument) => db.Set<Instrument>().Add(instrument);
+
+    public string GetVersion(Instrument instrument) =>
+        db.Entry(instrument).Property<uint>(InstrumentConfiguration.VersionProperty).CurrentValue.ToString(CultureInfo.InvariantCulture);
 }

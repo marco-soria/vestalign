@@ -12,4 +12,7 @@ public interface IInstrumentRepository
     Task<Instrument?> GetByTickerAsync(Ticker ticker, CancellationToken cancellationToken);
 
     void Add(Instrument instrument);
+
+    /// <summary>The concurrency version of a tracked instrument as read or as last saved (the ETag value without quotes).</summary>
+    string GetVersion(Instrument instrument);
 }

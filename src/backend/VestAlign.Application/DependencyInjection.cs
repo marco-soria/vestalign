@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using VestAlign.Application.Abstractions.Messaging;
+using VestAlign.Application.Features.Catalog;
 using VestAlign.Application.Features.Catalog.ImportCatalog;
 using VestAlign.Application.Messaging;
 
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<ISender, Sender>();
         services.AddScoped<CatalogImporter>();
+        services.AddScoped<InstrumentStateChange>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
