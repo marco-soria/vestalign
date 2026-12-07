@@ -38,3 +38,7 @@ model. US fund summary prospectuses follow the fixed section structure of Form N
   (Brief #11).
 - 2026-12-06 — VA-D-025..031: semantic search over prospectus chunks is in scope with offline embeddings; superseded in
   part by ADR-0009.
+- 2026-12-07 — VA-D-179: the PDF itself is not stored. A document keeps its SHA-256, page count, source (fetched URL or
+  upload), ingestion time and extracted sections; the file can be fetched again (Brief #12).
+- 2026-12-07 — VA-D-180: one current document per instrument. A new hash becomes current; older documents and their
+  sections are kept, marked not current, because recommendation snapshots may cite them (Brief #12).
