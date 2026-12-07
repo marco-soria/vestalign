@@ -19,7 +19,7 @@ public static partial class ExcerptBuilder
         ArgumentNullException.ThrowIfNull(text);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
 
-        var normalized = Whitespace().Replace(LineEndHyphen().Replace(text, "$1$2"), " ").Trim();
+        var normalized = Normalize(text);
         if (normalized.Length <= limit)
         {
             return new Excerpt(normalized, false);
@@ -33,6 +33,13 @@ public static partial class ExcerptBuilder
         }
 
         return new Excerpt(normalized[..cut] + Ellipsis, true);
+    }
+
+    /// <summary>Joins words split by a line-end hyphen, collapses every whitespace run to one space and trims.</summary>
+    public static string Normalize(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return Whitespace().Replace(LineEndHyphen().Replace(text, "$1$2"), " ").Trim();
     }
 
     /// <summary>The length up to and including the last <c>.</c>, <c>?</c> or <c>!</c> followed by a space, at or before the limit; -1 when none.</summary>
