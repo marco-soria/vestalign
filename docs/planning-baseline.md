@@ -56,8 +56,8 @@ src/backend/
   VestAlign.Api/                Minimal API endpoints (/api/v1), auth, ProblemDetails, rate limiting, OpenAPI + Scalar
 src/frontend/vestalign-web/     Angular 22 SPA (pnpm), served by the nginx entry container
 tests/
-  VestAlign.Domain.UnitTests/  VestAlign.Application.UnitTests/  VestAlign.Api.IntegrationTests/
-  VestAlign.ArchitectureTests/  VestAlign.AppHost.Tests/
+  VestAlign.Domain.UnitTests/  VestAlign.Application.UnitTests/  VestAlign.Infrastructure.UnitTests/
+  VestAlign.Api.IntegrationTests/  VestAlign.ArchitectureTests/  VestAlign.AppHost.Tests/
 ```
 
 ## 3. Risk profile (Phase 1)

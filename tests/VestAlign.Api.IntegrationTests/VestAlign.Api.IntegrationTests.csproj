@@ -15,6 +15,7 @@
   <ItemGroup>
     <!-- Same image and digest as the AppHost's postgres resource. -->
     <Compile Include="..\..\src\backend\Shared\PostgresImage.cs" Link="Shared\PostgresImage.cs" />
+    <Compile Include="..\Shared\SyntheticProspectusPdf.cs" Link="Shared\SyntheticProspectusPdf.cs" />
   </ItemGroup>
 
 </Project>

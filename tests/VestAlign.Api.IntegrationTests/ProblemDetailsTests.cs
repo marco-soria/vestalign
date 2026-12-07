@@ -16,6 +16,8 @@ public sealed class ProblemDetailsTests(PostgresFixture postgres)
     [InlineData("Forbidden", HttpStatusCode.Forbidden)]
     [InlineData("PreconditionFailed", HttpStatusCode.PreconditionFailed)]
     [InlineData("PreconditionRequired", (HttpStatusCode)428)]
+    [InlineData("Unprocessable", HttpStatusCode.UnprocessableEntity)]
+    [InlineData("ContentTooLarge", HttpStatusCode.RequestEntityTooLarge)]
     public async Task ToHttpResult_ErrorType_MapsToStatusWithCodeAndTraceId(string type, HttpStatusCode expected)
     {
         await using var factory = new VestAlignApiFactory(postgres.ConnectionString, configure: ErrorProbe.Map);

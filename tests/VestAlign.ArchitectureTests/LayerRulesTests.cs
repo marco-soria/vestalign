@@ -52,6 +52,16 @@ public sealed class LayerRulesTests
     }
 
     [Fact]
+    public void PdfPigAndHttpClient_AreUsedOnlyByInfrastructure()
+    {
+        // The PDF library and the outbound HTTP stack stay behind IPdfTextExtractor and IProspectusFetcher (Brief #12).
+        Check(Types().That().AreNot(TypesIn(InfrastructureAssembly)).Should()
+            .NotDependOnAny(TypesUnder("UglyToad.PdfPig")).AndShould()
+            .NotDependOnAny(TypesUnder("System.Net.Http"))
+            .WithoutRequiringPositiveResults());
+    }
+
+    [Fact]
     public void EntityFrameworkCore_IsUsedOnlyByInfrastructure()
     {
         Check(Types().That().AreNot(TypesIn(InfrastructureAssembly)).Should()

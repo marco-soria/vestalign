@@ -14,5 +14,6 @@
     <Project Path="tests/VestAlign.Application.UnitTests/VestAlign.Application.UnitTests.csproj" />
     <Project Path="tests/VestAlign.ArchitectureTests/VestAlign.ArchitectureTests.csproj" />
     <Project Path="tests/VestAlign.Domain.UnitTests/VestAlign.Domain.UnitTests.csproj" />
+    <Project Path="tests/VestAlign.Infrastructure.UnitTests/VestAlign.Infrastructure.UnitTests.csproj" />
   </Folder>
 </Solution>

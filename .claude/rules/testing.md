@@ -11,7 +11,9 @@ paths:
 - Pyramid: domain unit tests (fast, no I/O) > integration tests through HTTP (real PostgreSQL via Testcontainers) >
   architecture tests > AppHost model tests > a few end-to-end flows.
 - Projects: `VestAlign.Domain.UnitTests` (references Domain only), `VestAlign.Application.UnitTests` (use cases with
-  hand-written fakes), `VestAlign.Api.IntegrationTests`, `VestAlign.ArchitectureTests`, `VestAlign.AppHost.Tests`.
+  hand-written fakes), `VestAlign.Infrastructure.UnitTests` (Infrastructure without a database: PDF extraction, the
+  prospectus fetcher with a fake handler, address checks), `VestAlign.Api.IntegrationTests`,
+  `VestAlign.ArchitectureTests`, `VestAlign.AppHost.Tests`.
 - Name tests `Method_Scenario_ExpectedResult`. Arrange-Act-Assert. One behaviour per test.
 - Every slice has at least one integration test through its HTTP endpoint, including an ownership-isolation case
   (user A cannot read or change user B's data).

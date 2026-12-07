@@ -112,6 +112,24 @@ file is moved aside. User secrets are never touched.
 Checks: `pwsh scripts/dev-session.test.ps1` runs a throwaway copy of the script with fake `aspire`, `docker` and
 `dotnet`, so nothing starts and nothing is stopped.
 
+## Ingest prospectuses locally (from Brief #12)
+An admin ingests a fund's summary prospectus in two ways. The Api can fetch it from the instrument's manifest URL on
+`personal1.vanguard.com` (the only allowed host). An admin can also upload a PDF of up to about 10 MB. The Api stores
+the SHA-256, page count, source and the N-1A sections, never the PDF. Ingesting the same file again changes nothing.
+
+```powershell
+pwsh scripts/dev-session.ps1 -StartAspire -DevAuth
+pwsh scripts/ingest-prospectuses.ps1 -WhatIf                     # lists the calls, sends nothing
+pwsh scripts/ingest-prospectuses.ps1 -Tickers VTI,VBIAX,VMFXX    # one call per ticker, one second apart
+pwsh scripts/dev-session.ps1 -Stop
+```
+
+Without `-Tickers` the script ingests every active instrument; without `-Token` it gets a development token for
+`admin`. Upload by hand in Scalar (`/scalar`): `POST /api/v1/admin/instruments/{ticker}/prospectus`, multipart field
+`file`. Read the result with `GET /api/v1/instruments/{ticker}/prospectus` (any signed-in user; no section text) and
+`GET /api/v1/admin/instruments/{ticker}/prospectus/sections/{kind}` (admin). Never commit a Vanguard PDF or its text;
+tests build synthetic PDFs (`tests/Shared/SyntheticProspectusPdf.cs`).
+
 ## End-to-end tests (Playwright, from Brief #10)
 Local only, like FinGuard: CI runs Vitest, not E2E. The suite runs against the Aspire stack in development sign-in,
 with Chromium and one worker (the flows share the `investor` and `admin` development users and one database).

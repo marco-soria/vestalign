@@ -10,4 +10,10 @@ public enum ErrorType
     Forbidden,
     PreconditionFailed,
     PreconditionRequired,
+
+    /// <summary>The request is well formed but its content cannot be processed (422).</summary>
+    Unprocessable,
+
+    /// <summary>The request content is over a size limit (413).</summary>
+    ContentTooLarge,
 }

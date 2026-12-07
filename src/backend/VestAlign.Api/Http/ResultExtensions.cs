@@ -46,6 +46,8 @@ public static class ResultExtensions
             ErrorType.Forbidden => (StatusCodes.Status403Forbidden, "Forbidden"),
             ErrorType.PreconditionFailed => (StatusCodes.Status412PreconditionFailed, "Precondition failed"),
             ErrorType.PreconditionRequired => (StatusCodes.Status428PreconditionRequired, "Precondition required"),
+            ErrorType.Unprocessable => (StatusCodes.Status422UnprocessableEntity, "Unprocessable content"),
+            ErrorType.ContentTooLarge => (StatusCodes.Status413PayloadTooLarge, "Content too large"),
             _ => throw new ArgumentOutOfRangeException(nameof(error), error.Type, "Unknown error type."),
         };
         return TypedResults.Problem(title: title, detail: error.Message, statusCode: status, extensions: extensions);

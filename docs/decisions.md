@@ -4,6 +4,77 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-07 (Brief #12 execution: prospectus ingestion)
+
+Brief #12 executed on `feat/prospectus-ingestion`. It adds the prospectus document model and the N-1A section splitter,
+the ingestion use cases, PdfPig extraction, the guarded Vanguard fetcher, the `prospectus_documents` and
+`prospectus_sections` tables, the admin fetch and upload endpoints, the prospectus read endpoints and
+`scripts/ingest-prospectuses.ps1`. Owner approved the plan, the new `VestAlign.Infrastructure.UnitTests` project, the
+two new error types without an ADR-0003 amendment, and the agent running the manual check once for three tickers.
+
+### Planning decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-179 | The PDF is not stored, only its SHA-256, page count, source (fetched URL or upload), ingestion time and the extracted sections. The file can be fetched again; the database stays small; fewer rights questions | ADR-0007 amendment |
+| VA-D-180 | One current document per instrument. A new hash becomes current; older documents and their sections are kept and marked not current, because citations in recommendation snapshots may point to them | ADR-0007 amendment |
+| VA-D-181 | The fetch URL always comes from the instrument (manifest), never from the request. The request names a ticker only; a URL in the body or query string is ignored (tested) | |
+| VA-D-182 | SSRF defence in depth for the fetch: https only, host exactly `personal1.vanguard.com` on the default port, no user info, no redirects followed, every resolved IP public (checked at connect time), 30 s timeout, streamed with a 10 MB cap, `application/pdf` and the `%PDF-` signature required. Errors: `Prospectus.HostNotAllowed`, `Prospectus.RedirectRejected`, `Prospectus.TooLarge`, `Prospectus.NotPdf`, `Prospectus.SourceUnavailable`, all 422 | |
+| VA-D-183 | Missing sections never fail an ingestion; they are reported. A missing `InvestmentObjective` or `PrincipalRisks` (the citation sections) is the warning `Prospectus.CitationSectionMissing` | |
+| VA-D-184 | Section text is admin-only in this brief. Public excerpts arrive with citations (#15), with a length limit | |
+| VA-D-185 | No bulk endpoint (a long request would hit proxy timeouts on the VPS). `scripts/ingest-prospectuses.ps1` calls the single fetch endpoint per ticker, one second apart | |
+
+### Owner decisions (plan review)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-186 | New test project `tests/VestAlign.Infrastructure.UnitTests` (Infrastructure without a database: PDF extraction, the fetcher with a fake handler, the address classifier). Added to `VestAlign.slnx`, the testing rule and the baseline layout | Pure tests stay out of the integration project, whose assembly fixture starts PostgreSQL |
+| VA-D-187 | The upload limit is documented as "PDF up to about 10 MB": Kestrel's 10 MB body cap (VA-AR-002) counts the whole multipart body, so the largest file that fits is slightly under 10 MB | Kestrel limit unchanged |
+| VA-D-188 | Prospectuses are catalog data, not user-owned. The integration authorization matrix (investor, signed-out and admin on every route) replaces the ownership-isolation test of the definition of done | Same reasoning as the catalog in Brief #11 |
+| VA-D-189 | `ErrorType` gains `Unprocessable` (422) and `ContentTooLarge` (413). No ADR-0003 amendment: additions, no contradiction (as VA-D-065). 413 is only for an oversized upload (`Prospectus.FileTooLarge`); an oversized fetched file stays 422 `Prospectus.TooLarge` | |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-190 | Extractor: PdfPig `ContentOrderTextExtractor` (namespace `UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor`, part of the `PdfPig` package), one string per page. It keeps the order the content stream draws text and breaks lines where the text moves to a new line: reading order for single-column summary prospectuses | `PdfPigTextExtractor`. Any PdfPig exception is `Prospectus.Unreadable` (422) |
+| VA-D-191 | A PDF without any text (scanned, empty) is `Prospectus.Unreadable`, not a document with eleven missing sections | OCR is out of scope |
+| VA-D-192 | Status `Reinstated` (200) besides `Created` (201) and `Unchanged` (200). It applies when the file matches an older, non-current document of the instrument: that document becomes current again and no rows are added. Without it the unique `(instrument_id, sha256)` index would reject the insert | Deviation from the brief's two statuses |
+| VA-D-193 | One current document per instrument is enforced by a deferrable exclusion constraint `ex_prospectus_documents_one_current` (`EXCLUDE USING btree (instrument_id WITH =) WHERE (is_current) DEFERRABLE INITIALLY DEFERRED`), checked at commit. It replaces the brief's partial unique index: that index is checked per row, and EF Core does not guarantee the order of the two updates when the current document changes (the `Reinstated` test failed with 23505). Created in the migration with SQL; EF Core cannot model it | Deviation from the brief's wording, same rule |
+| VA-D-194 | Splitter: a heading is a whole line equal to a variant in `SectionSplitter.Headings` (case-insensitive, whitespace collapsed, trailing colon or period ignored). A heading of a kind already found is body text (e.g. "Annual Total Returns" inside "Performance"). A heading with no text under it counts as missing. Blank lines and text before the first heading are dropped. Ordinals follow the document | No heading variant had to be added after the manual check |
+| VA-D-195 | Sections are capped at 20 000 characters: longer text is truncated, flagged `isTruncated` and reported as the warning `Prospectus.SectionTruncated` | |
+| VA-D-196 | The fetcher's typed `HttpClient` gets the standard resilience handler from the service defaults (30 s total, retries on transient errors). The fetcher adds its own 30 s limit over the whole fetch, body included. Primary handler: no redirects, no proxy (a proxy would bypass the address check), no cookies, a connect callback that resolves the host and connects only when every address is public | |
+| VA-D-197 | Public addresses: IPv4 outside 0/8, 10/8, 100.64/10, 127/8, 169.254/16, 172.16/12, 192.0.0/24, 192.0.2/24, 192.88.99/24, 192.168/16, 198.18/15, 198.51.100/24, 203.0.113/24, 224/4 and 240/4. IPv4-mapped and 6to4 addresses are judged by their IPv4 address. Any other IPv6 address must be in 2000::/3 and not Teredo (2001::/32) or documentation (2001:db8::/32) | `IpAddressClassifier` |
+| VA-D-198 | More codes: `Prospectus.FileRequired` (400, no `file` field), `Prospectus.NotIngested` (404), `Prospectus.SectionNotFound` (404, also for an unknown kind name; numbers are not accepted as kinds). An unknown or malformed ticker is 404 `Instrument.NotFound` | |
+| VA-D-199 | Responses list sections in document order: a database load of the owned collection comes back in key order (found during the manual check; regression test added) | |
+| VA-D-200 | Every prospectus response carries the attribution "Source: the fund's summary prospectus, ingested yyyy-MM-dd. VestAlign is not affiliated with or endorsed by The Vanguard Group." | `ProspectusAttribution` |
+| VA-D-201 | Architecture rule: PdfPig and `System.Net.Http` types are used only by Infrastructure (shown failing with a temporary violation first) | `LayerRulesTests` |
+| VA-D-202 | `ingest-prospectuses.ps1` disables positional binding: with it, an unquoted ticker list from another shell bound to `-Token` | Found during the manual check |
+
+### Manual check against Vanguard (2026-12-07, `-StartAspire -DevAuth`)
+| Ticker | Status | Pages | Sections found | Missing | Warnings |
+| --- | --- | --- | --- | --- | --- |
+| VTI | Created | 12 | 11 | none | none |
+| VBIAX | Created | 8 | 11 | none | none |
+| VMFXX | Created | 8 | 10 | `PortfolioTurnover` | none |
+
+VMFXX is a money market fund; its summary prospectus has no portfolio turnover section. No section was truncated. The
+longest sections were `PrincipalRisks` (6 203 to 8 350 characters).
+
+### Deviations
+- `Reinstated` status (VA-D-192) and the exclusion constraint instead of a partial unique index (VA-D-193).
+- The manual check called Vanguard four times, not three: after the first run, VTI was fetched a second time to see
+  `Unchanged` (it was). The owner had asked for one call per ticker.
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-022 | Only three of the 37 summary prospectuses were checked. Other layouts (target-date funds, bond ETFs) may use heading variants the table lacks; their sections would be reported missing, not misfiled | Check the warnings when the full catalog is first ingested; add variants with synthetic tests |
+| VA-R-023 | `ContentOrderTextExtractor` follows drawing order. A two-column layout would interleave the columns | Vanguard summary prospectuses checked here are single-column |
+
+### Open questions
+None open.
+
+### Next step
+Owner: push `feat/prospectus-ingestion`, open the PR, merge. Then Brief #13 (catalog UI and admin screens).
+
 ## Delta 2026-12-06 (Brief #11a execution: documentation reconciliation)
 
 Brief #11a executed on `docs/reconcile-adrs-and-baseline`: ADR amendments, ADR-0009, the planning baseline roadmap and
