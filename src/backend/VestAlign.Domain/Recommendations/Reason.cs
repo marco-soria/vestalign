@@ -8,6 +8,10 @@ namespace VestAlign.Domain.Recommendations;
 /// </summary>
 public sealed record Reason(string Code, IReadOnlyDictionary<string, string> Parameters)
 {
+    /// <summary>In ordinal key order, so a snapshot reads back the same after jsonb, which reorders object keys.</summary>
+    public IReadOnlyDictionary<string, string> Parameters { get; } =
+        new SortedDictionary<string, string>(Parameters.ToDictionary(StringComparer.Ordinal), StringComparer.Ordinal);
+
     public static Reason Of(string code, params ReadOnlySpan<(string Name, IFormattable Value)> parameters)
     {
         var values = new Dictionary<string, string>(parameters.Length, StringComparer.Ordinal);
