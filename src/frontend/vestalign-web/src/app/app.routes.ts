@@ -39,6 +39,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/recommendation/recommendation-page'),
       },
       {
+        path: 'account/data',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/account/your-data-page'),
+      },
+      {
         path: 'catalog',
         canActivate: [authGuard],
         loadComponent: () => import('./features/catalog/catalog-page'),

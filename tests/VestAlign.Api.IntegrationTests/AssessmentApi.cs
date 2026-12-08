@@ -10,7 +10,7 @@ internal static class AssessmentApi
     public static readonly Uri QuestionnaireUri = new("/api/v1/questionnaire", UriKind.Relative);
     public static readonly Uri AssessmentsUri = new("/api/v1/assessments", UriKind.Relative);
     public static readonly Uri CurrentUri = new("/api/v1/assessments/current", UriKind.Relative);
-    private static readonly Uri MeUri = new("/api/v1/me", UriKind.Relative);
+    public static readonly Uri MeUri = new("/api/v1/me", UriKind.Relative);
 
     /// <summary>Balanced, no caps; "P10 tolerance at 50" of the Brief #8 persona table.</summary>
     public const string Balanced = "Y6_10 M3_6 P25_50 VARIABLE NO / HOLD GROWTH_AND_INCOME C NO_SUCH_FALL NONE";

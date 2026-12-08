@@ -157,6 +157,11 @@ export default class CatalogPage {
     void this.navigate({ ...params, page: null }, true);
   }
 
+  /** Rides along to the detail page, whose back link returns to this list state (VA-R-029). */
+  protected listState(): { catalogUrl: string } {
+    return { catalogUrl: this.router.url };
+  }
+
   private navigate(params: Params, replaceUrl: boolean) {
     return this.router.navigate([], {
       relativeTo: this.route,

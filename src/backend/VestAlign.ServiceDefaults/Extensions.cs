@@ -21,8 +21,13 @@ public static class Extensions
     // VestAlign's own meters, for example "VestAlign.Suitability".
     private const string VestAlignMeters = "VestAlign.*";
 
+    // ISO-8601 in UTC with milliseconds, for example 2026-12-08T14:03:07.123Z.
+    private const string JsonTimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
+
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
+        builder.ConfigureConsoleLogging();
+
         builder.ConfigureOpenTelemetry();
 
         builder.AddDefaultHealthChecks();
@@ -38,6 +43,27 @@ public static class Extensions
             http.AddServiceDiscovery();
         });
 
+        return builder;
+    }
+
+    /// <summary>
+    /// Contract row 8: outside Development the console writes one JSON object per line to stdout (UTC timestamps,
+    /// scopes, no indentation), so Compose needs no extra variable. Development keeps the simple console.
+    /// </summary>
+    public static TBuilder ConfigureConsoleLogging<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
+    {
+        if (builder.Environment.IsDevelopment())
+        {
+            return builder;
+        }
+
+        builder.Logging.AddJsonConsole(options =>
+        {
+            options.IncludeScopes = true;
+            options.UseUtcTimestamp = true;
+            options.TimestampFormat = JsonTimestampFormat;
+            options.JsonWriterOptions = new System.Text.Json.JsonWriterOptions { Indented = false };
+        });
         return builder;
     }
 

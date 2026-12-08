@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Npgsql;
 using VestAlign.Application.Abstractions.Authentication;
 using VestAlign.Application.Abstractions.Persistence;
 using VestAlign.Application.Features.Assessments;
@@ -31,8 +32,13 @@ public static class DependencyInjection
 
     public static IHostApplicationBuilder AddInfrastructure(this IHostApplicationBuilder builder)
     {
-        var connectionString = builder.Configuration.GetConnectionString(ConnectionName)
+        var configured = builder.Configuration.GetConnectionString(ConnectionName)
             ?? throw new InvalidOperationException($"Connection string '{ConnectionName}' is missing.");
+        // No Kerberos anywhere (local or shared PostgreSQL). Npgsql's default GSS encryption probe loads libgssapi_krb5,
+        // which the chiseled image lacks, and the runtime then prints two plain-text lines to stderr (contract row 8
+        // wants JSON lines only).
+        var connectionString = new NpgsqlConnectionStringBuilder(configured) { GssEncryptionMode = GssEncryptionMode.Disable }
+            .ConnectionString;
 
         // Not pooled: the context takes the scoped domain event dispatcher. Enrich adds what AddNpgsqlDbContext would:
         // the database health check (part of /health), retries and telemetry.

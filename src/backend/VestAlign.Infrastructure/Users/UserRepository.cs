@@ -29,4 +29,14 @@ internal sealed class UserRepository(VestAlignDbContext db) : IUserRepository
             cancellationToken);
         return inserted == 1;
     }
+
+    /// <summary>
+    /// Written at once, outside the unit of work, like <see cref="AddIfAbsentAsync"/>: a single DELETE is atomic with
+    /// the ON DELETE CASCADE foreign keys of assessments and recommendations, and two concurrent calls both succeed.
+    /// </summary>
+    public Task DeleteAsync(ExternalIdentity externalIdentity, CancellationToken cancellationToken) =>
+        db.Set<User>()
+            .Where(user => user.ExternalIdentity.Issuer == externalIdentity.Issuer
+                && user.ExternalIdentity.Subject == externalIdentity.Subject)
+            .ExecuteDeleteAsync(cancellationToken);
 }

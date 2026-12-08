@@ -1,0 +1,16 @@
+# Measurement only (Brief #21): never published, never deployed. Used by scripts/compose-load.ps1 -Mix Authenticated on
+# top of docker-compose.yaml and compose.local.yml. The same api image runs in Development, so POST /dev/token issues
+# development tokens (no Entra authority), and the rate limits are raised so the load reaches the real endpoints instead
+# of 429. The api port is published on 127.0.0.1 only, for /dev/token (web forwards /api/ but not /dev/).
+services:
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Development"
+      Authentication__Schemes__Bearer__Authority: ""
+      Authentication__Schemes__Bearer__Audience: ""
+      Api__Docs__Enabled: "false"
+      RateLimiting__ReadsPerMinute: "100000"
+      RateLimiting__AnonymousPerMinute: "100000"
+      RateLimiting__AssessmentsPerMinute: "100000"
+    ports:
+      - "127.0.0.1:${API_MEASURE_PORT:-18081}:8080"

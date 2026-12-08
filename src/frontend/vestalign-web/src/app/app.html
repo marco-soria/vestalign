@@ -11,6 +11,7 @@
       @if (auth.isAuthenticated()) {
         <a matButton routerLink="/catalog">Catalog</a>
         <a matButton routerLink="/assessments">My assessments</a>
+        <a matButton routerLink="/account/data">Your data</a>
         <button matButton type="button" (click)="auth.signOut()">Sign out</button>
       } @else {
         <a matButton routerLink="/login">Sign in</a>

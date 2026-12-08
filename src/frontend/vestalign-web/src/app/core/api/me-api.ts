@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiError } from '../http/api-error';
 import { API_BASE } from './api-base';
 
-/** `GET`/`POST /api/v1/me`: no name or email, which VestAlign never stores. */
+/** `GET`/`POST`/`DELETE /api/v1/me`: no name or email, which VestAlign never stores. */
 export interface Me {
   readonly userId: string;
   readonly isCatalogAdmin: boolean;
@@ -40,6 +40,12 @@ export class MeApi {
     }
     this.cached.set(me);
     return me;
+  }
+
+  /** `DELETE /api/v1/me`: the user's answers, risk profiles and recommendations; idempotent. Clears the cache. */
+  async deleteMine(): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(this.url));
+    this.cached.set(null);
   }
 
   clear(): void {

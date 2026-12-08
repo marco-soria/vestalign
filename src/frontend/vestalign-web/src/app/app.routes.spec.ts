@@ -57,6 +57,7 @@ describe('app routes', () => {
     '/assessments/0193a0b0-0000-7000-8000-000000000003/recommendation',
     '/catalog',
     '/catalog/VTI',
+    '/account/data',
   ])('sends a signed-out visitor of %s to sign-in with a returnUrl', async (url) => {
     const harness = await RouterTestingHarness.create();
 

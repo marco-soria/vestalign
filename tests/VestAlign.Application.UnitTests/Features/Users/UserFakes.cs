@@ -36,6 +36,12 @@ internal sealed class FakeUserRepository : IUserRepository
 
         return Task.FromResult(Rows.TryAdd(user.ExternalIdentity, user));
     }
+
+    public Task DeleteAsync(ExternalIdentity externalIdentity, CancellationToken cancellationToken)
+    {
+        Rows.Remove(externalIdentity);
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class FakeUserReadService(MeResponse? me) : IUserReadService

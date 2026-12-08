@@ -4,6 +4,97 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-08 (Brief #21 execution: readiness hardening; Phase 5 started)
+
+Brief #21 executed on `feat/readiness-hardening`. Outside Development the api writes JSON lines to stdout; a signed-in
+user can delete all their data from a "Your data" page (`DELETE /api/v1/me`); tests guard the public surface, the
+Production endpoints and the log contents; CI audits NuGet and pnpm dependencies; the api's memory was measured in
+Compose under two request mixes. Owner approved the plan with four adjustments (VA-D-376 to VA-D-379). Tests: backend
+1014 (19 new), frontend 263 (16 new), E2E 29 twice (2 new), compose-smoke passed locally.
+
+### Planning decisions (brief, as executed)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-367 | **JSON logs**: `ConfigureConsoleLogging` in ServiceDefaults adds `AddJsonConsole` outside Development (UTC, `yyyy-MM-ddTHH:mm:ss.fffZ`, scopes on, not indented); Development keeps the simple console. No Compose variable, no logging library. Message templates and logging rules unchanged | Serilog rejected |
+| VA-D-368 | nginx access logs stay plain text; JSON for nginx only if FinGuard asks in V3 | |
+| VA-D-369 | **Delete my data**: `DELETE /api/v1/me` → `DeleteCurrentUserCommand`; 204, also when nothing is left or the user was never provisioned. The Entra account is not touched; `POST /api/v1/me` afterwards provisions a fresh user with an empty history | Soft delete and deleting the Entra account rejected |
+| VA-D-370 | "Your data" page at `/account/data` (header link "Your data"), English copy exactly as the brief; a dialog whose **Delete permanently** stays `aria-disabled` until `DELETE` is typed (trimmed, case-sensitive); on success "Your data has been deleted." shows for 2.5 s, then the SPA signs out. The stored-data sentence matches the `users` table (issuer, subject, `created_at`): no change | Dialog title "Delete your data?" added (the brief had none; a dialog needs an accessible name) |
+| VA-D-371 | **Public surface test**: `PublicSurfaceTests` enumerates every `RouteEndpoint`. Anonymous everywhere: `/health`, `/alive`, `/api/v1/meta`, `/api/v1/methodology`, `/api/v1/version`. Anonymous in Development only: `/dev/token`, `/openapi/{documentName}.json`, `/scalar/{documentName?}` and Scalar's three asset routes. Every `/api/v1/admin/` endpoint carries `Catalog.Admin`; everything else falls back to the signed-in policy (`DenyAnonymousAuthorizationRequirement` asserted). Shown failing with a temporary `/api/v1/temporary-open` (not committed) | Review by hand rejected |
+| VA-D-372 | **Production surface**: with its own configuration (`VestAlignApiFactory(docsEnabled: null)`, new) Production maps exactly the anonymous-everywhere set; `/scalar`, `/scalar/v1`, `/openapi/v1.json` and `POST /dev/token` are 404. No stack traces: the existing `ProblemDetailsTests.UnhandledException_AnyEnvironment_Returns500WithoutExceptionText` (Production case) covers it | |
+| VA-D-373 | **Dependency audit** in CI: backend `dotnet list package --vulnerable --include-transitive --format json`, failing on any `problems` or any package with `vulnerabilities` (the command exits 0 either way; the jq filter was checked against a clean and a synthetic vulnerable file); frontend `pnpm audit --audit-level high`. Findings today: none in either | |
+| VA-D-374 | **Memory**: `scripts/compose-load.ps1` (sibling of compose-smoke, no tool dependency) starts the stack with the smoke images, runs a paced mix through web, samples `docker stats` every 2 s, idles 60 s; one fresh stack per run; always `down`. No `mem_limit` change (V1/V2 decide). Figures below and in contract row 12 | |
+| VA-D-375 | **Status file** `.git/vestalign-status-for-finguard.md` (untracked by construction): rows 1–16, the `images.yml` digest confirmation, JSON logs, memory, "waiting for V2: `TRUSTED_PROXY_CIDR`" | |
+
+### Owner decisions (plan review)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-376 | Before relying on cascades, every foreign key to `users` was listed: only `assessments.owner_id` and `recommendations.owner_id`, both `ON DELETE CASCADE` (plus `recommendations.assessment_id` CASCADE). No admin or audit column references a user (catalog and prospectus rows store no actor). A test (`Schema_EveryForeignKeyToUsers_CascadesOnDelete`) reads `pg_constraint` and fails if a new foreign key to `users` appears or one does not cascade | |
+| VA-D-377 | `DELETE /api/v1/me` uses the `assessments` rate-limit policy | |
+| VA-D-378 | Measurement-only overlay `deploy/compose/compose.measure.yml` (documented in `deploy/compose/README.md`, never published): the same api image in Development (`/dev/token`, Entra authority blanked), limits raised to 100000/min, api port on `127.0.0.1:18081`. The authenticated figures come from it; the anonymous Production-mode mix is the second, smaller table | |
+| VA-D-379 | The capturing-logger privacy test runs with the Production levels (`appsettings.json`: Default Information, `Microsoft.AspNetCore` Warning) and asserts no record below Information, no answer code, no response sentence (40+ characters: narrative, reasons, excerpts), no `Score`/`Answer` state key and no request line (`/api/v1/` or a query value) at Information or above. Shown failing with `Microsoft.AspNetCore` at Information (12 of 61 records) | |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-380 | Deletion is one `ExecuteDeleteAsync` on `users` by the token's issuer and subject, outside the unit of work like `AddIfAbsentAsync`: one statement, atomic with the cascades, and two concurrent calls both succeed (a tracked `Remove` would make the second a concurrency exception) | Same pattern as VA-R-014 |
+| VA-D-381 | The first compose-smoke with JSON logs failed: two plain-text lines (`Cannot load library libgssapi_krb5.so.2`) from the runtime's native GSSAPI shim, triggered by Npgsql's default GSS encryption probe in the chiseled image. `AddInfrastructure` now sets `GssEncryptionMode=Disable` on the connection string (no Kerberos locally or on the shared server); the smoke then saw 25 of 25 lines as JSON | Extra commit `fix: disable Npgsql GSS encryption so every api log line is JSON` |
+| VA-D-382 | The load script's workers use one keep-alive `HttpClient` each and pause 250 ms per mix iteration (`-PauseMs`). Unpaced, `Invoke-WebRequest` exhausted the host's ports (client errors) and then nginx exhausted the web container's source ports (`connect() ... (99: Address not available)`, 502) at about 1,000 requests/s | VA-R-040 |
+| VA-D-383 | VA-R-029 fixed: catalog rows pass `{ catalogUrl: router.url }` as navigation state; the detail page's "Back to the catalog" follows it when it matches `^/catalog(\?|$)`, otherwise `/catalog` (unit tests incl. a foreign URL; E2E with a filtered list) | Extra commits for the fix and its E2E |
+| VA-D-384 | The ServiceDefaults formatter test lives in `VestAlign.Api.IntegrationTests` (`ConsoleLoggingTests`, no database): no unit test project references ServiceDefaults | Brief listed it as a unit test |
+
+### Memory (Compose, `docker stats`, 2026-12-08)
+Authenticated mix, Development mode with raised limits (`compose.measure.yml`), 4 workers, 3 min, about 88 requests/s:
+
+| Run | Requests | Baseline MiB | Peak MiB | End of load MiB | Settled MiB (60 s) | Status codes |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 15,840 | 102.7 | 184.6 | 144.2 | 144.4 | 200 ×10,560, 201 ×5,280 |
+| 2 | 15,864 | 101.9 | 182.2 | 133.3 | 132.3 | 200 ×10,576, 201 ×5,288 |
+| 3 | 15,768 | 117.3 | 200.0 | 142.8 | 141.7 | 200 ×10,512, 201 ×5,256 |
+
+Anonymous mix, Production with default limits, 4 workers, 2 min, about 105 requests/s:
+
+| Run | Requests | Baseline MiB | Peak MiB | End of load MiB | Settled MiB (60 s) | Status codes |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 12,684 | 101.3 | 141.5 | 114.2 | 113.8 | 200 ×3,648, 401 ×16, 429 ×9,020 |
+| 2 | 12,656 | 102.8 | 142.4 | 113.0 | 112.4 | 200 ×3,640, 401 ×16, 429 ×9,000 |
+| 3 | 12,824 | 101.4 | 141.4 | 111.8 | 111.3 | 200 ×3,688, 401 ×16, 429 ×9,120 |
+
+The api now settles at about 100 MiB after startup (58 MiB on 2026-12-06, before the catalog, embeddings and context
+catalog were loaded) and stayed under 200 MiB at peak, well inside the ~512 MB budget of row 12.
+
+### Risk triage
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-005 | Closed: VA-AR-001 accepted (FinGuard D-469, contract v4) | |
+| VA-R-008 | Closed: both repositories stay on Aspire 17.0.0; a later move is coordinated by FinGuard (`dependabot.yml` comment updated) | Overtaken by FinGuard's V1 on 17.0.0 |
+| VA-R-012 | Closed: Playwright runs the E2E suite since Brief #10 | |
+| VA-R-018 | Closed: the first `images.yml` run succeeded (VA-R-033) | |
+| VA-R-029 | Closed: the back link restores the list state (VA-D-383) | |
+| VA-R-038 | Closed: enforced by `ProductionLoggingPrivacyTests` (VA-D-379) | |
+| VA-R-010 | Open: `/health` with the database down answers after the Npgsql connect timeout (15 s) | V2: FinGuard may add `Timeout=5` to the connection string |
+| VA-R-016 | Open: the api trusts forwarded headers from the whole Compose subnet | V2 networking (`TRUSTED_PROXY_CIDR`, proxy on web only) |
+| VA-R-002, 003, 006, 011, 013, 014, 015, 017, 020, 021, 023, 025, 026, 027, 028, 030, 032, 034, 035, 036, 037 | Kept as recorded (accepted, or waiting for their trigger) | |
+| VA-R-039 | New: the E2E deletes the development `investor`'s data (`your-data.e2e.ts`), so a local history built by hand under that user is gone after an E2E run | Accepted: every E2E test creates what it needs |
+| VA-R-040 | New: the entry container opens one upstream connection per request (`proxy_pass $vestalign_api`, no keepalive); above about 1,000 requests/s it runs out of source ports and answers 502 | Far above the rate limits and the VPS traffic; revisit with an `upstream` block and `keepalive` if the shared proxy ever sends that much |
+
+### Status for FinGuard
+Written to `.git/vestalign-status-for-finguard.md` (untracked): rows 1–16, the latest `images.yml` run on `main`
+(`a0fed9c`, run 48127060868: full-SHA and `main` tags on the same digest for both images), JSON logs done, the memory
+tables, and "waiting for V2: `TRUSTED_PROXY_CIDR`".
+
+### Deviations from the brief
+- Extra commits: the GSS fix (VA-D-381), the VA-R-029 fix and its E2E (VA-D-383), the README status line.
+- Load is paced (VA-D-382); the authenticated mix runs in Compose through the owner's overlay instead of local Aspire.
+- No stack-trace test was added: the existing Production case covers it (VA-D-372).
+- Contract rows 14 and 16 also changed: the first live `images.yml` run is confirmed (both tags on one digest).
+
+### Open questions
+None.
+
+### Next step
+Owner: push `feat/readiness-hardening`, open the PR, merge, send `.git/vestalign-status-for-finguard.md` to the FinGuard
+planning project. Then Brief #22 (README and documentation close-out).
+
 ## Delta 2026-12-08 (Brief #20 execution: precomputed context paragraph; Phase 4 closed)
 
 Brief #20 executed on `feat/precomputed-context`. Every recommendation's narrative carries one optional context
