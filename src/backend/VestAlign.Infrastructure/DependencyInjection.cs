@@ -10,11 +10,13 @@ using VestAlign.Application.Features.Embeddings;
 using VestAlign.Application.Features.Exploration;
 using VestAlign.Application.Features.Prospectuses;
 using VestAlign.Application.Features.Recommendations;
+using VestAlign.Application.Features.Recommendations.Narrative;
 using VestAlign.Application.Features.Users;
 using VestAlign.Infrastructure.Assessments;
 using VestAlign.Infrastructure.Authentication;
 using VestAlign.Infrastructure.Catalog;
 using VestAlign.Infrastructure.Embeddings;
+using VestAlign.Infrastructure.Narrative;
 using VestAlign.Infrastructure.Persistence;
 using VestAlign.Infrastructure.Prospectuses;
 using VestAlign.Infrastructure.Recommendations;
@@ -54,6 +56,9 @@ public static class DependencyInjection
         builder.Services.AddScoped<IProspectusReadService, ProspectusReadService>();
         builder.Services.AddScoped<IRecommendationRepository, RecommendationRepository>();
         builder.Services.AddScoped<IRecommendationReadService, RecommendationReadService>();
+        // The precomputed context paragraphs (ADR-0010): loaded once, never a model at runtime.
+        builder.Services.AddSingleton(services => EmbeddedContextCatalog.Load(services.GetRequiredService<ICatalogManifestSource>()));
+        builder.Services.AddHostedService<ContextCatalogStartupLog>();
         builder.Services.AddSingleton<IPdfTextExtractor, PdfPigTextExtractor>();
         builder.Services.AddSingleton<IEmbeddingSeedSource, EmbeddedEmbeddingSeedSource>();
         builder.Services.AddScoped<IEmbeddingSeedRepository, EmbeddingSeedRepository>();

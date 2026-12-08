@@ -170,6 +170,12 @@ try {
     $spoofed = Get-Url '/api/v1/me' @{ 'X-Forwarded-For' = '203.0.113.10' }
     Check 'A spoofed X-Forwarded-For does not change the rate-limit partition' ($spoofed.StatusCode -eq 429) "($($spoofed.StatusCode))"
 
+    # The precomputed context catalog (ADR-0010): the smoke cannot sign in to read a recommendation, so the Api's startup
+    # line stands in for it. A draft, an old prompt version or a missing key would show fewer entries or some dropped.
+    $apiLogs = docker compose --project-name $project @files logs --no-color api | Out-String
+    Check 'The Api loaded the reviewed context catalog (20 entries, none dropped)' (
+        $apiLogs -match 'Context catalog: version \d+, 20 entries, 0 dropped, reviewed \d{4}-\d{2}-\d{2}')
+
     # Memory of the contract's row 12: informational, no threshold yet.
     $apiContainer = docker compose --project-name $project @files ps --quiet api
     docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}' $apiContainer
