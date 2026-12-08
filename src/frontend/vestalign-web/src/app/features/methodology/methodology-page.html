@@ -36,7 +36,7 @@
       @for (section of rules.sections; track section.axis) {
         <h3>{{ section.title }}</h3>
         @for (question of section.questions; track question.code) {
-          <table class="rules">
+          <table class="rules answers">
             <caption>
               {{
                 question.text

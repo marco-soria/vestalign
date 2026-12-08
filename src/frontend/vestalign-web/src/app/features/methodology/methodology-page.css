@@ -46,6 +46,15 @@ h3 {
   vertical-align: top;
 }
 
+/* One fixed Points column, so the Answer | Points tables of every question line up. */
+.answers {
+  table-layout: fixed;
+}
+
+.answers th:last-child {
+  inline-size: 5rem;
+}
+
 .disclaimer {
   margin: 2rem 0 0;
   padding: 0.75rem 1rem;
