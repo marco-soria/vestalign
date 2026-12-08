@@ -91,7 +91,7 @@ Work-session hygiene for agents. Both state files live in `.git`, so they are ne
 | `-Snapshot` | Records what already runs (processes, containers) in `.git/vestalign-session-baseline.txt`. First step of every brief. |
 | `-StartAspire` | The only way an agent starts Aspire: `aspire start` for this repo, recorded in `.git/vestalign-agent-processes.txt` (PID, start time, branch). Prints the dashboard URL. |
 | `-DevAuth` | With `-StartAspire`, on a machine configured for Entra: development sign-in for this run only (useful from Brief #6, see below). |
-| `-WithAi` | With `-StartAspire`: adds a local Ollama with the pinned embedding model and the development embedding tool (`VestAlign:Ai:Enabled=true`, Brief #17). Off by default. |
+| `-WithAi` | With `-StartAspire`: adds a local Ollama with the pinned models and the development tools: the embedding tool (Brief #17) and the context catalog tool (Brief #20, `docs/runbooks/context-catalog.md`) (`VestAlign:Ai:Enabled=true`). Off by default. |
 | `-Report` | Default. Lists this repo's AppHosts, Api / ng serve / DCP processes, Playwright browsers, Testcontainers and Aspire containers, marked baseline / agent / new / unknown owner. |
 | `-Stop` | Stops agent-recorded AppHosts gracefully, then every other "new" item, then runs `dotnet build-server shutdown`. Never removes Docker volumes, never stops baseline items, leaves an unknown-owner AppHost alone. |
 | `-WhatIf` | With any switch: shows what would happen and changes nothing. |
@@ -144,8 +144,10 @@ pwsh scripts/ingest-prospectuses.ps1                             # every active 
 pwsh scripts/dev-session.ps1 -Stop
 ```
 
-- `-WithAi` adds `ollama` (data volume `vestalign-ollama-data`, about 274 MB once; `OLLAMA_KEEP_ALIVE` 2 minutes), the
-  model `embeddings` (`nomic-embed-text:v1.5`) and `embedding-tool`. Without `-WithAi` none of them exists.
+- `-WithAi` adds `ollama` (data volume `vestalign-ollama-data`; `OLLAMA_KEEP_ALIVE` 2 minutes), the model `embeddings`
+  (`nomic-embed-text:v1.5`, about 274 MB once) and `embedding-tool`, and the model `context-model` (`qwen2.5:7b`, about
+  4.7 GB once) and `context-catalog-tool` (see `docs/runbooks/context-catalog.md`). Without `-WithAi` none of them
+  exists.
 - The tool checks the local model's digest against the pinned one (`tools/VestAlign.EmbeddingTool/NomicEmbedder.cs`)
   and the dimension (768, the `vector(768)` columns). It adds the task prefixes `search_document: ` and
   `search_query: `; they are never stored.
