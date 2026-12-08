@@ -7,6 +7,7 @@ using VestAlign.Application.Abstractions.Persistence;
 using VestAlign.Application.Features.Assessments;
 using VestAlign.Application.Features.Catalog;
 using VestAlign.Application.Features.Embeddings;
+using VestAlign.Application.Features.Exploration;
 using VestAlign.Application.Features.Prospectuses;
 using VestAlign.Application.Features.Recommendations;
 using VestAlign.Application.Features.Users;
@@ -56,6 +57,8 @@ public static class DependencyInjection
         builder.Services.AddSingleton<IPdfTextExtractor, PdfPigTextExtractor>();
         builder.Services.AddSingleton<IEmbeddingSeedSource, EmbeddedEmbeddingSeedSource>();
         builder.Services.AddScoped<IEmbeddingSeedRepository, EmbeddingSeedRepository>();
+        builder.Services.AddScoped<IUsableChunkCache, HybridUsableChunkCache>();
+        builder.Services.AddScoped<IExplorationQueries, ExplorationQueries>();
         // The only outbound client of the app (ADR-0007); the service defaults add the standard resilience handler.
         builder.Services.AddHttpClient<IProspectusFetcher, VanguardProspectusFetcher>()
             .ConfigurePrimaryHttpMessageHandler(VanguardProspectusFetcher.CreatePrimaryHandler);

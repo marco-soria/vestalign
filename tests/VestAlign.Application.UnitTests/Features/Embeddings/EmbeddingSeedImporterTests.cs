@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using VestAlign.Application.Features.Embeddings;
 using VestAlign.Application.Features.Embeddings.ImportEmbeddingSeed;
+using VestAlign.Application.UnitTests.Features.Exploration;
 using VestAlign.Domain.Common;
 using VestAlign.Domain.Embeddings;
 
@@ -16,6 +17,7 @@ public sealed class EmbeddingSeedImporterTests
     private static readonly DateTimeOffset Now = new(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
 
     private readonly FakeEmbeddingSeedRepository _repository = new();
+    private readonly FakeUsableChunkCache _usableChunks = new();
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
     [Fact]
@@ -30,6 +32,16 @@ public sealed class EmbeddingSeedImporterTests
         Assert.Equal(new EmbeddingSeedImport(FileHash, "seed.json", "nomic-embed-text:v1.5", Now, 2, 8), call.Import);
         Assert.Equal(Vector(1), call.Chunks[0].Vector);
         Assert.Equal([FingerprintA, FingerprintB], call.Chunks.Select(c => c.Fingerprint));
+    }
+
+    [Fact]
+    public async Task ImportAsync_NewOrSameHash_InvalidatesUsableChunksOnlyAfterAReplacement()
+    {
+        await Importer().ImportAsync(File(Seed()), _ct);
+        _repository.Imported.Add(FileHash);
+        await Importer().ImportAsync(File(Seed()), _ct);
+
+        Assert.Equal(1, _usableChunks.Invalidations);
     }
 
     [Fact]
@@ -197,7 +209,7 @@ public sealed class EmbeddingSeedImporterTests
         Assert.Equal("AACAPwAAAMA=", VectorEncoding.Encode([1f, -2f]));
     }
 
-    private EmbeddingSeedImporter Importer() => new(_repository, new FakeTimeProvider(Now));
+    private EmbeddingSeedImporter Importer() => new(_repository, _usableChunks, new FakeTimeProvider(Now));
 
     private static EmbeddingSeedFile File(EmbeddingSeed seed) => new("seed.json", FileHash, seed);
 

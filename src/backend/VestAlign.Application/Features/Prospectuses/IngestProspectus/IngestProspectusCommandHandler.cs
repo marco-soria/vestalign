@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
 using VestAlign.Application.Abstractions.Messaging;
+using VestAlign.Application.Abstractions.Persistence;
 using VestAlign.Application.Features.Catalog;
+using VestAlign.Application.Features.Exploration;
 using VestAlign.Domain.Catalog;
 using VestAlign.Domain.Common;
 using VestAlign.Domain.Prospectuses;
@@ -10,13 +12,16 @@ namespace VestAlign.Application.Features.Prospectuses.IngestProspectus;
 /// <summary>
 /// Bytes, hash, then: same hash as the current document → <see cref="IngestionStatus.Unchanged"/>; hash of an older
 /// document → <see cref="IngestionStatus.Reinstated"/>; otherwise extract, split and store a new current document →
-/// <see cref="IngestionStatus.Created"/>. Missing sections are reported, never a failure. The PDF is not stored.
+/// <see cref="IngestionStatus.Created"/>. Missing sections are reported, never a failure. The PDF is not stored. A new
+/// current document is saved here, then the usable-chunk cache is dropped, so exploration never keeps the old one.
 /// </summary>
 public sealed partial class IngestProspectusCommandHandler(
     IInstrumentRepository instruments,
     IProspectusRepository documents,
     IProspectusFetcher fetcher,
     IPdfTextExtractor extractor,
+    IUnitOfWork unitOfWork,
+    IUsableChunkCache usableChunks,
     TimeProvider timeProvider,
     ILogger<IngestProspectusCommandHandler> logger)
     : ICommandHandler<IngestProspectusCommand, Result<IngestionResponse>>
@@ -48,6 +53,7 @@ public sealed partial class IngestProspectusCommandHandler(
         {
             current?.MarkNotCurrent();
             older.MarkCurrent();
+            await CommitAsync(cancellationToken);
             return Log(IngestionResponse.From(ticker.Value, older, IngestionStatus.Reinstated));
         }
 
@@ -65,7 +71,18 @@ public sealed partial class IngestProspectusCommandHandler(
             instrument.Id, hash, source, pages.Value.Count, Truncated(timeProvider.GetUtcNow()), split.Sections);
         current?.MarkNotCurrent();
         documents.Add(document);
+        await CommitAsync(cancellationToken);
         return Log(IngestionResponse.From(ticker.Value, document, IngestionStatus.Created));
+    }
+
+    /// <summary>
+    /// Saves before invalidating: the unit-of-work behavior would commit only after the handler, and a read between the
+    /// invalidation and that commit would cache the old document's chunks again (the 15-minute expiry bounds the rest).
+    /// </summary>
+    private async Task CommitAsync(CancellationToken cancellationToken)
+    {
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await usableChunks.InvalidateAsync(cancellationToken);
     }
 
     private static async Task<Result<byte[]>> ReadUploadAsync(Stream? file, CancellationToken cancellationToken)
