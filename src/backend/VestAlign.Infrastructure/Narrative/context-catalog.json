@@ -4,19 +4,19 @@
   "model": "qwen2.5:7b",
   "modelDigest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
   "generatedOn": "2026-12-08",
-  "reviewedOn": null,
+  "reviewedOn": "2026-12-08",
   "entries": [
     {
       "assetClass": "Cash",
-      "text": "Money market funds typically maintain steady net asset values, making them less volatile compared to other types of funds. They offer a trade-off between liquidity and yield, providing quick access to funds while seeking modest returns. The time horizon is not a significant factor for these funds, as they aim to preserve capital and provide consistent liquidity."
+      "text": "Money market funds aim to keep a steady share value and invest in very short-term, high-quality debt, so their price moves very little. The trade-off is easy access and stability in exchange for modest returns. Time horizon still matters: over short periods these funds change little, but over many years their modest returns may not keep up with inflation."
     },
     {
       "assetClass": "FixedIncome",
-      "text": "Bond funds, which hold a mix of government and corporate bonds, tend to provide steady income through interest payments. The trade-off is lower potential returns compared to stocks, but with reduced volatility. The time horizon matters as short-term fluctuations may not fully reflect the long-term stability and value of bond funds."
+      "text": "Bond funds, which hold government bonds, corporate bonds or both, tend to provide steady income through interest payments. The trade-off is lower potential returns compared to stocks, but with reduced volatility. The time horizon matters because bond prices can fall when interest rates rise, and longer periods give interest payments more time to offset such declines."
     },
     {
       "assetClass": "MultiAsset",
-      "text": "These funds typically aim for a balance by combining stock funds, which may offer higher growth potential, with bond funds, which generally provide more stability. The main trade-off is the potential for lower returns compared to stocks, but this comes with reduced volatility. The time horizon is crucial as shorter periods may not allow the fund to benefit from the growth potential of stocks."
+      "text": "These funds combine stock funds, which may offer higher growth potential, with bond funds, which generally provide more stability. The main trade-off is the potential for lower returns compared to stocks, but this comes with reduced volatility. The time horizon is crucial as shorter periods may not allow the fund to benefit from the growth potential of stocks."
     },
     {
       "assetClass": "Equity",
@@ -24,7 +24,7 @@
     },
     {
       "assetClass": "None",
-      "text": "These funds typically maintain a stable value, providing liquidity and minimal price fluctuation, as they invest in cash or short-term bonds. The main trade-off is lower potential return compared to more volatile funds. The time horizon does not significantly impact performance, as these funds are designed to be held for any length of time without risk of capital loss."
+      "text": "These funds hold cash or short-term bonds, so their prices usually move much less than those of stock funds. The trade-off is stability in exchange for lower expected returns. They are not free of loss: short-term bond prices can dip when interest rates rise, and over long periods low returns may not keep up with inflation, which is why the time horizon still matters."
     }
   ]
 }
