@@ -4,6 +4,50 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-08 (Brief #17a execution: release version, build once with smoke before publish, joint contract v5)
+
+Brief #17a executed on `feat/release-verification`, inserted before Phase 3b's Brief #18 so FinGuard can start the
+joint V1. Both images carry the full commit SHA; the api serves `GET /api/v1/version` and web `/version.json`;
+`images.yml` builds each image once, smoke-tests those exact images and only then publishes them. VestAlign's copy of
+the joint contract moves to v5 and its status answers rows 1–16. Mirrors FinGuard Brief #31 (PR #61) and its fix PR
+#62: FinGuard D-481, D-482, D-486, D-487, D-488 as superseded by D-490, D-489. Tests: backend 852 (4 new), frontend
+235 unchanged, E2E 26 twice, compose smoke green with the new checks.
+
+### Planning decisions (brief)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-294 | Version: both images receive the full 40-character commit SHA at build time. Api: MSBuild property `VestAlignSha` (default `dev`) compiled in as `AssemblyMetadata` (not `SourceRevisionId`, which SourceLink fills from git), the SDK's own revision label off (`ContainerGenerateLabelsImageRevision=false`) and `ContainerLabel` `org.opencontainers.image.revision`. Web: build argument `VESTALIGN_SHA` (default `dev`), the same label. Both builds refuse any value other than 40 lower-case hex or `dev` | FinGuard D-481 |
+| VA-D-295 | Endpoints: `web` serves `/version.json`; the api serves `GET /api/v1/version`. Both anonymous, return only `{ "sha": "<40 chars or dev>" }`, `Cache-Control: no-store`; the api endpoint uses the `anonymous` rate-limit policy and is in the OpenAPI document with its 429 response | Contract v5 row 15 |
+| VA-D-296 | Build once: `images.yml` builds each image once into the runner's engine, runs `scripts/compose-smoke.ps1` against those exact images (health, entry, both version endpoints and both labels equal the SHA), and only then pushes | FinGuard D-482; contract v5 row 16 |
+| VA-D-297 | Tags: immutable full-SHA tag, never overwritten, plus the moving `main` tag. Existence check with `scripts/ghcr-tag-state.sh`: exists, missing (`not found` / `manifest unknown`) or any other error fails the job. Both tags exist: no build, `main` moved. Otherwise build, smoke, push only the missing full-SHA tags | FinGuard D-486, D-488 |
+| VA-D-298 | Moving `main`: push the very image behind the full-SHA tag with `docker tag` + `docker push`; when the full-SHA tag already existed in GHCR, `docker pull` it first, never this run's rebuild. Never `docker buildx imagetools create` with a single source (it wraps the image in a new index and changes the digest). After pushing, the full-SHA tag and `main` must resolve to the same digest or the job fails. Digests go to the job summary | FinGuard D-490 (supersedes D-488's `imagetools create`) |
+| VA-D-299 | Platform: `linux/amd64` only; the `platform` input of `workflow_dispatch` and `setup-qemu-action` are removed | FinGuard D-473, D-489 |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-300 | The version endpoint lives in `VestAlign.Api/Versioning/VersionEndpoints.cs`, mapped on the `/api/v1` group. It reads a build fact of the composition root, so it does not go through the mediator (no use case); architecture tests stay green | AGENTS.md rule 3 covers use cases |
+| VA-D-301 | `public/version.json` (`{"sha":"dev"}`) is committed so `ng serve` under local Aspire answers `dev`; the image build overwrites it with the build argument. `ng serve` sends `Cache-Control: no-cache` for it; `no-store` is the entry container's header (`default.conf`), checked by compose-smoke | Brief task 2 "Local Aspire reports dev" |
+| VA-D-302 | `compose-smoke.ps1` takes `-Sha` (default `dev`, validated) and `-ApiImage` / `-WebImage` (both or neither; default: build locally as before). CI's `compose-smoke` job passes `github.sha`, so CI exercises the real-SHA path as `images.yml` does | FinGuard D-487 |
+| VA-D-303 | The smoke's anonymous rate-limit override goes from 2 to 3 per minute: `/api/v1/version` uses one request before the spoofed `X-Forwarded-For` check, which still expects the third request of its own sequence to be 429 | FinGuard D-487 |
+| VA-D-304 | compose-smoke checks the shape of `docker-compose.yaml` before starting the stack (`docker compose config --format json`): services exactly `api` and `web` (no database, no dashboard), no `ports` on any service, no `traefik` text, no `dokploy` network. Dokploy's Domains tab adds the Traefik labels and `dokploy-network` to `web` on the VPS | Contract v5 platform facts |
+| VA-D-305 | `scripts/ghcr-tag-state.sh` and its test are copied from FinGuard (names adapted); CI's `hygiene` job runs the test next to `40-vestalign-config.test.sh` | |
+| VA-D-306 | No ADR-0008 amendment: decision 7 (images built after CI and pushed with the SHA and `main`, never `latest`, `GITHUB_TOKEN`) still holds; the smoke before the push, the full SHA and the version endpoints add to it without contradicting it. `docs/ci-cd.md` describes the new flow | Brief task 5 |
+| VA-D-307 | Contract v5: everything above the `---` line in `docs/vps-joint-deploy-contract.md` is FinGuard's v5 text verbatim (FinGuard `057c8fd`). VestAlign status: rows 12, 14, 15, 16 updated or added; VA-AR-001, VA-AR-003, VA-AR-004 accepted (FinGuard D-469, contract v4); VA-AR-002 accepted (FinGuard planning 2026-12-08; real 11 MB upload tested in V2, FinGuard R-74). The link to the deleted handoff file is gone | Supersedes VA-D-006's "contract v3 rows 1–14" with v5 rows 1–16 |
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-033 | The first real `images.yml` run after the merge is the only live test of the GHCR existence check, the push and the digest equality; the logic was dry-run locally (stubbed tag states, local build + smoke with a real SHA, no push). Owner watches it: both states `missing`, smoke green, both digests in the summary and equal | Owner's check after merge |
+| VA-R-034 | When only one full-SHA tag exists, both images are rebuilt and smoke-tested, but `main` for the existing one moves to the registry's image (pulled), not to the image that was just smoke-tested. Same as FinGuard; the registry image was smoke-tested by the run that pushed it | Accepted |
+
+### Open questions
+None.
+
+### Next step
+Owner: push `feat/release-verification`, open the PR, merge, watch the first `images.yml` run (VA-R-033), then send
+the "VestAlign status" table (rows 1–16) to the FinGuard planning project. Then Brief #18.
+
 ## Delta 2026-12-07 (Brief #17 execution: offline embeddings, chunking policy, local embedding tool, vector seed and startup import)
 
 Brief #17 executed on `feat/offline-embeddings`. Prospectus sections become deterministic chunks; a development-only
