@@ -32,11 +32,12 @@ Language: everything in the repo and the UI is English. The owner talks to the p
 | Core rule | Profile, eligibility, ranking and citations are deterministic; the model only adds one validated context paragraph | 0002 |
 | Use cases | Custom mediator (commands, queries, pipeline behaviors), `Result<T>` for expected failures; no MediatR, no Wolverine | 0003 |
 | Persistence | EF Core 10 + Npgsql; aggregate repositories for writes, read services with `AsNoTracking` for queries; `Application` has no EF Core reference | 0004 |
-| Delivery | Local with Aspire, then the joint VPS deployment with FinGuard (contract v3); no Azure hosting | 0005 |
+| Delivery | Local with Aspire, then the joint VPS deployment with FinGuard (contract v5, rows 1–16); no Azure hosting | 0005 |
 | Identity | Entra External ID, own tenant `vestalignid`; data owned by the user (no tenants); `Catalog.Admin` app role | 0006 |
 | Instruments | Curated manifest + summary prospectus ingestion from an allow-listed host; citations by prospectus section, no retrieval model | 0007 |
 | Deployment shape | Aspire publishes Compose; nginx entry container `web` and api image on GHCR; no host ports, fixed subnet `10.90.0.0/24` | 0008 |
 | Semantic exploration | pgvector with embeddings computed offline and shipped as a seed; similar instruments (top 3 by centroid cosine distance) and risk topics (top 5 by closest chunk), scoped to the funds eligible in a recommendation and active now, exact queries, rank only, computed on request and never stored; never changes the profile, eligibility or ranking | 0009 |
+| Context paragraph | One paragraph per kind of primary fund (asset class or none), written offline by a local model, validated, reviewed and where needed edited by the author, embedded in the Api; no model at runtime | 0010 |
 
 Documentation rules: an accepted ADR's sections are never rewritten. When a brief deviates from an ADR's decision,
 the same PR adds a dated entry (`YYYY-MM-DD — VA-D-xxx: what is now true (Brief #n)`) to the ADR's `## Amendments`
@@ -124,7 +125,7 @@ another user gets 404 on that assessment (ownership isolation); architecture tes
   current policy version), scored, and stored **immutable**. A user can take it again; the latest completed one is
   the current profile. History is paged.
 - Answers are personal financial data: never logged, never sent to a model, never exported in telemetry.
-- A user can delete all their assessments (`DELETE /api/v1/me/data`), Phase 5.
+- A user can delete all their assessments, profiles and recommendations (`DELETE /api/v1/me`, VA-D-369, Phase 5).
 
 ## 4. Instrument universe (Phase 2)
 
@@ -266,12 +267,13 @@ four to five weeks.
 | 3 Recommendation | #14 eligibility + ranking + snapshot · #15 citations · #16 recommendation UI | Done |
 | 3b Semantic exploration | #17 offline chunk-embedding tool + seed import · #18 similar instruments + risk topics | Done (ADR-0009) |
 | 4 Narrative | #19 template narrator · #20 precomputed context paragraph | Done (ADR-0010) |
-| 5 Readiness | #21 hardening, data deletion, JSON logs, memory, status table rows 1–14 | Planned |
+| 5 Readiness | #21 hardening, data deletion, JSON logs, memory, status table rows 1–16 · #22 README, architecture overview, manual smoke, close-out | Done |
+| 6 Joint VPS | FinGuard's V1–V3 briefs (shared proxy, database bootstrap, deployment); VestAlign's part is configuration only | Planned |
 
 Cut order if time runs short: nothing left to cut (the context paragraph shipped with #20, the risk-topic explorer with
 #18).
 
-## 8. Verified facts (2026-12-05)
+## 8. Verified facts (2026-12-05, rechecked against the repository 2026-12-08)
 
 | Area | Finding | Source |
 | --- | --- | --- |

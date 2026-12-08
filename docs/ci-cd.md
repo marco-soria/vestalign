@@ -8,8 +8,8 @@ read-only (`permissions: contents: read`). Every action is pinned by commit SHA.
 | --- | --- | --- |
 | `hygiene` | On pull requests: fails if an existing line of `docs/decisions.md` was changed or removed (append-only). Always: fails if `package-lock.json`, `yarn.lock` or `npm-shrinkwrap.json` is tracked (pnpm only). | Always |
 | `detect` | Sets `dotnet` (a `*.slnx` is tracked) and `frontend` (`src/frontend/vestalign-web/package.json` exists). | Always |
-| `backend` | SDK from `global.json`, `dotnet restore`, `dotnet format --verify-no-changes`, `build -c Release`, `test`. | `dotnet == 'true'` |
-| `frontend` | pnpm (version from `packageManager`), Node from `.node-version`, `install --frozen-lockfile`, lint, test, build. | `frontend == 'true'` |
+| `backend` | SDK from `global.json`, `dotnet restore`, `dotnet format --verify-no-changes`, a NuGet audit (`dotnet list package --vulnerable --include-transitive`: any vulnerable package or audit problem fails), `build -c Release`, `test`. | `dotnet == 'true'` |
+| `frontend` | pnpm (version from `packageManager`), Node from `.node-version`, `install --frozen-lockfile`, `pnpm audit --audit-level high`, lint, test, build. | `frontend == 'true'` |
 | `ci-gate` | Fails if any job failed or was cancelled; skipped jobs are fine. | Always (`if: always()`) |
 
 `backend` runs every test project in `VestAlign.slnx` (unit, integration, architecture, AppHost) through
@@ -19,8 +19,11 @@ projects were found." and exits 1, so the job fails (VA-R-009 closed). The integ
 Docker; `ubuntu-latest` provides it, and locally Docker Desktop must be running. The AppHost tests build the Aspire
 model in publish mode and start nothing.
 
-`ci-gate` is the only status check to require in the branch ruleset (`docs/github-setup.md`, step 6). Until Brief #2
-adds the solution and Brief #3 the Angular app, `backend` and `frontend` are skipped and `ci-gate` is green.
+`ci-gate` is the only status check to require in the branch ruleset (`docs/github-setup.md`, step 6). A job that
+`detect` turns off is skipped and `ci-gate` stays green.
+
+Not in CI: the Playwright E2E suite runs locally against Aspire (`docs/dev-environment.md`), and the
+[manual smoke checklist](testing/manual-smoke.md) runs before a release.
 
 The decisions guard counts deleted lines in `git diff --numstat origin/<base>...HEAD -- docs/decisions.md`. A changed
 line is one deletion plus one addition, so appending passes and any edit or removal fails.

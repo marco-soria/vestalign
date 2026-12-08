@@ -136,7 +136,7 @@ Separate SPA and API app registrations, email one-time code, self-service sign-u
 
 ---
 
-## VestAlign status (updated by Brief #21, 2026-12-08)
+## VestAlign status (updated by Brief #22, 2026-12-08)
 
 Copied from FinGuard's `docs/vps-joint-deploy-contract.md` v5 (FinGuard at `057c8fd`). Everything above this line is the contract as agreed;
 VestAlign does not edit it. This table is updated by each VestAlign brief and taken to the FinGuard planning project

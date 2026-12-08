@@ -1,6 +1,6 @@
 # ADR-0005: Local first, joint VPS deployment with FinGuard
 
-- Status: Accepted
+- Status: Accepted, amended
 - Date: 2026-12-05
 
 ## Context
@@ -26,3 +26,9 @@ goes from local straight to the VPS; its videos are recorded there. Cost must st
 
 ## Alternatives considered
 - A separate host or an Azure phase for VestAlign: rejected (cost, D-451).
+
+## Amendments
+- 2026-12-08 — VA-D-391 (Brief #22): the contract is now v5 with rows 1–16. Rows 15 (version endpoints: `/version.json`
+  and `GET /api/v1/version` return the commit SHA) and 16 (build once, smoke-test those images, then publish) are met
+  since Brief #17a; Phase 5 closed with the "VestAlign status" table for rows 1–16. Aspire is started locally only
+  through `scripts/dev-session.ps1 -StartAspire`, never with a plain `aspire run`.
