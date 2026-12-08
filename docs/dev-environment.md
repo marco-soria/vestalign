@@ -173,7 +173,7 @@ cd src/frontend/vestalign-web
 pnpm exec playwright install chromium        # once per Playwright version
 $env:E2E_BASE_URL = 'http://localhost:4200'  # the web endpoint; ng serve proxies /api and /dev/token
 pnpm e2e
-$env:E2E_SCREENSHOTS = '1'; pnpm e2e --grep '@screenshots'   # README images in docs/images
+$env:E2E_SCREENSHOTS = '1'; pnpm e2e --grep '@screenshots'   # README images in docs/images (sample data, dev users)
 cd ../../..; pwsh scripts/dev-session.ps1 -Stop
 ```
 
@@ -181,6 +181,11 @@ cd ../../..; pwsh scripts/dev-session.ps1 -Stop
 `e2e/support.ts`, whose automatic fixtures fail a test on a request to another origin or on any app output in the
 browser console. `a11y.e2e.ts` runs `@axe-core/playwright` (WCAG 2.x A/AA tags) in both themes and fails on serious or
 critical violations. Vitest never picks up `e2e/` (it runs `src/**/*.spec.ts` only); ESLint covers it.
+
+The suite changes the development database: `VHT`'s current prospectus becomes the synthetic PDF (re-fetch it with
+`pwsh scripts/ingest-prospectuses.ps1 -Tickers VHT`, VA-R-025) and the `investor`'s data is deleted
+(`your-data.e2e.ts`, VA-R-039). The screenshot spec saves the full pages plus the Summary and "Explore further"
+sections, light and dark. Before a release, also run the [manual smoke checklist](testing/manual-smoke.md).
 
 ## Close a session
 `pwsh scripts/dev-session.ps1 -Stop`, then the Close-out block (`AGENTS.md`, "Closing a work session").

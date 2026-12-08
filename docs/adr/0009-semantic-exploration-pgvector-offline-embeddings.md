@@ -1,6 +1,6 @@
 # ADR-0009: Semantic exploration with pgvector and offline embeddings
 
-- Status: Accepted
+- Status: Accepted, amended
 - Date: 2026-12-06
 - Supersedes in part: ADR-0007 (its last decision bullet: semantic search as an optional feature). Records VA-D-025
   to VA-D-031.
