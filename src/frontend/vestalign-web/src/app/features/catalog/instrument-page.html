@@ -1,7 +1,7 @@
 @if (instrument.hasValue()) {
   @let i = instrument.value();
   <article class="instrument" aria-labelledby="instrument-title">
-    <p class="back"><a routerLink="/catalog">Back to the catalog</a></p>
+    <p class="back"><a [routerLink]="backLink">Back to the catalog</a></p>
     <h1 id="instrument-title">{{ i.ticker }} · {{ i.name }}</h1>
     <p class="status">Status: {{ i.isActive ? 'Active' : 'Inactive' }}</p>
 

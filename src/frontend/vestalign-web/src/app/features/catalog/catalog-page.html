@@ -68,7 +68,7 @@
               Ticker
             </th>
             <td mat-cell *matCellDef="let row">
-              <a [routerLink]="['/catalog', row.ticker]">{{ row.ticker }}</a>
+              <a [routerLink]="['/catalog', row.ticker]" [state]="listState()">{{ row.ticker }}</a>
             </td>
           </ng-container>
           <ng-container matColumnDef="name">

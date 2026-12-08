@@ -1,7 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { InstrumentDetail } from '../../core/api/catalog-api';
 import { Prospectus } from '../../core/api/prospectus-api';
@@ -38,11 +38,13 @@ describe('InstrumentPage', () => {
   async function render(
     detail: InstrumentDetail | 'missing' = DETAIL,
     prospectus: Prospectus | 'none' = 'none',
+    state?: Record<string, unknown>,
   ) {
     // Injected here, not in beforeEach, so a test can still override providers first.
     backend = TestBed.inject(HttpTestingController);
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/catalog/TSTB');
+    await TestBed.inject(Router).navigateByUrl('/catalog/TSTB', { state });
+    harness.detectChanges();
     TestBed.tick();
     const detailRequest = backend.expectOne('/api/v1/instruments/TSTB');
     if (detail === 'missing') {
@@ -158,6 +160,25 @@ describe('InstrumentPage', () => {
 
     const sources = Array.from(element.querySelectorAll(':scope > article > .source')).map(text);
     expect(sources).toEqual(['Sample attribution line.', 'Sample disclaimer.']);
+  });
+
+  it('links back to the catalog list state it came from (VA-R-029)', async () => {
+    const element = await render(DETAIL, 'none', {
+      catalogUrl: '/catalog?assetClass=Equity&sort=-ticker&page=2',
+    });
+
+    const back = element.querySelector('.back a')!;
+    expect(back.getAttribute('href')).toBe('/catalog?assetClass=Equity&sort=-ticker&page=2');
+  });
+
+  it.each([
+    undefined,
+    { catalogUrl: '/assessments' },
+    { catalogUrl: 'https://example.com/catalog' },
+  ])('links back to /catalog without a catalog list state (%o)', async (state) => {
+    const element = await render(DETAIL, 'none', state);
+
+    expect(element.querySelector('.back a')!.getAttribute('href')).toBe('/catalog');
   });
 
   it('says the instrument is not found for an unknown ticker', async () => {

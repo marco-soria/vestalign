@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -231,6 +232,22 @@ describe('CatalogPage', () => {
     await select(element, 'Maximum risk', '2');
     (await expectList()).flush(catalogPage([summary(1)]));
     expect(router.url).toBe('/catalog?assetClass=Equity&maxRisk=2');
+  });
+
+  it('hands its list URL to the detail page as navigation state (VA-R-029)', async () => {
+    const { harness, element } = await render(
+      (r) => r.flush(catalogPage([summary(1)])),
+      false,
+      '/catalog?assetClass=Equity&page=2',
+    );
+
+    (element.querySelector('table a') as HTMLAnchorElement).click();
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/catalog/TSTA');
+    expect(TestBed.inject(Location).getState()).toEqual(
+      expect.objectContaining({ catalogUrl: '/catalog?assetClass=Equity&page=2' }),
+    );
   });
 
   it('restores the list state when its URL is opened again after a detail page', async () => {

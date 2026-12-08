@@ -1,8 +1,8 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatAnchor } from '@angular/material/button';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink, UrlTree } from '@angular/router';
 import { map } from 'rxjs';
 import { CatalogApi } from '../../core/api/catalog-api';
 import { MeApi } from '../../core/api/me-api';
@@ -32,6 +32,9 @@ export default class InstrumentPage {
   protected readonly ticker = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('ticker') ?? undefined)),
   );
+
+  /** The catalog list the user came from, with its filters, sort and page (VA-R-029); `/catalog` otherwise. */
+  protected readonly backLink = catalogBackLink(inject(Router), inject(Location).getState());
 
   protected readonly instrument = inject(CatalogApi).instrument(this.ticker);
   protected readonly prospectus = inject(ProspectusApi).prospectus(this.ticker);
@@ -67,4 +70,13 @@ export default class InstrumentPage {
     this.instrument.reload();
     this.prospectus.reload();
   }
+}
+
+/** Only a catalog list URL from the navigation state is followed; anything else falls back to `/catalog`. */
+function catalogBackLink(router: Router, state: unknown): UrlTree {
+  const url =
+    typeof state === 'object' && state !== null && 'catalogUrl' in state ? state.catalogUrl : null;
+  return router.parseUrl(
+    typeof url === 'string' && /^\/catalog(\?|$)/.test(url) ? url : '/catalog',
+  );
 }
