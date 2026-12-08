@@ -172,9 +172,18 @@ try {
 
     # The precomputed context catalog (ADR-0010): the smoke cannot sign in to read a recommendation, so the Api's startup
     # line stands in for it. A draft, an old prompt version or a missing key would show fewer entries or some dropped.
-    $apiLogs = docker compose --project-name $project @files logs --no-color api | Out-String
+    # Contract row 8: outside Development every api log line is one JSON object (ServiceDefaults' JSON console).
+    $apiLines = @(docker compose --project-name $project @files logs --no-color --no-log-prefix api |
+        Where-Object { $_.Trim() })
+    $notJson = @($apiLines | Where-Object { try { $null = $_ | ConvertFrom-Json; $false } catch { $true } })
+    Check "Every api log line is a JSON object ($($apiLines.Count) lines)" (
+        $apiLines.Count -gt 0 -and $notJson.Count -eq 0) "($($notJson.Count) not JSON, first: $($notJson | Select-Object -First 1))"
+    $messages = @($apiLines | ForEach-Object { try { ($_ | ConvertFrom-Json).Message } catch { } }) -join "`n"
+    Check 'The Api logged its migrations at startup' ($messages -match 'Database migrated: \d+ pending migration')
+    Check 'The Api logged its catalog import at startup' ($messages -match 'Catalog (snapshot \S+ imported|is current at snapshot)')
+    Check 'The Api logged its embeddings import at startup' ($messages -match 'Embeddings (seed \S+ imported|are current with seed)')
     Check 'The Api loaded the reviewed context catalog (5 entries, none dropped)' (
-        $apiLogs -match 'Context catalog: version \d+, 5 entries, 0 dropped, reviewed \d{4}-\d{2}-\d{2}')
+        $messages -match 'Context catalog: version \d+, 5 entries, 0 dropped, reviewed \d{4}-\d{2}-\d{2}')
 
     # Memory of the contract's row 12: informational, no threshold yet.
     $apiContainer = docker compose --project-name $project @files ps --quiet api
