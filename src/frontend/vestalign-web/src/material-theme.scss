@@ -35,6 +35,18 @@ html {
       on-primary: var(--va-on-brand),
     )
   );
+  // Material's default option text is `neutral10` (dark) in both themes, while the native popup follows
+  // `color-scheme`: dark text on a dark popup. Options follow the theme instead.
+  @include mat.form-field-overrides(
+    (
+      select-option-text-color: var(--mat-sys-on-surface),
+      select-disabled-option-text-color: color-mix(
+          in srgb,
+          var(--mat-sys-on-surface) 38%,
+          transparent
+        ),
+    )
+  );
   // Visible keyboard focus on every Material control, in the brand color.
   @include mat.strong-focus-indicators(
     (
@@ -51,4 +63,10 @@ body {
   font: var(--mat-sys-body-medium);
   margin: 0;
   height: 100%;
+}
+
+// Native <option> popups: an explicit theme background, so the text color above always has a matching surface.
+option {
+  background-color: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
 }

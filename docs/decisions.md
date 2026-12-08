@@ -4,6 +4,20 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-08 (fix: dark-mode select options and methodology tables; smoke record)
+
+The owner's manual smoke run on `main` (`318717f`) found two UI issues. Both are fixed on
+`fix/ui-contrast-smoke-closeout`. The run is recorded in `docs/testing/manual-smoke.md` ("Last run"). VPS V1–V8 stay
+pending for the coordinated deployment, which is driven from the FinGuard repository.
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-397 | Angular Material colors native `<option>` text with `--mat-form-field-select-option-text-color` (default `neutral10`, dark) in both themes, while the browser draws the popup from `color-scheme`. In dark mode that gave dark text on a dark popup. The fix overrides both option tokens globally with `mat.form-field-overrides` (text `on-surface`; disabled at 38 %). A global `option` rule sets the background to `surface-container`. `color-scheme` stays owned by `ThemeService`, which already sets `dark` | Fixes every native select, not only `/catalog` |
+| VA-D-398 | Option contrast, measured in Chromium (`on-surface` on `surface-container`): light 14.79:1, dark 12.73:1 | WCAG AA 4.5:1 met |
+| VA-D-399 | The per-question *Answer* \| *Points* tables on `/methodology` get class `answers` with `table-layout: fixed` and a 5rem *Points* column. The Points column starts at the same x in all 10 tables at 1280 px and at 360 px, in both themes, with no horizontal scroll. The other `.rules` tables keep the automatic layout | |
+| VA-D-400 | No failing unit test came before the fix (testing rule): the unit-test DOM computes no CSS. A temporary Playwright check measured contrast and column x and took screenshots. It ran in the scratchpad and is not committed | Flagged to the owner before the smoke record |
+
 ## Delta 2026-12-08 (Brief #22 execution: README, architecture overview, manual smoke; Phase 5 closed)
 
 Brief #22 executed on `docs/readme-closeout`. The README is rewritten with a container diagram. The architecture
