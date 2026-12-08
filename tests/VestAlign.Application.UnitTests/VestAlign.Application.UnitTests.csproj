@@ -8,6 +8,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The golden narratives use the Domain tests' answer parser and the shipped seed, as the golden ranking cases do. -->
+    <Compile Include="..\VestAlign.Domain.UnitTests\Suitability\TestAnswers.cs" Link="Shared\TestAnswers.cs" />
+    <Compile Include="..\VestAlign.Domain.UnitTests\Recommendations\TestSnapshots.cs" Link="Shared\TestSnapshots.cs" />
+    <None Include="..\..\samples\instruments\vanguard-sample-2026-12-05.json" Link="Recommendations\vanguard-sample-2026-12-05.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\backend\VestAlign.Application\VestAlign.Application.csproj" />
     <ProjectReference Include="..\..\src\backend\VestAlign.Domain\VestAlign.Domain.csproj" />
   </ItemGroup>

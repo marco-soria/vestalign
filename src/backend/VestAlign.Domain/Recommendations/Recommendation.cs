@@ -40,7 +40,7 @@ public sealed class Recommendation : AggregateRoot
     private Recommendation(
         RecommendationId id, UserId ownerId, AssessmentId assessmentId, DateTimeOffset createdAt, int evaluationYear,
         int suitabilityPolicyVersion, int catalogPolicyVersion, DateOnly catalogSnapshotDate, RecommendationProfile profile,
-        RecommendationDetails details, int? citationPolicyVersion)
+        RecommendationDetails details, int? citationPolicyVersion, int narrativeTemplateVersion)
     {
         Id = id;
         OwnerId = ownerId;
@@ -53,6 +53,7 @@ public sealed class Recommendation : AggregateRoot
         Profile = profile;
         Details = details;
         CitationPolicyVersion = citationPolicyVersion;
+        NarrativeTemplateVersion = narrativeTemplateVersion;
         PrimaryTicker = details.Primary?.Instrument.Ticker;
     }
 
@@ -88,6 +89,12 @@ public sealed class Recommendation : AggregateRoot
     public int? CitationPolicyVersion { get; private set; }
 
     /// <summary>
+    /// The version of the narrative templates the summary is rendered with on every read; the templates live outside the
+    /// domain. Recommendations created before the narrative (Brief #19) read with version 1.
+    /// </summary>
+    public int NarrativeTemplateVersion { get; private set; }
+
+    /// <summary>
     /// Evaluates <paramref name="activeInstruments"/> against <paramref name="profile"/> and ranks the eligible ones. The
     /// draft names the recommended instruments, whose prospectus sections the caller reads before it freezes the result
     /// with <see cref="RecommendationDraft.Cite"/>.
@@ -102,7 +109,8 @@ public sealed class Recommendation : AggregateRoot
         int evaluationYear,
         IReadOnlyCollection<InstrumentSnapshot> activeInstruments,
         int inactiveSkipped,
-        DateTimeOffset createdAt)
+        DateTimeOffset createdAt,
+        int narrativeTemplateVersion)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(catalogPolicy);
@@ -123,7 +131,7 @@ public sealed class Recommendation : AggregateRoot
 
         return new RecommendationDraft(new Recommendation(
             RecommendationId.New(), ownerId, assessmentId, createdAt, evaluationYear, suitabilityPolicyVersion,
-            catalogPolicy.Version, catalogSnapshotDate, profile, details, null));
+            catalogPolicy.Version, catalogSnapshotDate, profile, details, null, narrativeTemplateVersion));
     }
 
     internal Recommendation WithCitations(CitationPolicy policy, Func<InstrumentSnapshot, IReadOnlyList<Citation>> cite)
@@ -132,7 +140,7 @@ public sealed class Recommendation : AggregateRoot
         var details = Details with { Primary = Details.Primary is { } primary ? Cited(primary) : null, Shortlist = [.. Details.Shortlist.Select(Cited)] };
         return new Recommendation(
             Id, OwnerId, AssessmentId, CreatedAt, EvaluationYear, SuitabilityPolicyVersion, CatalogPolicyVersion,
-            CatalogSnapshotDate, Profile, details, policy.Version);
+            CatalogSnapshotDate, Profile, details, policy.Version, NarrativeTemplateVersion);
     }
 }
 

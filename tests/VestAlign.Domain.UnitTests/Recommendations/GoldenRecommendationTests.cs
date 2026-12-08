@@ -103,7 +103,8 @@ public sealed class GoldenRecommendationTests
             year,
             TestSnapshots.Seed,
             inactiveSkipped,
-            new DateTimeOffset(2026, 12, 6, 10, 0, 0, TimeSpan.Zero));
+            new DateTimeOffset(2026, 12, 6, 10, 0, 0, TimeSpan.Zero),
+            1);
         return draft.Cite(
             CitationPolicies.V1, new Dictionary<Guid, CitedDocument>(),
             TestSnapshots.Seed.ToDictionary(i => i.Ticker, i => $"https://example.test/{i.Ticker}.pdf"));
