@@ -77,9 +77,9 @@ public static class NarrativeTemplates
             [RecommendationReasonCodes.NoPrimaryPick] =
                 "None of the eligible funds states a stock share to compare with your target, so there is no primary pick.",
         },
-        "The shortlist adds {0} more fund to compare; each one shows why it was listed.",
+        "The shortlist adds {0} more fund to compare; it shows why it was listed.",
         "The shortlist adds {0} more funds to compare; each one shows why it was listed.",
-        "The shortlist has {0} fund to compare; each one shows why it was listed.",
+        "The shortlist has {0} fund to compare; it shows why it was listed.",
         "The shortlist has {0} funds to compare; each one shows why it was listed.",
         "No fund in the catalog snapshot is eligible for this profile and horizon.");
 

@@ -103,7 +103,7 @@ public sealed partial class TemplateNarratorTests
         {
             UnderOneYear,
             $"Your risk profile is Conservative for a horizon of less than 1 year. It follows your capacity to take risk (Conservative), which is lower than your tolerance for risk (Balanced). Your capacity was limited to Conservative because your horizon is under one year. {ToleranceNotice}",
-            $"2 of 37 funds in the catalog snapshot of 2026-12-05 are eligible for this profile. {NoPrimary} The shortlist has 1 fund to compare; each one shows why it was listed."
+            $"2 of 37 funds in the catalog snapshot of 2026-12-05 are eligible for this profile. {NoPrimary} The shortlist has 1 fund to compare; it shows why it was listed."
         },
     };
 
@@ -129,14 +129,16 @@ public sealed partial class TemplateNarratorTests
     }
 
     [Fact]
-    public void Narrate_PrimaryAndOneShortlisted_SaysOneMoreFund()
+    public void Narrate_PrimaryAndOneShortlisted_MatchesExactSingularText()
     {
         var narrative = NarrativeCases.Narrate(BalancedSixToTen, [
             TestSnapshots.Create("AAAA", HorizonClass.ModerateAllocation, risk: 3, equityShare: 60m),
             TestSnapshots.Create("BBBB", HorizonClass.ModerateAllocation, risk: 3, equityShare: 40m),
         ]);
 
-        Assert.EndsWith(" The shortlist adds 1 more fund to compare; each one shows why it was listed.", narrative.Paragraphs[1]);
+        Assert.Equal(
+            "2 of 2 funds in the catalog snapshot of 2026-12-05 are eligible for this profile. The primary pick is AAAA Fund (AAAA): among the eligible funds, its stock share of 60% is the closest to your target of 60%. The shortlist adds 1 more fund to compare; it shows why it was listed.",
+            narrative.Paragraphs[1]);
     }
 
     [Theory]
