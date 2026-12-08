@@ -20,7 +20,7 @@
          the 17.0.1 bump. -->
     <AspireNpgsqlEfVersion>17.0.1</AspireNpgsqlEfVersion>
     <!-- Latest stable 10.x; the 11.x line targets .NET 11 and is out of scope for net10.0. -->
-    <MicrosoftNet10Version>10.0.15</MicrosoftNet10Version>
+    <MicrosoftNet10Version>10.0.16</MicrosoftNet10Version>
     <!-- Latest stable 10.x of the Microsoft.Extensions.* "extensions" train; 11.x pulls .NET 11 abstractions into net10.0. -->
     <MicrosoftExtensions10Version>10.11.1</MicrosoftExtensions10Version>
   </PropertyGroup>
@@ -62,7 +62,7 @@
   <ItemGroup Label="API">
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(MicrosoftNet10Version)" />
     <!-- Exact pin: frequent patch releases. 3.x is the current stable line; net10.0 target, no dependencies. -->
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.3" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.4" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(MicrosoftNet10Version)" />
   </ItemGroup>
   <ItemGroup Label="Observability">
