@@ -1,6 +1,7 @@
 using VestAlign.Api.Http;
 using VestAlign.Api.RequestProtection;
 using VestAlign.Application.Abstractions.Messaging;
+using VestAlign.Application.Features.Users.DeleteCurrentUser;
 using VestAlign.Application.Features.Users.EnsureCurrentUser;
 using VestAlign.Application.Features.Users.GetCurrentUser;
 
@@ -36,6 +37,15 @@ internal static class MeEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .RequireRateLimiting(RateLimitPolicies.Reads);
+
+        me.MapDelete(string.Empty, async (ISender sender, CancellationToken cancellationToken) =>
+                (await sender.Send(new DeleteCurrentUserCommand(), cancellationToken)).ToHttpResult())
+            .WithName("DeleteCurrentUser")
+            .WithSummary("Deletes the signed-in user's answers, risk profiles and recommendations (204, also when nothing is "
+                + "left). The sign-in account is not touched: POST /api/v1/me afterwards provisions a fresh user.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .RequireRateLimiting(RateLimitPolicies.Assessments);
         return v1;
     }
 }

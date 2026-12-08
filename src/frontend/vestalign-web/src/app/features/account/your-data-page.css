@@ -1,0 +1,9 @@
+.your-data {
+  max-width: 56rem;
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font: var(--mat-sys-headline-medium);
+  color: var(--va-brand);
+}
