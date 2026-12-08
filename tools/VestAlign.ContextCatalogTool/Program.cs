@@ -15,7 +15,6 @@ const string ModelConnectionName = "context-model";
 const string ModelName = "phi4-mini:3.8b";
 // The Ollama digest of ModelName (sha256 of its registry manifest, checked on 2026-12-08). MIT, about 2.5 GB.
 const string ModelDigest = "78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753";
-const int MaxAttempts = 3;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddOllamaApiClient(ModelConnectionName).AddChatClient();
@@ -35,10 +34,9 @@ if (digest != ModelDigest)
     throw new InvalidOperationException($"{ModelName} has digest {digest}; the pinned digest is {ModelDigest}.");
 }
 
-// 2. One paragraph per key, up to MaxAttempts until the validator accepts it.
+// 2. One paragraph per key, up to three attempts until the validator accepts it.
 var chat = host.Services.GetRequiredService<IChatClient>();
 var validator = EmbeddedContextCatalog.CreateValidator();
-var options = new ChatOptions { Temperature = 0.2f };
 List<ContextCatalogEntry> entries = [];
 var failed = 0;
 Console.WriteLine($"Model {ModelName} ({digest[..12]}), prompt v{ContextPrompt.Version}");
@@ -46,14 +44,18 @@ foreach (var key in ContextKeys.All)
 {
     List<string> rejections = [];
     string? accepted = null;
-    for (var attempt = 1; attempt <= MaxAttempts && accepted is null; attempt++)
+    IReadOnlyList<string> broken = [];
+    for (var attempt = 1; attempt <= ContextPrompt.Temperatures.Count && accepted is null; attempt++)
     {
+        // A retry differs: a higher temperature and fixed notes naming the rules the last answer broke (codes, no text).
+        var input = attempt == 1 ? ContextPrompt.Input(key) : ContextPrompt.Retry(key, broken);
+        var options = new ChatOptions { Temperature = ContextPrompt.Temperatures[attempt - 1] };
         var response = await chat.GetResponseAsync(
-            [new ChatMessage(ChatRole.System, ContextPrompt.Instructions), new ChatMessage(ChatRole.User, ContextPrompt.Input(key))],
+            [new ChatMessage(ChatRole.System, ContextPrompt.Instructions), new ChatMessage(ChatRole.User, input)],
             options, ct);
         // Small models sometimes wrap the answer in quotes; the paragraph is what is inside.
         var text = response.Text.Trim().Trim('"').Trim();
-        var broken = validator.Validate(text);
+        broken = validator.Validate(text);
         if (broken.Count == 0)
         {
             accepted = text;
