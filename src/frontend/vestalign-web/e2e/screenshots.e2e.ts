@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { Page } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { expect, P03, P10, recommend, signInAs, submit, switchTo, test } from './support';
 
 // README screenshots (P03, development users only). Excluded from the default run; see playwright.config.ts.
@@ -53,29 +53,51 @@ test('README screenshots of the recommendation page', { tag: '@screenshots' }, a
   await page.emulateMedia({ colorScheme: 'light' });
   await signInAs(page, 'investor');
 
-  await capture(page, [['recommendation', () => recommend(page, P10)]]);
-
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.screenshot({
-    path: join(images, 'recommendation-320.png'),
-    fullPage: true,
-    animations: 'disabled',
-  });
+  const summary = page.getByRole('region', { name: 'Summary' });
+  const explore = page.getByRole('region', { name: 'Explore further' });
+  await capture(page, [
+    ['recommendation', () => recommend(page, P10)],
+    [
+      'summary',
+      () => expect(summary.getByText(/Context written offline by an AI model/)).toBeVisible(),
+      summary,
+    ],
+    [
+      'explore',
+      async () => {
+        await explore.getByRole('button', { name: 'Interest rate risk' }).click();
+        await expect(
+          page
+            .getByRole('region', {
+              name: 'Eligible funds whose prospectus discusses Interest rate risk most closely',
+            })
+            .getByRole('listitem')
+            .first(),
+        ).toBeVisible();
+      },
+      explore,
+    ],
+  ]);
 });
 
-/** Opens each view and saves it in both themes as docs/images/{name}-{theme}.png. */
-async function capture(page: Page, shots: [string, () => Promise<unknown>][]): Promise<void> {
-  for (const [name, open] of shots) {
+/**
+ * Opens each view and saves it in both themes as docs/images/{name}-{theme}.png: the full page, or only the given
+ * section.
+ */
+async function capture(
+  page: Page,
+  shots: [string, () => Promise<unknown>, Locator?][],
+): Promise<void> {
+  for (const [name, open, section] of shots) {
     await open();
     for (const theme of ['light', 'dark'] as const) {
       await switchTo(page, theme);
       await page.mouse.move(0, 0);
       await expect(page.getByRole('tooltip')).toHaveCount(0);
-      await page.screenshot({
-        path: join(images, `${name}-${theme}.png`),
-        fullPage: true,
-        animations: 'disabled',
-      });
+      const path = join(images, `${name}-${theme}.png`);
+      await (section
+        ? section.screenshot({ path, animations: 'disabled' })
+        : page.screenshot({ path, fullPage: true, animations: 'disabled' }));
     }
     await switchTo(page, 'light');
   }
