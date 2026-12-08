@@ -7,18 +7,22 @@ namespace VestAlign.Application.Features.Recommendations.Narrative;
 /// <summary>
 /// Writes the narrative of a recommendation from its assessment's profile and the stored snapshot (ADR-0002): pure, no
 /// I/O, no clock, invariant culture. A code without a phrase in the template throws; the exhaustiveness tests guard it.
+/// The context paragraph comes from the loaded <paramref name="contextCatalog"/> by <see cref="ContextKeys.For"/>; it is
+/// read on every call, not stored with the recommendation (ADR-0010).
 /// </summary>
 public static class TemplateNarrator
 {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
-    public static NarrativeResponse Narrate(ProfileSnapshot assessment, Recommendation recommendation)
+    public static NarrativeResponse Narrate(ProfileSnapshot assessment, Recommendation recommendation, ContextCatalog contextCatalog)
     {
         ArgumentNullException.ThrowIfNull(assessment);
         ArgumentNullException.ThrowIfNull(recommendation);
+        ArgumentNullException.ThrowIfNull(contextCatalog);
         var template = NarrativeTemplates.For(recommendation.NarrativeTemplateVersion);
         return new NarrativeResponse(
-            template.Version, [ProfileParagraph(template, assessment), MatchParagraph(template, recommendation)], null);
+            template.Version, [ProfileParagraph(template, assessment), MatchParagraph(template, recommendation)],
+            contextCatalog.For(ContextKeys.For(recommendation)));
     }
 
     private static string ProfileParagraph(NarrativeTemplate t, ProfileSnapshot assessment)

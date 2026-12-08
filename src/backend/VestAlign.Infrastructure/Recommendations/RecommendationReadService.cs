@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using VestAlign.Application.Abstractions.Authentication;
 using VestAlign.Application.Features.Recommendations;
+using VestAlign.Application.Features.Recommendations.Narrative;
 using VestAlign.Domain.Assessments;
 using VestAlign.Domain.Recommendations;
 using VestAlign.Infrastructure.Persistence;
@@ -8,7 +9,7 @@ using VestAlign.Infrastructure.Persistence;
 namespace VestAlign.Infrastructure.Recommendations;
 
 /// <summary>Every query filters by the current user's <c>owner_id</c>; a user who is not provisioned owns nothing.</summary>
-internal sealed class RecommendationReadService(VestAlignDbContext db, ICurrentUser currentUser) : IRecommendationReadService
+internal sealed class RecommendationReadService(VestAlignDbContext db, ICurrentUser currentUser, ContextCatalog contextCatalog) : IRecommendationReadService
 {
     public async Task<RecommendationResponse?> GetAsync(AssessmentId assessmentId, CancellationToken cancellationToken)
     {
@@ -24,6 +25,6 @@ internal sealed class RecommendationReadService(VestAlignDbContext db, ICurrentU
                 where recommendation.OwnerId == ownerId && assessment.OwnerId == ownerId && recommendation.AssessmentId == assessmentId
                 select new { Recommendation = recommendation, assessment.Profile })
             .SingleOrDefaultAsync(cancellationToken);
-        return row is null ? null : RecommendationResponse.From(row.Recommendation, row.Profile);
+        return row is null ? null : RecommendationResponse.From(row.Recommendation, row.Profile, contextCatalog);
     }
 }

@@ -38,9 +38,11 @@ internal static class NarrativeCases
         return (ProfileSnapshot.From(result), recommendation);
     }
 
-    public static NarrativeResponse Narrate(string answers, IReadOnlyCollection<InstrumentSnapshot>? instruments = null)
+    /// <summary>Narrated with the fixed <see cref="TestContextCatalog"/> unless <paramref name="catalog"/> is given.</summary>
+    public static NarrativeResponse Narrate(
+        string answers, IReadOnlyCollection<InstrumentSnapshot>? instruments = null, ContextCatalog? catalog = null)
     {
         var (assessment, recommendation) = Create(answers, instruments);
-        return TemplateNarrator.Narrate(assessment, recommendation);
+        return TemplateNarrator.Narrate(assessment, recommendation, catalog ?? TestContextCatalog.Instance);
     }
 }

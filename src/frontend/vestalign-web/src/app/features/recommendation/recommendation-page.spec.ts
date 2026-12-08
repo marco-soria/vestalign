@@ -241,7 +241,54 @@ describe('RecommendationPage', () => {
     expect([...summary.querySelectorAll('p')].map(text)).toEqual(BALANCED.narrative.paragraphs);
     expect(summary.querySelector('.context')).toBeNull();
     const primary = element.querySelector('section[aria-labelledby="primary-title"]')!;
-    expect(summary.compareDocumentPosition(primary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      summary.compareDocumentPosition(primary) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('shows the context paragraph under the summary with its exact label', async () => {
+    const withContext: Recommendation = {
+      ...BALANCED,
+      narrative: {
+        ...BALANCED.narrative,
+        context: {
+          text: 'A fixed context paragraph.',
+          model: 'test-model:1b',
+          catalogVersion: 2,
+          reviewedOn: '2026-12-08',
+        },
+      },
+    };
+    const { element } = await open(ok(withContext));
+
+    const summary = element.querySelector('section[aria-labelledby="summary-title"]')!;
+    const paragraphs = [...summary.querySelectorAll('p')].map(text);
+    expect(paragraphs).toEqual([
+      ...BALANCED.narrative.paragraphs,
+      'A fixed context paragraph.',
+      'Context written offline by an AI model (test-model:1b) and reviewed by the author. It contains no figures, fund names or advice; everything above comes from fixed rules.',
+    ]);
+  });
+
+  it('renders the context paragraph as text, never as markup', async () => {
+    const injected: Recommendation = {
+      ...BALANCED,
+      narrative: {
+        ...BALANCED.narrative,
+        context: {
+          text: 'A <b>bold</b> context.',
+          model: '<i>m</i>',
+          catalogVersion: 2,
+          reviewedOn: '2026-12-08',
+        },
+      },
+    };
+    const { element } = await open(ok(injected));
+
+    const summary = element.querySelector('section[aria-labelledby="summary-title"]')!;
+    expect(summary.querySelector('b, i')).toBeNull();
+    expect(text(summary.querySelector('.context'))).toBe('A <b>bold</b> context.');
+    expect(text(summary.querySelector('.context-label'))).toContain('(<i>m</i>)');
   });
 
   it('renders summary text as text, never as markup', async () => {
@@ -481,15 +528,13 @@ describe('RecommendationPage', () => {
 
       primary.click();
       await settle(harness);
-      backend
-        .expectOne(similarUrl)
-        .flush(
-          similar({
-            sourceHasCurrentEmbeddings: false,
-            items: [],
-            excludedWithoutCurrentEmbeddings: 0,
-          }),
-        );
+      backend.expectOne(similarUrl).flush(
+        similar({
+          sourceHasCurrentEmbeddings: false,
+          items: [],
+          excludedWithoutCurrentEmbeddings: 0,
+        }),
+      );
       await settle(harness);
 
       const panel = panelOf(element, primary);

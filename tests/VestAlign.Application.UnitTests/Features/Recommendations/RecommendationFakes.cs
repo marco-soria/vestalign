@@ -36,5 +36,5 @@ internal sealed class FakeRecommendations : IRecommendationRepository, IRecommen
     }
 
     public Task<RecommendationResponse?> GetAsync(AssessmentId assessmentId, CancellationToken cancellationToken) =>
-        Task.FromResult(Rows.SingleOrDefault(r => r.AssessmentId == assessmentId) is { } r ? RecommendationResponse.From(r, AssessmentProfile) : null);
+        Task.FromResult(Rows.SingleOrDefault(r => r.AssessmentId == assessmentId) is { } r ? RecommendationResponse.From(r, AssessmentProfile, TestContextCatalog.Instance) : null);
 }
