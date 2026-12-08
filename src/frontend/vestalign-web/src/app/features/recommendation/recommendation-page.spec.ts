@@ -266,7 +266,7 @@ describe('RecommendationPage', () => {
     expect(paragraphs).toEqual([
       ...BALANCED.narrative.paragraphs,
       'A fixed context paragraph.',
-      'Context written offline by an AI model (test-model:1b) and reviewed by the author. It contains no figures, fund names or advice; everything above comes from fixed rules.',
+      'Context written offline by an AI model (test-model:1b) and reviewed, and where needed edited, by the author. It contains no figures, fund names or advice; everything above comes from fixed rules.',
     ]);
   });
 

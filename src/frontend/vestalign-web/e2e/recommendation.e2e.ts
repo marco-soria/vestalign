@@ -18,7 +18,7 @@ test('a Balanced 6-10 year profile gets VBIAX, the ordered shortlist, reasons, c
   );
   // The reviewed context paragraph of the embedded catalog (ADR-0010): its text is the owner's, so only its presence.
   const label = summary.getByText(
-    /^Context written offline by an AI model \(.+\) and reviewed by the author\./,
+    /^Context written offline by an AI model \(.+\) and reviewed, and where needed edited, by the author\./,
   );
   await expect(label).toBeVisible();
   await expect(summary.locator('p').nth(2)).toHaveText(/\S.{150,}/);
