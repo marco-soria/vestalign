@@ -4,6 +4,58 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-08 (Brief #19 execution: template narrator; Phase 4 started)
+
+Brief #19 executed on `feat/template-narrator`. Every recommendation response carries `narrative`
+(`{ templateVersion, paragraphs, context: null }`): a profile paragraph and a match paragraph written by
+`TemplateNarrator` from the assessment's stored profile and the recommendation snapshot with `NarrativeTemplates.V1`.
+The recommendation page shows them as "Summary" above the primary pick. Owner approved the plan with three wording
+changes and three notes (VA-D-333 to VA-D-338). Tests: backend 905 (25 new), frontend 245 (2 new), E2E 27 twice.
+
+### Planning decisions (brief)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-327 | `TemplateNarrator` lives in Application (`Features/Recommendations/Narrative/`), pure: (assessment profile, recommendation snapshot, template version) → narrative. No I/O, no clock, invariant culture | Domain (no sentences there) and SPA composition (two narratives once #20 lands) rejected |
+| VA-D-328 | Rendered on read, never stored as text. The recommendation stores `narrative_template_version` (not null; existing rows migrated to 1). Templates are versioned in code like policies (`NarrativeTemplates.V1`); old versions stay, so an old recommendation reads the same forever | Storing the text rejected (duplication, migrations on wording fixes) |
+| VA-D-329 | Content: a profile paragraph and a match paragraph with the brief's wording; the per-fund reasons stay in the SPA's lists | A narrative restating all reasons rejected |
+| VA-D-330 | `RecommendationResponse.narrative` is `{ templateVersion, paragraphs: string[], context: null }`; `context` stays null until Brief #20. The response's `disclaimer` is shown with the narrative and not repeated in `paragraphs` | ADR-0002 amendment |
+| VA-D-331 | Profile names and horizon band labels in the narrative are identical to the SPA's (`LEVEL_NAME`: Conservative, Moderate, Balanced, Aggressive growth; `HORIZON_BAND_LABEL`: Less than 1 year, 1 to 2 years, 3 to 5 years, 6 to 10 years, 11 to 20 years, More than 20 years) | Different wording per layer rejected |
+| VA-D-332 | Numbers with the invariant culture (`40%`, never `40,0 %`); dates `yyyy-MM-dd` | Culture-dependent formatting rejected |
+
+### Owner decisions (plan review)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-333 | Inside sentence 1 the horizon label's first letter is lower-cased ("for a horizon of less than 1 year"); the label table stays identical to the SPA's, checked by a test that reads both SPA tables from `reason-text.ts` | Deviation from the brief's literal `{HorizonBandLabel}` |
+| VA-D-334 | Without a primary pick the shortlist sentence is "The shortlist has {n} fund / {n} funds to compare; each one shows why it was listed."; with one it stays "The shortlist adds {n} more fund / funds to compare; …". Four strings, no "(s)" | "adds … more" read wrong after "there is no primary pick" (golden case Conservative 1–2 years) |
+| VA-D-335 | Shares are formatted `0.##` with the invariant culture. Checked: `TargetEquityShare` (`EquityShare.Percent`, 0–100) and `EquitySharePercent` are stored in percent, not as fractions, so no scaling; the Balanced golden case reads "60%" | |
+| VA-D-336 | One place builds the narrative input, from the assessment's domain `ProfileSnapshot`: the narrator takes `ProfileSnapshot` directly, so the planned `NarrativeProfile` record was not needed. Create reads its response back through `IRecommendationReadService`, so POST and GET render through the same code (one extra query on create); a unit and an integration test compare the two | `AssessmentResponse` as input rejected |
+| VA-D-337 | A code or level without a phrase in the template throws (`InvalidOperationException`): a programming fault, guarded by the exhaustiveness tests (shown failing when a cap phrase is removed) | |
+| VA-D-338 | The read service loads recommendation and assessment profile in one query: a join on `assessment_id` filtered by the current user's `owner_id` on both rows (both profiles are EF complex properties, so the projection works) | Two queries were the accepted fallback; not needed |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-339 | Migration `AddNarrativeTemplateVersion` adds the column with default 1 for existing rows, then drops the default: new rows always write the version, the model has no default. Integration test: create a recommendation, migrate down to `AddEmbeddings` (column gone) and up again; the GET body is byte-identical, `details` unchanged (hash), version 1, no column default | |
+| VA-D-340 | `Recommendation.Evaluate` takes the narrative template version (the domain does not know the templates); the create handler passes `NarrativeTemplates.Current.Version`. `WithCitations` keeps it | |
+| VA-D-341 | Exhaustiveness covers every `ProfileLevel`, `HorizonBand`, `BindingAxis`, every `CapReasonCodes` constant and policy cap, every `NoticeCodes` constant, and every stored `Notice.*` recommendation code. `Notice.CitationsUnavailable` is excluded: it is added to the response on read and never reaches the narrator | |
+| VA-D-342 | A shortlist of one fund ends "…; it shows why it was listed." ("The shortlist adds 1 more fund to compare; it shows why it was listed." / "The shortlist has 1 fund to compare; it shows why it was listed."); the plural forms keep "…; each one shows why it was listed." Changed inside v1 at owner review: v1 was never on `main` or deployed, and versioning protects published wording only. Golden cases: Conservative, less than 1 year (no primary) and a synthetic primary plus one shortlisted fund | Brief's "each one" for one fund rejected |
+| VA-D-343 | The no-eligible-fund golden case uses one risk-5 fund (0 of 1 eligible): every profile has eligible funds in the seed. The culture test runs `es-PE`, `en-US` and `de-DE` with a 62.5% share ("62.5%") | |
+| VA-D-344 | Application unit tests link the Domain tests' `TestAnswers` and `TestSnapshots` and the shipped seed (as the golden ranking cases use them); golden narratives start from persona answers, so the assessment facts are real scorer output | |
+| VA-D-345 | SPA: `Narrative` type in `core/api/recommendations-api.ts`; a "Summary" section (`aria-labelledby`, a region) after the notices and above the primary pick, paragraphs bound with interpolation only; the context paragraph renders only when not null. No new CSS and no new colour pairs, so both themes use the existing text tokens | |
+| VA-D-346 | No OpenAPI snapshot exists in the repo; `ApiDocsTests` asserts the `narrative` property of `RecommendationResponse` and the `NarrativeResponse` schema instead | Same as VA-D-323 |
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-037 | The label check parses the SPA's `reason-text.ts` with a regex: a reformat of those tables (for example double quotes) fails the test until the regex follows | Fails closed |
+| VA-R-038 | The narrative text is a user's profile in plain English: it is never logged (the create log line keeps ids and counts only) | AGENTS.md logging rule |
+
+### Open questions
+None.
+
+### Next step
+Owner: push `feat/template-narrator`, open the PR, merge. Then Brief #20 (optional context narrator).
+
 ## Delta 2026-12-08 (Brief #18 execution: similar funds and risk-topic exploration; Phase 3b closed)
 
 Brief #18 executed on `feat/semantic-exploration`. Below a recommendation, "Explore further" shows the eligible funds
