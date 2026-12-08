@@ -36,7 +36,7 @@ Language: everything in the repo and the UI is English. The owner talks to the p
 | Identity | Entra External ID, own tenant `vestalignid`; data owned by the user (no tenants); `Catalog.Admin` app role | 0006 |
 | Instruments | Curated manifest + summary prospectus ingestion from an allow-listed host; citations by prospectus section, no retrieval model | 0007 |
 | Deployment shape | Aspire publishes Compose; nginx entry container `web` and api image on GHCR; no host ports, fixed subnet `10.90.0.0/24` | 0008 |
-| Semantic exploration | pgvector with embeddings computed offline and shipped as a seed; similar instruments and risk topics; never changes the profile, eligibility or ranking | 0009 |
+| Semantic exploration | pgvector with embeddings computed offline and shipped as a seed; similar instruments (top 3 by centroid cosine distance) and risk topics (top 5 by closest chunk), scoped to the funds eligible in a recommendation and active now, exact queries, rank only, computed on request and never stored; never changes the profile, eligibility or ranking | 0009 |
 
 Documentation rules: an accepted ADR's sections are never rewritten. When a brief deviates from an ADR's decision,
 the same PR adds a dated entry (`YYYY-MM-DD — VA-D-xxx: what is now true (Brief #n)`) to the ADR's `## Amendments`
@@ -255,11 +255,12 @@ four to five weeks.
 | 1 Risk profile | #8 suitability domain · #9 assessments API · #10 questionnaire, result, history, methodology + E2E | Done |
 | 2 Instruments | #11 catalog model + import · #11a docs reconciliation · #12 prospectus ingestion · #13 catalog UI, admin actions, bundle-size investigation | Done |
 | 3 Recommendation | #14 eligibility + ranking + snapshot · #15 citations · #16 recommendation UI | Done |
-| 3b Semantic exploration | #17 offline chunk-embedding tool + seed import · #18 similar instruments + risk topics | Planned (ADR-0009) |
+| 3b Semantic exploration | #17 offline chunk-embedding tool + seed import · #18 similar instruments + risk topics | Done (ADR-0009) |
 | 4 Narrative | #19 template narrator · #20 optional context narrator | Planned |
 | 5 Readiness | #21 hardening, data deletion, JSON logs, memory, status table rows 1–14 | Planned |
 
-Cut order if time runs short: the context narrator (#20) first, then the risk-topic explorer.
+Cut order if time runs short: the context narrator (#20). (The risk-topic explorer, the former second item, shipped with
+#18.)
 
 ## 8. Verified facts (2026-12-05)
 
