@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "promptVersion": 2,
+  "model": "phi4-mini:3.8b",
+  "modelDigest": "78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753",
+  "generatedOn": "2026-12-08",
+  "reviewedOn": null,
+  "entries": [
+    {
+      "profile": "Conservative",
+      "assetClass": "Cash",
+      "text": "An investor profile that accepts only small ups and downs in value typically aligns with cash assets. Cash assets generally exhibit minimal fluctuations in value, providing stability and liquidity. This asset class offers a trade-off between security and lower potential returns compared to more volatile investments."
+    },
+    {
+      "profile": "Conservative",
+      "assetClass": "FixedIncome",
+      "text": "An investor profile that accepts only small ups and downs in value typically aligns with fixed income assets. These assets usually provide stable and predictable returns, with minimal fluctuations in value. However, the trade-off is that they often offer lower potential returns compared to more volatile assets."
+    },
+    {
+      "profile": "Conservative",
+      "assetClass": "MultiAsset",
+      "text": "An investor with a preference for minimal fluctuations in asset value typically aligns with a multi-asset fund. This type of asset class diversifies across various investments, such as stocks, bonds, and commodities, aiming to mitigate significant market swings. While it offers a buffer against sharp declines, it may also limit potential gains during bullish periods."
+    },
+    {
+      "profile": "Conservative",
+      "assetClass": "Equity",
+      "text": "An investor profile that tolerates minimal fluctuations in value typically holds equities, which are known for their potential to increase in worth over time but also subject to significant volatility. This asset class offers opportunities for substantial gains, but it also demands patience and a readiness to endure short-term losses. Such a portfolio strategy accepts the inherent trade-off of higher risk for the possibility of higher returns."
+    },
+    {
+      "profile": "Conservative",
+      "assetClass": "None",
+      "text": "An investor profile that accepts only small ups and downs in value typically holds assets that exhibit minimal volatility. These assets usually provide steady, predictable returns with limited fluctuations in their value. One trade-off is that while they offer stability, they may also yield lower returns compared to more volatile investments."
+    },
+    {
+      "profile": "Moderate",
+      "assetClass": "Cash",
+      "text": "An investor profile that accepts some ups and downs in value typically aligns with cash assets. Cash assets tend to maintain their value relatively well, providing stability and liquidity. However, they usually offer lower returns compared to other asset classes, representing a trade-off between stability and potential for higher gains."
+    },
+    {
+      "profile": "Moderate",
+      "assetClass": "FixedIncome",
+      "text": "A profile that accepts some ups and downs in value typically holds assets like fixed income, which tend to fluctuate moderately. These assets usually provide a steady stream of interest payments, but their values can change with interest rate movements and credit risk. Investors in such profiles often prioritize stability and income over high returns."
+    },
+    {
+      "profile": "Moderate",
+      "assetClass": "MultiAsset",
+      "text": "An investor profile that accepts some ups and downs in value typically holds assets in a multi-asset class. These assets usually include a mix of equities, bonds, and other securities, which can lead to fluctuations in value. The trade-off is that while there is potential for higher returns, there is also increased exposure to market volatility."
+    },
+    {
+      "profile": "Moderate",
+      "assetClass": "Equity",
+      "text": "An investor profile that accepts some ups and downs in value typically holds equities, which are known for their fluctuating nature. Equities often experience significant volatility, with values rising and falling based on market conditions, economic factors, and company performance. While this can lead to higher potential returns, it also carries the trade-off of increased risk and uncertainty."
+    },
+    {
+      "profile": "Moderate",
+      "assetClass": "None",
+      "text": "An investor with this profile may hold assets that experience fluctuations in value, reflecting a certain tolerance for market volatility. Such assets typically perform inconsistently, with periods of growth followed by downturns. Investors with this mindset prioritize potential long-term gains over short-term stability, accepting the trade-off of intermittent value shifts as part of their investment strategy."
+    },
+    {
+      "profile": "Balanced",
+      "assetClass": "Cash",
+      "text": "An investor profile that accepts noticeable ups and downs in value for more growth typically holds cash assets. Cash assets tend to have minimal value fluctuations, providing stability and liquidity. However, this stability comes at the trade-off of lower potential growth compared to more volatile assets."
+    },
+    {
+      "profile": "Balanced",
+      "assetClass": "FixedIncome",
+      "text": "An investor profile that accepts noticeable ups and downs in value for more growth typically aligns with fixed income assets. These assets often experience fluctuations in value due to interest rate changes and credit risk. While they can offer steady income, they carry the trade-off of potential volatility and lower liquidity compared to equities."
+    },
+    {
+      "profile": "Balanced",
+      "assetClass": "MultiAsset",
+      "text": "An investor profile that accepts noticeable ups and downs in value for more growth typically aligns with a multi-asset fund. These funds diversify across various asset classes, such as stocks, bonds, and commodities, allowing for significant fluctuations in value. The inherent trade-off is that while there is potential for higher returns, there is also an increased exposure to market volatility."
+    },
+    {
+      "profile": "Balanced",
+      "assetClass": "Equity",
+      "text": "An investor profile that accepts noticeable ups and downs in value typically invests in equity assets. These assets experience significant fluctuations in value due to market conditions, economic factors, and company performance. While this can lead to substantial growth over time, it also carries the trade-off of higher volatility and potential for loss. Equity investments are often associated with long-term growth potential, making them suitable for investors who can tolerate short-term market swings."
+    },
+    {
+      "profile": "Balanced",
+      "assetClass": "None",
+      "text": "An investor profile that accepts noticeable ups and downs in value for more growth typically holds assets that exhibit significant volatility. These assets often experience sharp increases and decreases in value, reflecting their high-risk, high-reward nature. The trade-off for this potential for substantial growth is the increased likelihood of experiencing substantial losses. Such assets are usually preferred by investors who are willing to tolerate short-term fluctuations in exchange for the possibility of higher long-term returns."
+    },
+    {
+      "profile": "AggressiveGrowth",
+      "assetClass": "Cash",
+      "text": "An investor profile that accepts large ups and downs in value for long-term growth typically holds cash as an asset class. Cash tends to maintain its value relatively stable, but it may fluctuate with inflation and interest rates. This asset class offers liquidity and safety but usually provides lower returns compared to more volatile investments. The trade-off is that while cash preserves capital, it may not significantly increase in value over time."
+    },
+    {
+      "profile": "AggressiveGrowth",
+      "assetClass": "FixedIncome",
+      "text": "Such an investor profile typically tolerates significant fluctuations in asset value, aiming for substantial long-term growth. Fixed income assets in this context usually exhibit stable returns over time but can experience notable price variations in response to interest rate changes. This asset class often serves as a counterbalance to more volatile investments, providing a steady income stream despite market volatility."
+    },
+    {
+      "profile": "AggressiveGrowth",
+      "assetClass": "MultiAsset",
+      "text": "An investor profile that accepts large ups and downs in value in pursuit of long-term growth typically invests in multi-asset funds. These funds diversify across various asset classes such as stocks, bonds, and commodities, aiming for substantial long-term gains. The inherent trade-off is that the value of these assets can fluctuate significantly, leading to high volatility. Investors in this category are prepared for substantial short-term losses in exchange for the potential of significant long-term rewards."
+    },
+    {
+      "profile": "AggressiveGrowth",
+      "assetClass": "Equity",
+      "text": "An investor profile that accepts large ups and downs in value typically pursues long-term growth. Equity assets in such a portfolio tend to experience significant fluctuations in value over time. This asset class offers the potential for substantial capital appreciation but carries the trade-off of higher volatility and the possibility of temporary losses."
+    },
+    {
+      "profile": "AggressiveGrowth",
+      "assetClass": "None",
+      "text": "An investor profile that accepts large ups and downs in value for long-term growth is typically inclined towards assets that exhibit high volatility. These assets tend to have significant price fluctuations over short periods, which can lead to substantial gains or losses. The primary trade-off for such a portfolio is the potential for higher returns against increased risk and uncertainty."
+    }
+  ]
+}
