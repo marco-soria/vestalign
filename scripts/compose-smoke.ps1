@@ -3,11 +3,18 @@
 # with compose.local.yml (PostgreSQL 18 in tmpfs, host port for web) and checks the entry container from the host.
 # Always ends with `docker compose down`, without -v: the stack creates no volume. Runs on Windows and on Linux CI
 # runners. Placeholder Entra ids only.
+# images.yml passes -ApiImage, -WebImage and -Sha: it smoke-tests the exact images it then publishes (build once).
 [CmdletBinding()]
 param(
     # Reuse vestalign-api:smoke and vestalign-web:smoke from an earlier run.
     [switch] $SkipBuild,
-    [int] $WebPort = 18080
+    [int] $WebPort = 18080,
+    # The commit SHA baked into the images and expected from both version endpoints and labels; "dev" for local builds.
+    [ValidatePattern('^([0-9a-f]{40}|dev)$')]
+    [string] $Sha = 'dev',
+    # Existing local images to test instead of building (both or neither).
+    [string] $ApiImage,
+    [string] $WebImage
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -33,28 +40,63 @@ function Get-Url([string] $path, [hashtable] $headers = @{}) {
     Invoke-WebRequest -Uri "$base$path" -Headers $headers -SkipHttpErrorCheck -TimeoutSec 15
 }
 
-if (-not $SkipBuild) {
-    Invoke-Native 'web image build' { docker build --tag vestalign-web:smoke (Join-Path $root 'src/frontend/vestalign-web') }
+if ([bool]$ApiImage -ne [bool]$WebImage) { throw 'Pass both -ApiImage and -WebImage, or neither.' }
+$given = [bool]$ApiImage
+if (-not $given) {
+    $ApiImage = 'vestalign-api:smoke'
+    $WebImage = 'vestalign-web:smoke'
+}
+if (-not $given -and -not $SkipBuild) {
+    Invoke-Native 'web image build' {
+        docker build --build-arg "VESTALIGN_SHA=$Sha" --tag $WebImage (Join-Path $root 'src/frontend/vestalign-web')
+    }
     Invoke-Native 'api image build' {
         dotnet publish (Join-Path $root 'src/backend/VestAlign.Api/VestAlign.Api.csproj') -c Release -t:PublishContainer `
-            -p:ContainerRuntimeIdentifier=linux-x64 -p:ContainerImageTags=smoke
+            -p:ContainerRuntimeIdentifier=linux-x64 -p:ContainerImageTags=smoke "-p:VestAlignSha=$Sha"
     }
 }
 
-# Smoke-only override: two anonymous requests per minute per client address, so the third shows which address the api
-# saw.
+# Static shape of the VPS compose file (contract v5): Dokploy's Domains tab adds the Traefik labels and dokploy-network
+# to web, the shared PostgreSQL is a separate Dokploy service and the Aspire dashboard stays off the VPS. So: no Traefik
+# labels, no dokploy-network, no database or dashboard service and no published ports on any service.
+$shapeVariables = @{ API_IMAGE = 'api'; WEB_IMAGE = 'web'; VESTALIGN_DB_CONNECTION_STRING = 'x'; ENTRA_TENANT_ID = 'x'
+    ENTRA_TENANT_SUBDOMAIN = 'x'; ENTRA_API_CLIENT_ID = 'x'; ENTRA_WEB_CLIENT_ID = 'x'; ENTRA_REDIRECT_URI = 'x'
+    TRUSTED_PROXY_CIDR = '' }
+$shapeSaved = @{}
+foreach ($key in $shapeVariables.Keys) {
+    $shapeSaved[$key] = [Environment]::GetEnvironmentVariable($key)
+    [Environment]::SetEnvironmentVariable($key, $shapeVariables[$key])
+}
+try {
+    $rendered = docker compose --project-name vestalign-shape -f (Join-Path $compose 'docker-compose.yaml') config --format json
+    if ($LASTEXITCODE -ne 0) { throw "docker compose config failed with exit code $LASTEXITCODE." }
+}
+finally {
+    foreach ($key in $shapeSaved.Keys) { [Environment]::SetEnvironmentVariable($key, $shapeSaved[$key]) }
+}
+$shape = ($rendered -join "`n") | ConvertFrom-Json -AsHashtable
+$serviceNames = @($shape['services'].Keys)
+Check 'docker-compose.yaml has only the api and web services' (
+    ($serviceNames | Sort-Object) -join ',' -eq 'api,web') "($($serviceNames -join ','))"
+Check 'docker-compose.yaml publishes no ports' (
+    -not ($shape['services'].Values | Where-Object { $_['ports'] })) ''
+Check 'docker-compose.yaml has no Traefik labels' (-not ($rendered -match 'traefik')) ''
+Check 'docker-compose.yaml has no dokploy-network' (-not ($rendered -match 'dokploy')) ''
+
+# Smoke-only override: three anonymous requests per minute per client address (the version check uses one), so the
+# fourth shows which address the api saw.
 $override = Join-Path ([System.IO.Path]::GetTempPath()) "vestalign-smoke-$([guid]::NewGuid().ToString('N')).yml"
 Set-Content -Path $override -Value @"
 services:
   api:
     environment:
-      RateLimiting__AnonymousPerMinute: "2"
+      RateLimiting__AnonymousPerMinute: "3"
 "@
 
 $password = [guid]::NewGuid().ToString('N')
 $variables = @{
-    API_IMAGE                      = 'vestalign-api:smoke'
-    WEB_IMAGE                      = 'vestalign-web:smoke'
+    API_IMAGE                      = $ApiImage
+    WEB_IMAGE                      = $WebImage
     WEB_PORT                       = "$WebPort"
     LOCAL_POSTGRES_PASSWORD        = $password
     VESTALIGN_DB_CONNECTION_STRING = "Host=postgres;Database=vestalign;Username=vestalign;Password=$password"
@@ -103,9 +145,23 @@ try {
         $config.auth.apiScope -eq 'api://00000000-0000-4000-8000-0000000000a1/access_as_user' -and
         $config.auth.redirectUri -eq $base)
 
-    # Anonymous limit 2 per minute per client address (/health and /alive are exempt). With TRUSTED_PROXY_CIDR empty
-    # the entry container replaces X-Forwarded-For with the TCP peer, so a spoofed value still lands in the same
-    # partition: the third request is 429 (contract row 7).
+    # Release verification (contract rows 15-16): both version endpoints and both image labels carry the build's SHA.
+    $webVersion = Get-Url '/version.json'
+    Check "GET /version.json is $Sha, no-store" (
+        $webVersion.StatusCode -eq 200 -and ($webVersion.Content | ConvertFrom-Json).sha -ceq $Sha -and
+        [string]$webVersion.Headers['Cache-Control'] -eq 'no-store') "($($webVersion.StatusCode))"
+    $apiVersion = Get-Url '/api/v1/version'
+    Check "GET /api/v1/version is $Sha, no-store" (
+        $apiVersion.StatusCode -eq 200 -and ($apiVersion.Content | ConvertFrom-Json).sha -ceq $Sha -and
+        [string]$apiVersion.Headers['Cache-Control'] -eq 'no-store') "($($apiVersion.StatusCode))"
+    foreach ($image in $ApiImage, $WebImage) {
+        $revision = docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' $image
+        Check "$image has revision label $Sha" ($LASTEXITCODE -eq 0 -and $revision -ceq $Sha) "($revision)"
+    }
+
+    # Anonymous limit 3 per minute per client address, one already used by /api/v1/version (/health and /alive are
+    # exempt). With TRUSTED_PROXY_CIDR empty the entry container replaces X-Forwarded-For with the TCP peer, so a
+    # spoofed value still lands in the same partition: the third request here is 429 (contract row 7).
     $meta = Get-Url '/api/v1/meta'
     Check 'GET /api/v1/meta is 200 with the disclaimer' (
         $meta.StatusCode -eq 200 -and ($meta.Content | ConvertFrom-Json).disclaimer -match 'educational') "($($meta.StatusCode))"

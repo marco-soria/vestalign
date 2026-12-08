@@ -6,6 +6,7 @@ using VestAlign.Api.Authentication;
 using VestAlign.Api.Endpoints;
 using VestAlign.Api.Errors;
 using VestAlign.Api.RequestProtection;
+using VestAlign.Api.Versioning;
 using VestAlign.Application;
 using VestAlign.Infrastructure;
 
@@ -42,7 +43,8 @@ app.UseAuthorization();
 app.MapDefaultEndpoints();
 app.MapVestAlignApiDocs();
 app.V1().MapMetaEndpoints().MapMethodologyEndpoints().MapMeEndpoints().MapQuestionnaireEndpoints().MapAssessmentEndpoints()
-    .MapRecommendationEndpoints().MapCatalogEndpoints().MapProspectusEndpoints();
+    .MapRecommendationEndpoints().MapCatalogEndpoints().MapProspectusEndpoints()
+    .MapVersionEndpoints();
 if (app.UsesDevTokenIssuer())
 {
     app.MapDevTokenEndpoints();

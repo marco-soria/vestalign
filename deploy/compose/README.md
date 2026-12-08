@@ -32,8 +32,18 @@ docker compose --project-directory deploy/compose -f deploy/compose/docker-compo
 `pwsh scripts/compose-smoke.ps1` (`-SkipBuild` reuses the `smoke` images) builds both images, starts the stack with
 placeholder Entra ids and checks through web: `/health`, the SPA with its CSP header and the fallback for client
 routes, `runtime-config.json` from the environment, `GET /api/v1/meta` with the disclaimer, an anonymous `401` on
-`/api/v1/me`, and that a spoofed `X-Forwarded-For` does not change the rate-limit partition. It prints `docker stats` for
-the api (memory, informational) and always ends with `docker compose down`. CI runs it on Linux (`compose-smoke` job).
+`/api/v1/me`, and that a spoofed `X-Forwarded-For` does not change the rate-limit partition. It also checks release
+verification (contract rows 15-16): `/version.json` and `/api/v1/version` through web return `-Sha` (default `dev`) with
+`no-store`, and both images carry it as the `org.opencontainers.image.revision` label. Before starting the stack it
+checks the shape of `docker-compose.yaml`: only `api` and `web`, no published ports, no Traefik labels and no
+`dokploy-network` (Dokploy's Domains tab adds those to `web` on the VPS). It prints `docker stats` for the api (memory,
+informational) and always ends with `docker compose down`. CI runs it on Linux (`compose-smoke` job, with the commit
+SHA).
+
+`-ApiImage <ref> -WebImage <ref> -Sha <40 hex>` tests existing images instead of building: the `images` workflow builds
+each image once, runs this smoke against those exact images and only then pushes them (build once). To build images by
+hand with a SHA: `docker build --build-arg VESTALIGN_SHA=<sha> ...` and `dotnet publish ... -p:VestAlignSha=<sha>`; any
+value other than 40 lower-case hex characters or `dev` fails the build.
 
 ## Variables
 | Variable | Used by | Notes |

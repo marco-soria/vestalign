@@ -8,7 +8,22 @@
   <PropertyGroup>
     <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:34effe1dcde0312696c4d45bcb8782f8b3f8dbc7b05510e4c80b3d7ba23252b6</ContainerBaseImage>
     <ContainerRepository>vestalign-api</ContainerRepository>
+    <!-- Release verification (contract row 15): the full commit SHA, passed by CI as -p:VestAlignSha=<40 hex>; "dev"
+         locally. Served by /api/v1/version and set as the revision label (the SDK's own label would take SourceLink's
+         git SHA, so it is off). -->
+    <VestAlignSha Condition="'$(VestAlignSha)' == ''">dev</VestAlignSha>
+    <ContainerGenerateLabelsImageRevision>false</ContainerGenerateLabelsImageRevision>
   </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="VestAlignSha" Value="$(VestAlignSha)" />
+    <ContainerLabel Include="org.opencontainers.image.revision" Value="$(VestAlignSha)" />
+  </ItemGroup>
+
+  <Target Name="ValidateVestAlignSha" BeforeTargets="BeforeBuild">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(VestAlignSha)', '^([0-9a-f]{40}|dev)$'))"
+           Text="VestAlignSha must be a full lowercase 40-character commit SHA or dev." />
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
