@@ -9,7 +9,7 @@ namespace VestAlign.Application.Features.Recommendations;
 /// <summary>
 /// A recommendation snapshot: codes and numbers, which the SPA words (ADR-0002). The one exception is
 /// <see cref="Narrative"/>: server-written text, rendered on read by <see cref="TemplateNarrator"/> from the stored
-/// facts, so it and Brief #20's context paragraph form one auditable artifact; <see cref="Disclaimer"/> goes with it. The
+/// facts, so it and the precomputed context paragraph (ADR-0010) form one auditable artifact; <see cref="Disclaimer"/> goes with it. The
 /// attribution names the catalog snapshot the recommendation was computed from and the source of the citations. A
 /// recommendation created before citations has <c>citations: null</c> per instrument and
 /// <see cref="RecommendationReasonCodes.CitationsUnavailable"/>.
@@ -32,8 +32,11 @@ public sealed record RecommendationResponse(
     string Disclaimer,
     NarrativeResponse Narrative)
 {
-    /// <summary>The response of <paramref name="recommendation"/>; <paramref name="assessment"/> is its assessment's profile.</summary>
-    public static RecommendationResponse From(Recommendation recommendation, ProfileSnapshot assessment)
+    /// <summary>
+    /// The response of <paramref name="recommendation"/>; <paramref name="assessment"/> is its assessment's profile and
+    /// <paramref name="contextCatalog"/> the loaded context catalog.
+    /// </summary>
+    public static RecommendationResponse From(Recommendation recommendation, ProfileSnapshot assessment, ContextCatalog contextCatalog)
     {
         ArgumentNullException.ThrowIfNull(recommendation);
         var details = recommendation.Details;
@@ -53,7 +56,7 @@ public sealed record RecommendationResponse(
             details.Outcomes,
             $"{CatalogAttribution.For(recommendation.CatalogSnapshotDate)} {Citation.Attribution}",
             Domain.Common.Disclaimer.Text,
-            TemplateNarrator.Narrate(assessment, recommendation));
+            TemplateNarrator.Narrate(assessment, recommendation, contextCatalog));
     }
 }
 

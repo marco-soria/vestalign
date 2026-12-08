@@ -1,6 +1,6 @@
 # ADR-0002: Deterministic suitability engine, AI only adds context
 
-- Status: Accepted
+- Status: Accepted, amended
 - Date: 2026-12-05
 
 ## Context
@@ -33,3 +33,9 @@ narrative stated wrong statuses while passing number checks.
   with (`narrative_template_version`); templates are versioned in code (`NarrativeTemplates.V1`) and old versions stay.
   The disclaimer is a response field shown with the narrative, not a paragraph inside it. The narrative is the one
   server-written text in the recommendation response; everything else stays codes and numbers (Brief #19).
+- 2026-12-08 — VA-D-347 to VA-D-366, ADR-0010: the optional context paragraph is precomputed offline and reviewed,
+  never written at runtime. Its input is not the profile name: the key is the asset class of the primary pick (or
+  none) and the model gets one fixed, factual description of that kind of fund, so it cannot tie a profile to holdings.
+  The validator also rejects profile words by stem, `investor(s)` and further advice words (`suitable`,
+  `appropriate`, `ideal`, `aligns`, `attractive`, `prefer`, …). The author may edit a paragraph during review; the
+  label says so (Brief #20).

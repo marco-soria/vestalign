@@ -5,10 +5,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace VestAlign.AppHost.Tests;
 
-// Brief #17: the local model and the embedding tool exist only with VestAlign:Ai:Enabled=true (dev-session.ps1 -WithAi).
+// Briefs #17 and #20: the local models and the AI tools exist only with VestAlign:Ai:Enabled=true (dev-session.ps1 -WithAi).
 public sealed class EmbeddingToolModelTests
 {
-    private static readonly string[] AiResources = ["ollama", "embeddings", "embedding-tool"];
+    private static readonly string[] AiResources = ["ollama", "embeddings", "embedding-tool", "context-model", "context-catalog-tool"];
 
     [Fact]
     public async Task Model_AiNotEnabled_HasNoModelNorTool()
@@ -40,6 +40,26 @@ public sealed class EmbeddingToolModelTests
         var api = Assert.Single(resources, r => r.Name == "api");
         Assert.DoesNotContain(api.Annotations.OfType<WaitAnnotation>(), w => w.Resource.Name is "embeddings" or "ollama");
         Assert.DoesNotContain(api.Annotations.OfType<ResourceRelationshipAnnotation>(), r => r.Resource.Name is "embeddings" or "ollama");
+    }
+
+    [Fact]
+    public async Task Model_AiEnabled_ContextToolStartsExplicitlyWithThePinnedChatModelAndNoDatabase()
+    {
+        await using var app = await BuildAsync("--VestAlign:Ai:Enabled", "true");
+        var resources = Model(app).Resources;
+
+        var tool = Assert.Single(resources, r => r.Name == "context-catalog-tool");
+        var model = Assert.IsType<OllamaModelResource>(Assert.Single(resources, r => r.Name == "context-model"));
+
+        Assert.Contains(tool.Annotations, a => a is ExplicitStartupAnnotation);
+        var waits = tool.Annotations.OfType<WaitAnnotation>().Select(w => w.Resource.Name).ToList();
+        Assert.Contains("context-model", waits);
+        Assert.DoesNotContain("vestalign", waits);
+        Assert.Equal("qwen2.5:7b", model.ModelName);
+        Assert.Same(Assert.Single(resources, r => r.Name == "ollama"), model.Parent);
+        var api = Assert.Single(resources, r => r.Name == "api");
+        Assert.DoesNotContain(api.Annotations.OfType<WaitAnnotation>(), w => w.Resource.Name == "context-model");
+        Assert.DoesNotContain(api.Annotations.OfType<ResourceRelationshipAnnotation>(), r => r.Resource.Name == "context-model");
     }
 
     private static async Task<DistributedApplication> BuildAsync(params string[] settings)

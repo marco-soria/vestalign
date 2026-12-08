@@ -57,5 +57,8 @@ public sealed class ApiDocsTests(PostgresFixture postgres)
         Assert.Contains("narrative", schemas.GetProperty("RecommendationResponse").GetProperty("required").EnumerateArray().Select(e => e.GetString()));
         var narrative = schemas.GetProperty("NarrativeResponse").GetProperty("properties");
         Assert.Equal(["templateVersion", "paragraphs", "context"], narrative.EnumerateObject().Select(p => p.Name));
+        var context = schemas.GetProperty("NarrativeContext");
+        Assert.Equal(["text", "model", "catalogVersion", "reviewedOn"], context.GetProperty("properties").EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["text", "model", "catalogVersion", "reviewedOn"], context.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
     }
 }

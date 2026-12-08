@@ -111,12 +111,42 @@ public sealed partial class TemplateNarratorTests
     [MemberData(nameof(GoldenCases))]
     public void Narrate_GoldenCase_MatchesExactText(string answers, string profileParagraph, string matchParagraph)
     {
-        var narrative = NarrativeCases.Narrate(answers);
+        var (assessment, recommendation) = NarrativeCases.Create(answers);
+        var narrative = TemplateNarrator.Narrate(assessment, recommendation, TestContextCatalog.Instance);
 
         Assert.Equal([profileParagraph, matchParagraph], narrative.Paragraphs);
         Assert.Equal(1, narrative.TemplateVersion);
-        Assert.Null(narrative.Context);
+        Assert.Equal(TestContextCatalog.Expected(ContextKeys.For(recommendation)), narrative.Context);
     }
+
+    [Theory]
+    [InlineData(BalancedSixToTen, AssetClass.MultiAsset)]
+    [InlineData(CautiousStrongCapacity, AssetClass.MultiAsset)]
+    [InlineData(TwoCaps, null)]
+    [InlineData(UnderOneYear, null)]
+    public void Narrate_Context_IsTheEntryOfThePrimaryAssetClass(string answers, AssetClass? assetClass)
+    {
+        var narrative = NarrativeCases.Narrate(answers);
+
+        Assert.Equal(TestContextCatalog.Expected(new ContextKey(assetClass)), narrative.Context);
+    }
+
+    [Fact]
+    public void Narrate_KeyMissingFromTheCatalog_HasNoContext()
+    {
+        var catalog = TestContextCatalog.Read(ContextKeys.All
+            .Where(k => k != new ContextKey(AssetClass.MultiAsset))
+            .Select(k => TestContextCatalog.Entry(k, TestContextCatalog.Text(k))));
+
+        var narrative = NarrativeCases.Narrate(BalancedSixToTen, catalog: catalog);
+
+        Assert.Null(narrative.Context);
+        Assert.Equal(2, narrative.Paragraphs.Count);
+    }
+
+    [Fact]
+    public void Narrate_EmptyCatalog_HasNoContext() =>
+        Assert.Null(NarrativeCases.Narrate(BalancedSixToTen, catalog: ContextCatalog.Empty).Context);
 
     [Fact]
     public void Narrate_NoEligibleFund_ReplacesThePickSentences()
@@ -170,7 +200,7 @@ public sealed partial class TemplateNarratorTests
     {
         var (assessment, recommendation) = NarrativeCases.Create(BalancedSixToTen);
 
-        Assert.Equal(1, TemplateNarrator.Narrate(assessment, recommendation).TemplateVersion);
+        Assert.Equal(1, TemplateNarrator.Narrate(assessment, recommendation, TestContextCatalog.Instance).TemplateVersion);
         Assert.Equal(1, NarrativeTemplates.Current.Version);
     }
 
@@ -179,7 +209,7 @@ public sealed partial class TemplateNarratorTests
     {
         var (assessment, recommendation) = NarrativeCases.Create(BalancedSixToTen, templateVersion: 99);
 
-        Assert.Throws<InvalidOperationException>(() => TemplateNarrator.Narrate(assessment, recommendation));
+        Assert.Throws<InvalidOperationException>(() => TemplateNarrator.Narrate(assessment, recommendation, TestContextCatalog.Instance));
     }
 
     public static TheoryData<int> Versions => [.. NarrativeTemplates.All.Select(t => t.Version)];
@@ -231,7 +261,7 @@ public sealed partial class TemplateNarratorTests
         type.GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!);
 
     /// <summary>The entries of <c>const NAME: Readonly&lt;Record&lt;string, string&gt;&gt; = { KEY: 'value', ... };</c>.</summary>
-    private static Dictionary<string, string> TsTable(string source, string name)
+    internal static Dictionary<string, string> TsTable(string source, string name)
     {
         var start = source.IndexOf($"const {name}", StringComparison.Ordinal);
         Assert.True(start >= 0, name);
@@ -242,7 +272,7 @@ public sealed partial class TemplateNarratorTests
     [GeneratedRegex(@"^\s*(\w+): '([^']*)',", RegexOptions.Multiline)]
     private static partial Regex TsEntry();
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "VestAlign.slnx")))

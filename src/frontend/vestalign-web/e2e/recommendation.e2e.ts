@@ -16,6 +16,12 @@ test('a Balanced 6-10 year profile gets VBIAX, the ordered shortlist, reasons, c
   await expect(summary).toContainText(
     /its stock share of 60% is the closest to your target of 60%\./,
   );
+  // The reviewed context paragraph of the embedded catalog (ADR-0010): its text is the owner's, so only its presence.
+  const label = summary.getByText(
+    /Context written offline by an AI model \(.+\) and reviewed, and where needed edited, by the author\./,
+  );
+  await expect(label).toBeVisible();
+  await expect(summary.locator('p').nth(2)).toHaveText(/\S.{150,}/);
   const primary = page.getByRole('region', { name: 'Primary pick' });
   await expect(primary.getByRole('heading', { level: 3 })).toHaveText(cardTitle('VBIAX'));
   await expect(

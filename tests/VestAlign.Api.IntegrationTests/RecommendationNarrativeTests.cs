@@ -12,7 +12,8 @@ using static VestAlign.Api.IntegrationTests.AssessmentApi;
 
 namespace VestAlign.Api.IntegrationTests;
 
-// The template narrative of POST and GET /api/v1/assessments/{id}/recommendation (Brief #19).
+// The template narrative of POST and GET /api/v1/assessments/{id}/recommendation (Brief #19) and its precomputed context
+// paragraph (ADR-0010). The only test that reads the real embedded catalog; its text is the owner's and never asserted.
 public sealed class RecommendationNarrativeTests(PostgresFixture postgres)
 {
     private const string BeforeNarrative = "20261207144422_AddEmbeddings";
@@ -20,7 +21,7 @@ public sealed class RecommendationNarrativeTests(PostgresFixture postgres)
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task CreateAndGet_Balanced_ReturnTheSameTemplateNarrative()
+    public async Task CreateAndGet_Balanced_ReturnTheSameNarrativeWithTheReviewedContext()
     {
         await using var factory = Factory(postgres.ConnectionString);
         using var client = await SignedInAsync(factory, _ct);
@@ -34,7 +35,12 @@ public sealed class RecommendationNarrativeTests(PostgresFixture postgres)
         var readNarrative = (await read.Content.ReadFromJsonAsync<JsonElement>(_ct)).GetProperty("narrative");
         Assert.Equal(createdNarrative.GetRawText(), readNarrative.GetRawText());
         Assert.Equal(1, readNarrative.GetProperty("templateVersion").GetInt32());
-        Assert.Equal(JsonValueKind.Null, readNarrative.GetProperty("context").ValueKind);
+        var context = readNarrative.GetProperty("context");
+        Assert.Equal(["text", "model", "catalogVersion", "reviewedOn"], context.EnumerateObject().Select(p => p.Name));
+        Assert.False(string.IsNullOrWhiteSpace(context.GetProperty("text").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(context.GetProperty("model").GetString()));
+        Assert.True(context.GetProperty("catalogVersion").GetInt32() >= 1);
+        Assert.Matches(@"^\d{4}-\d{2}-\d{2}$", context.GetProperty("reviewedOn").GetString());
         Assert.Equal(
             [
                 "Your risk profile is Balanced for a horizon of 6 to 10 years. Your capacity to take risk and your tolerance for risk point to the same level.",

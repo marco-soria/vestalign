@@ -21,6 +21,8 @@
     <EmbeddedResource Include="..\..\..\samples\instruments\vanguard-sample-*.json" LogicalName="VestAlign.Catalog.%(Filename)%(Extension)" Link="Catalog\Manifests\%(Filename)%(Extension)" />
     <!-- The dated embeddings seeds (Brief #17), linked the same way; the startup import applies the newest. -->
     <EmbeddedResource Include="..\..\..\samples\embeddings\prospectus-embeddings-*.json" LogicalName="VestAlign.Embeddings.%(Filename)%(Extension)" Link="Embeddings\Seeds\%(Filename)%(Extension)" />
+    <!-- The reviewed context catalog (ADR-0010); written by tools/VestAlign.ContextCatalogTool, reviewed by the owner. -->
+    <EmbeddedResource Include="Narrative\context-catalog.json" LogicalName="VestAlign.Context.context-catalog.json" Condition="Exists('Narrative\context-catalog.json')" />
   </ItemGroup>
 
   <ItemGroup>

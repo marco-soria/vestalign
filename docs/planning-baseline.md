@@ -244,12 +244,14 @@ Same lesson as FinGuard ADR-0015 (a small local model stated wrong statuses whil
   versioned in code and never edited once shipped. `RecommendationResponse.narrative` is
   `{ templateVersion, paragraphs, context }`; the response's `disclaimer` is shown with it (Brief #19, ADR-0002
   amendment).
-- Optional `IContextNarrator` (Microsoft.Extensions.AI; local Ollama in development only) adds **one** paragraph of
-  general context. Validated: no digits, no tickers, no profile or risk-level words, no fund names, plain text, one
-  paragraph, length limits. Failure, timeout or no model → template only. Runs after the request (background worker
-  over a `pending` row), never inside it.
-- The model receives only fixed facts (profile name, asset-class names), never answers or free text.
-- Compose / VPS: template only until the joint Phase 6 AI decision (contract, D-456).
+- One optional context paragraph, **precomputed offline** (ADR-0010, Brief #20; supersedes the runtime
+  `IContextNarrator` and its background worker planned here). Keyed by the asset class of the primary pick or `None`
+  (5 keys); the profile never reaches the model. A development-only tool (`-WithAi`, `qwen2.5:7b` pinned by digest)
+  writes a draft from prompt v4 (a fixed description per kind of fund), the validator rejects digits, tickers, fund
+  names, the brand, profile words by stem, markup, advice words and `investor(s)`, and the author reviews and may edit
+  every paragraph. The Api embeds the reviewed catalog and returns `narrative.context` as
+  `{ text, model, catalogVersion, reviewedOn }` or `null`; no model, key or extra memory in any deployment.
+  Runbook: `docs/runbooks/context-catalog.md`.
 
 ## 7. Roadmap
 
@@ -263,11 +265,11 @@ four to five weeks.
 | 2 Instruments | #11 catalog model + import · #11a docs reconciliation · #12 prospectus ingestion · #13 catalog UI, admin actions, bundle-size investigation | Done |
 | 3 Recommendation | #14 eligibility + ranking + snapshot · #15 citations · #16 recommendation UI | Done |
 | 3b Semantic exploration | #17 offline chunk-embedding tool + seed import · #18 similar instruments + risk topics | Done (ADR-0009) |
-| 4 Narrative | #19 template narrator · #20 optional context narrator | Planned |
+| 4 Narrative | #19 template narrator · #20 precomputed context paragraph | Done (ADR-0010) |
 | 5 Readiness | #21 hardening, data deletion, JSON logs, memory, status table rows 1–14 | Planned |
 
-Cut order if time runs short: the context narrator (#20). (The risk-topic explorer, the former second item, shipped with
-#18.)
+Cut order if time runs short: nothing left to cut (the context paragraph shipped with #20, the risk-topic explorer with
+#18).
 
 ## 8. Verified facts (2026-12-05)
 

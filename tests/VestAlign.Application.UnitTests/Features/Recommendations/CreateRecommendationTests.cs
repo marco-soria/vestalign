@@ -68,7 +68,9 @@ public sealed class CreateRecommendationTests
 
         Assert.Equal(created.Value.Recommendation.Narrative.Paragraphs, read.Value.Narrative.Paragraphs);
         Assert.StartsWith("Your risk profile is Balanced for a horizon of 6 to 10 years.", read.Value.Narrative.Paragraphs[0], StringComparison.Ordinal);
-        Assert.Equal((1, null), (read.Value.Narrative.TemplateVersion, read.Value.Narrative.Context));
+        Assert.Equal(1, read.Value.Narrative.TemplateVersion);
+        Assert.Equal(created.Value.Recommendation.Narrative.Context, read.Value.Narrative.Context);
+        Assert.NotNull(read.Value.Narrative.Context);
     }
 
     [Fact]

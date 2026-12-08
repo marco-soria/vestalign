@@ -9,6 +9,7 @@
     <Project Path="src/backend/VestAlign.ServiceDefaults/VestAlign.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/VestAlign.ContextCatalogTool/VestAlign.ContextCatalogTool.csproj" />
     <Project Path="tools/VestAlign.EmbeddingTool/VestAlign.EmbeddingTool.csproj" />
   </Folder>
   <Folder Name="/tests/">

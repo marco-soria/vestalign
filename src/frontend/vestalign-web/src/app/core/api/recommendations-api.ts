@@ -65,12 +65,21 @@ export interface InstrumentOutcome {
 
 /**
  * The server-written summary (ADR-0002's one exception), rendered from the stored facts with `templateVersion`.
- * Plain text: bind it with interpolation only. `context` is the optional paragraph of Brief #20; null until then.
+ * Plain text: bind it with interpolation only. `context` is the optional paragraph written offline by a model and
+ * reviewed (ADR-0010); null when the catalog has no entry for the recommendation.
  */
 export interface Narrative {
   readonly templateVersion: number;
   readonly paragraphs: readonly string[];
-  readonly context: string | null;
+  readonly context: NarrativeContext | null;
+}
+
+/** A precomputed context paragraph and its provenance; `reviewedOn` is `yyyy-MM-dd`. */
+export interface NarrativeContext {
+  readonly text: string;
+  readonly model: string;
+  readonly catalogVersion: number;
+  readonly reviewedOn: string;
 }
 
 /** An immutable recommendation snapshot: codes and numbers, plus the template `narrative` (ADR-0002). */
