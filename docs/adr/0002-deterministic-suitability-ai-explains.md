@@ -26,3 +26,10 @@ narrative stated wrong statuses while passing number checks.
 - Model chooses or ranks funds: rejected (accuracy, auditability, injection).
 - Model rewrites the whole narrative with validation: rejected after FinGuard's evidence.
 - No AI: rejected, an optional narrative is part of the portfolio goal.
+
+## Amendments
+- 2026-12-08 — VA-D-327, VA-D-328, VA-D-330: the template narrative is rendered on read from the stored assessment
+  profile and recommendation snapshot, never stored as text. The recommendation stores the template version it is read
+  with (`narrative_template_version`); templates are versioned in code (`NarrativeTemplates.V1`) and old versions stay.
+  The disclaimer is a response field shown with the narrative, not a paragraph inside it. The narrative is the one
+  server-written text in the recommendation response; everything else stays codes and numbers (Brief #19).
