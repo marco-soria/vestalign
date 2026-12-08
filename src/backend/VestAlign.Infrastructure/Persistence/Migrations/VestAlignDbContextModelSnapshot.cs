@@ -367,6 +367,10 @@ namespace VestAlign.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("evaluation_year");
 
+                    b.Property<int>("NarrativeTemplateVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("narrative_template_version");
+
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid")
                         .HasColumnName("owner_id");

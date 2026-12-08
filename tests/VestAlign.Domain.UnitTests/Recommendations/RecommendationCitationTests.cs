@@ -54,7 +54,7 @@ public sealed class RecommendationCitationTests
 
     private static RecommendationDraft Evaluate(IReadOnlyCollection<InstrumentSnapshot> instruments) => Recommendation.Evaluate(
         new UserId(Guid.CreateVersion7()), AssessmentId.New(), 1, new RecommendationProfile(ProfileLevel.Balanced, HorizonBand.Y6_10, 4, 60m),
-        CatalogPolicies.V1, new DateOnly(2026, 12, 5), 2026, instruments, 0, DateTimeOffset.UnixEpoch);
+        CatalogPolicies.V1, new DateOnly(2026, 12, 5), 2026, instruments, 0, DateTimeOffset.UnixEpoch, 1);
 
     private static Dictionary<string, string> Urls(params string[] tickers) =>
         tickers.ToDictionary(t => t, t => $"https://example.test/{t}.pdf", StringComparer.Ordinal);

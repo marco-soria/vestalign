@@ -18,6 +18,16 @@
       <p class="notice" role="note">{{ text(code) }}</p>
     }
 
+    <section class="summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">Summary</h2>
+      @for (paragraph of r.narrative.paragraphs; track $index) {
+        <p>{{ paragraph }}</p>
+      }
+      @if (r.narrative.context; as context) {
+        <p class="context">{{ context }}</p>
+      }
+    </section>
+
     @if (r.primary; as primary) {
       <section aria-labelledby="primary-title">
         <h2 id="primary-title">Primary pick</h2>

@@ -6,6 +6,7 @@ using VestAlign.Application.Features.Catalog;
 using VestAlign.Application.Features.Recommendations;
 using VestAlign.Application.Features.Recommendations.CreateRecommendation;
 using VestAlign.Application.Features.Recommendations.GetRecommendation;
+using VestAlign.Application.Features.Recommendations.Narrative;
 using VestAlign.Application.UnitTests.Features.Catalog;
 using VestAlign.Application.UnitTests.Features.Prospectuses;
 using VestAlign.Application.UnitTests.Features.Users;
@@ -55,6 +56,19 @@ public sealed class CreateRecommendationTests
         Assert.Equal((2026, 1, 1), (response.Recommendation.EvaluationYear, response.Recommendation.PolicyVersions.Suitability, response.Recommendation.PolicyVersions.Catalog));
         Assert.Equal(new DateOnly(2026, 12, 5), response.Recommendation.CatalogSnapshotDate);
         Assert.Equal(new RecommendationProfile(ProfileLevel.Balanced, HorizonBand.Y6_10, 4, 60m), response.Recommendation.Profile);
+        Assert.Equal(NarrativeTemplates.Current.Version, stored.NarrativeTemplateVersion);
+    }
+
+    [Fact]
+    public async Task Handle_CreateThenGet_RenderTheSameNarrative()
+    {
+        var created = await Handler().Handle(new CreateRecommendationCommand(AssessmentId.Value), _ct);
+
+        var read = await new GetRecommendationQueryHandler(_recommendations).Handle(new GetRecommendationQuery(AssessmentId.Value), _ct);
+
+        Assert.Equal(created.Value.Recommendation.Narrative.Paragraphs, read.Value.Narrative.Paragraphs);
+        Assert.StartsWith("Your risk profile is Balanced for a horizon of 6 to 10 years.", read.Value.Narrative.Paragraphs[0], StringComparison.Ordinal);
+        Assert.Equal((1, null), (read.Value.Narrative.TemplateVersion, read.Value.Narrative.Context));
     }
 
     [Fact]
@@ -218,7 +232,7 @@ public sealed class CreateRecommendationTests
 
     private static Recommendation CreateFor(AssessmentId assessmentId) => Recommendation.Evaluate(
             Owner, assessmentId, 1, new RecommendationProfile(ProfileLevel.Balanced, HorizonBand.Y6_10, 4, 60m), CatalogPolicies.V1,
-            new DateOnly(2026, 12, 5), 2026, [], 0, DateTimeOffset.UnixEpoch)
+            new DateOnly(2026, 12, 5), 2026, [], 0, DateTimeOffset.UnixEpoch, 1)
         .Cite(CitationPolicies.V1, new Dictionary<Guid, CitedDocument>(), new Dictionary<string, string>());
 
     private static CitedDocument Document(Guid id, params SectionKind[] kinds) => new(

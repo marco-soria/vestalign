@@ -236,7 +236,14 @@ Testcontainers; snapshot unchanged after the catalog changes.
 ## 6. Narrative (Phase 4)
 
 Same lesson as FinGuard ADR-0015 (a small local model stated wrong statuses while passing number checks):
-- `TemplateNarrator` writes the whole narrative: profile, binding axis, caps, primary pick, reasons, disclaimer.
+- `TemplateNarrator` (Application, pure, invariant culture) writes the whole narrative from the stored assessment
+  profile and recommendation snapshot: a profile paragraph (profile and horizon, binding axis, applied caps,
+  `Notice.ToleranceExceedsCapacity`) and a match paragraph (eligible of evaluated funds and the snapshot date, the
+  primary pick and its stock share against the target, `Notice.NoPrimaryPick`, the shortlist size). Per-fund reasons
+  stay in the SPA's lists. Rendered on read with the template version stored on the recommendation; templates are
+  versioned in code and never edited once shipped. `RecommendationResponse.narrative` is
+  `{ templateVersion, paragraphs, context }`; the response's `disclaimer` is shown with it (Brief #19, ADR-0002
+  amendment).
 - Optional `IContextNarrator` (Microsoft.Extensions.AI; local Ollama in development only) adds **one** paragraph of
   general context. Validated: no digits, no tickers, no profile or risk-level words, no fund names, plain text, one
   paragraph, length limits. Failure, timeout or no model → template only. Runs after the request (background worker

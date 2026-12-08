@@ -21,11 +21,13 @@ internal sealed class RecommendationRepository(VestAlignDbContext db) : IRecomme
             $"""
             INSERT INTO vestalign.recommendations (
                 id, owner_id, assessment_id, created_at, evaluation_year, suitability_policy_version, catalog_policy_version,
-                catalog_snapshot_date, profile, horizon_band, max_instrument_risk, target_equity_share, primary_ticker, citation_policy_version, details)
+                catalog_snapshot_date, profile, horizon_band, max_instrument_risk, target_equity_share, primary_ticker, citation_policy_version,
+                narrative_template_version, details)
             VALUES (
                 {r.Id.Value}, {r.OwnerId.Value}, {r.AssessmentId.Value}, {r.CreatedAt}, {r.EvaluationYear}, {r.SuitabilityPolicyVersion},
                 {r.CatalogPolicyVersion}, {r.CatalogSnapshotDate}, {r.Profile.Level.ToString()}, {r.Profile.HorizonBand.ToString()},
-                {r.Profile.MaxInstrumentRisk}, {r.Profile.TargetEquityShare}, {r.PrimaryTicker}, {r.CitationPolicyVersion}, {details}::jsonb)
+                {r.Profile.MaxInstrumentRisk}, {r.Profile.TargetEquityShare}, {r.PrimaryTicker}, {r.CitationPolicyVersion},
+                {r.NarrativeTemplateVersion}, {details}::jsonb)
             ON CONFLICT (assessment_id) DO NOTHING
             """,
             cancellationToken);

@@ -9,6 +9,13 @@ test('a Balanced 6-10 year profile gets VBIAX, the ordered shortlist, reasons, c
   await recommend(page, P10);
 
   await expect(page.getByText('Profile: Balanced')).toBeVisible();
+  const summary = page.getByRole('region', { name: 'Summary' });
+  await expect(summary).toContainText(
+    'Your risk profile is Balanced for a horizon of 6 to 10 years.',
+  );
+  await expect(summary).toContainText(
+    /its stock share of 60% is the closest to your target of 60%\./,
+  );
   const primary = page.getByRole('region', { name: 'Primary pick' });
   await expect(primary.getByRole('heading', { level: 3 })).toHaveText(cardTitle('VBIAX'));
   await expect(
@@ -65,6 +72,9 @@ test('a Conservative 1-2 year profile shows that no all-in-one fund fits', async
     'No single all-in-one fund fits your horizon and risk level. The shortlist shows the funds that do.',
   );
   await expect(page.getByRole('region', { name: 'Primary pick' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Summary' })).toContainText(
+    'Your risk profile is Conservative for a horizon of 1 to 2 years.',
+  );
   await expect(
     page.getByRole('region', { name: 'Shortlist' }).getByRole('heading', { level: 3 }),
   ).not.toHaveCount(0);

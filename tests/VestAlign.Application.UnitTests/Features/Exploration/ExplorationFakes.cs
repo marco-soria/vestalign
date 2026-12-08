@@ -1,6 +1,7 @@
 using VestAlign.Application.Features.Catalog;
 using VestAlign.Application.Features.Exploration;
 using VestAlign.Application.Features.Recommendations;
+using VestAlign.Application.Features.Recommendations.Narrative;
 using VestAlign.Application.UnitTests.Features.Catalog;
 using VestAlign.Domain.Assessments;
 using VestAlign.Domain.Catalog;
@@ -69,7 +70,8 @@ internal static class ExplorationData
         new RecommendationProfile(ProfileLevel.Balanced, HorizonBand.Y6_10, 4, 60m), 2026, new PolicyVersions(1, 1), 1,
         Manifests.First, Ranked("VBIAX"), [Ranked("VOO"), Ranked("VTV")], [],
         new RecommendationCounts(outcomes.Length, outcomes.Count(o => o.Eligible), 0),
-        [.. outcomes.Select(o => new InstrumentOutcome(o.Ticker, o.Eligible, []))], "attribution", "disclaimer");
+        [.. outcomes.Select(o => new InstrumentOutcome(o.Ticker, o.Eligible, []))], "attribution", "disclaimer",
+        new NarrativeResponse(1, [], null));
 
     public static RankedInstrument Ranked(string ticker) => new(
         new InstrumentSnapshot(ticker, $"Snapshot name of {ticker}", default, default, "Category", 3, 0.05m, Manifests.First,

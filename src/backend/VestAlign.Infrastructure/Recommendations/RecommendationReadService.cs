@@ -17,8 +17,13 @@ internal sealed class RecommendationReadService(VestAlignDbContext db, ICurrentU
             return null;
         }
 
-        var recommendation = await db.Set<Recommendation>().AsNoTracking()
-            .SingleOrDefaultAsync(r => r.OwnerId == ownerId && r.AssessmentId == assessmentId, cancellationToken);
-        return recommendation is null ? null : RecommendationResponse.From(recommendation);
+        // One round trip: the narrative needs the assessment's profile next to the recommendation.
+        var row = await (
+                from recommendation in db.Set<Recommendation>().AsNoTracking()
+                join assessment in db.Set<Assessment>().AsNoTracking() on recommendation.AssessmentId equals assessment.Id
+                where recommendation.OwnerId == ownerId && assessment.OwnerId == ownerId && recommendation.AssessmentId == assessmentId
+                select new { Recommendation = recommendation, assessment.Profile })
+            .SingleOrDefaultAsync(cancellationToken);
+        return row is null ? null : RecommendationResponse.From(row.Recommendation, row.Profile);
     }
 }
