@@ -43,7 +43,7 @@ app.UseAuthorization();
 app.MapDefaultEndpoints();
 app.MapVestAlignApiDocs();
 app.V1().MapMetaEndpoints().MapMethodologyEndpoints().MapMeEndpoints().MapQuestionnaireEndpoints().MapAssessmentEndpoints()
-    .MapRecommendationEndpoints().MapCatalogEndpoints().MapProspectusEndpoints()
+    .MapRecommendationEndpoints().MapExplorationEndpoints().MapCatalogEndpoints().MapProspectusEndpoints()
     .MapVersionEndpoints();
 if (app.UsesDevTokenIssuer())
 {
