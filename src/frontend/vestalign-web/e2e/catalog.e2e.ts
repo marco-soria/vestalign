@@ -86,3 +86,21 @@ test('back from a detail page restores the filtered list', async ({ page }) => {
   await expect(table.getByRole('link', { name: 'BSV', exact: true })).toBeVisible();
   await expect(table.getByRole('link', { name: 'VTI', exact: true })).toHaveCount(0);
 });
+
+test('"Back to the catalog" on a detail page restores the filtered list (VA-R-029)', async ({
+  page,
+}) => {
+  await signInAs(page, 'investor');
+  await page.goto('/catalog');
+  const table = page.getByRole('table');
+  await page.getByLabel('Asset class').selectOption({ label: 'Fixed income' });
+  await expect(page).toHaveURL(/\/catalog\?assetClass=FixedIncome$/);
+  await table.getByRole('link', { name: 'BSV', exact: true }).click();
+  await expect(page).toHaveURL(/\/catalog\/BSV$/);
+
+  await page.getByRole('link', { name: 'Back to the catalog' }).click();
+
+  await expect(page).toHaveURL(/\/catalog\?assetClass=FixedIncome$/);
+  await expect(page.getByLabel('Asset class')).toHaveValue('FixedIncome');
+  await expect(table.getByRole('link', { name: 'VTI', exact: true })).toHaveCount(0);
+});
