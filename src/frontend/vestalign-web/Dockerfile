@@ -15,9 +15,17 @@ RUN pnpm run build
 # nginxinc/nginx-unprivileged:stable-alpine (nginx 1.30.6); runs as uid 101.
 FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
 COPY --from=build /src/dist/vestalign-web/browser /usr/share/nginx/html
+# Release verification (contract row 15): the full commit SHA from CI (--build-arg VESTALIGN_SHA=<40 hex>); "dev" for
+# local builds. Served as /version.json (replacing public/version.json, "dev" for ng serve) and set as the revision
+# label; any other value fails the build.
+ARG VESTALIGN_SHA=dev
+LABEL org.opencontainers.image.revision=$VESTALIGN_SHA
 # runtime-config.json is written at start into /tmp; the committed dev file must not be served.
 USER root
-RUN rm -f /usr/share/nginx/html/runtime-config.json /usr/share/nginx/html/runtime-config.local.json
+RUN rm -f /usr/share/nginx/html/runtime-config.json /usr/share/nginx/html/runtime-config.local.json \
+ && { printf '%s' "$VESTALIGN_SHA" | grep -Eqx '[0-9a-f]{40}|dev' \
+      || { echo 'VESTALIGN_SHA must be a full lowercase 40-character commit SHA or dev.' >&2; exit 1; }; } \
+ && printf '{"sha":"%s"}\n' "$VESTALIGN_SHA" > /usr/share/nginx/html/version.json
 USER 101
 COPY docker/default.conf /etc/nginx/conf.d/default.conf
 COPY docker/security-headers.conf /etc/nginx/vestalign/security-headers.conf
