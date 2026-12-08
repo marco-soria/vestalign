@@ -13,7 +13,13 @@ internal static class TestDatabase
         // Test-owned name (a GUID), never input.
         await using var command = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", connection);
         await command.ExecuteNonQueryAsync(cancellationToken);
-        return new NpgsqlConnectionStringBuilder(serverConnectionString) { Database = name }.ConnectionString;
+        // One pool per test database: close idle connections within seconds, so many databases stay under max_connections.
+        return new NpgsqlConnectionStringBuilder(serverConnectionString)
+        {
+            Database = name,
+            ConnectionIdleLifetime = 2,
+            ConnectionPruningInterval = 1,
+        }.ConnectionString;
     }
 
     // Test-owned SQL only.

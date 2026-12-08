@@ -3,7 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { ExplorationItem, RiskTopicMatches, SimilarFunds } from '../../core/api/exploration-api';
 import { Recommendation } from '../../core/api/recommendations-api';
+import { RISK_TOPIC_LABEL } from '../../core/exploration/exploration-text';
 import { RUNTIME_CONFIG } from '../../core/config/runtime-config';
 import { problemDetailsInterceptor } from '../../core/http/problem-details.interceptor';
 import {
@@ -31,10 +33,29 @@ describe('RecommendationPage', () => {
     backend = TestBed.inject(HttpTestingController);
   });
 
+  const TOPICS = {
+    version: 1,
+    codes: [
+      'InterestRate',
+      'Credit',
+      'Inflation',
+      'Currency',
+      'EmergingMarkets',
+      'Concentration',
+      'StockMarketDeclines',
+      'Liquidity',
+    ],
+  };
+  const topicsUrl = '/api/v1/risk-topics';
+
   afterEach(() => backend.verify());
 
+  // The pending topic list keeps the app unstable: answer it as soon as the explore section asks.
   const settle = async (harness: RouterTestingHarness) => {
-    await new Promise((resolve) => setTimeout(resolve));
+    for (let round = 0; round < 2; round++) {
+      await new Promise((resolve) => setTimeout(resolve));
+      backend.match(topicsUrl).forEach((request) => request.flush(TOPICS));
+    }
     await harness.fixture.whenStable();
   };
 
@@ -256,5 +277,220 @@ describe('RecommendationPage', () => {
     expect(text(element.querySelector('[role="alert"]'))).toContain(
       'The catalog has not been imported yet.',
     );
+  });
+
+  describe('Explore further', () => {
+    const item = (
+      ticker: string,
+      rank: number,
+      role: ExplorationItem['role'],
+    ): ExplorationItem => ({
+      ticker,
+      name: `${ticker} Example Fund`,
+      rank,
+      role,
+      match: { section: 'PrincipalRisks', excerpt: `<i>Risk</i> excerpt of ${ticker}.` },
+    });
+    const meta = {
+      model: 'nomic-embed-text:v1.5',
+      chunkingPolicyVersion: 1,
+      riskTopicsVersion: 1,
+      attribution: 'Excerpts from Vanguard summary prospectuses.',
+      disclaimer: 'Educational only.',
+    };
+    const similar = (overrides: Partial<SimilarFunds> = {}): SimilarFunds => ({
+      source: { ticker: 'TSTP', name: 'TSTP Example Fund', role: 'Primary' },
+      sourceHasCurrentEmbeddings: true,
+      items: [item('TSA2', 1, 'Shortlist'), item('TSXA', 2, 'None')],
+      excludedWithoutCurrentEmbeddings: 0,
+      ...meta,
+      ...overrides,
+    });
+    const topic = (overrides: Partial<RiskTopicMatches> = {}): RiskTopicMatches => ({
+      topic: 'Currency',
+      items: [item('TSTP', 1, 'Primary'), item('TSA1', 2, 'Shortlist'), item('TSXA', 3, 'None')],
+      excludedWithoutCurrentEmbeddings: 2,
+      ...meta,
+      ...overrides,
+    });
+    const similarUrl = `${url}/similar/TSTP`;
+
+    const openWithTopics = () => open(ok(BALANCED));
+
+    const buttons = (element: HTMLElement, name: string) =>
+      [...element.querySelectorAll('button')].filter((b) => text(b) === name);
+
+    const panelOf = (element: HTMLElement, control: Element) =>
+      element.querySelector(`#${control.getAttribute('aria-controls')}`) as HTMLElement;
+
+    it('shows the heading, the exploration note and one chip per topic code with its label', async () => {
+      const { element } = await openWithTopics();
+
+      const section = element.querySelector('section[aria-labelledby="explore-title"]')!;
+      expect(text(section.querySelector('h2'))).toBe('Explore further');
+      expect(text(section.querySelector('[role="note"]'))).toBe(
+        'Exploration only. These results compare the wording of summary prospectuses using precomputed language embeddings. They are not recommendations and do not change your profile, eligibility or ranking.',
+      );
+      expect(text(section.querySelector('h3'))).toBe('Explore by risk topic');
+      expect([...section.querySelectorAll('.chips button')].map((b) => text(b))).toEqual([
+        'Interest rate risk',
+        'Credit risk',
+        'Inflation risk',
+        'Currency risk',
+        'Emerging markets risk',
+        'Concentration risk',
+        'Stock market risk',
+        'Liquidity risk',
+      ]);
+    });
+
+    it('has a label for every code of /risk-topics', () => {
+      for (const code of TOPICS.codes) {
+        expect(RISK_TOPIC_LABEL[code], code).toBeTruthy();
+      }
+    });
+
+    it('shows a topic result in Api order with badges, plain-text excerpts, sections and the excluded note', async () => {
+      const { harness, element } = await openWithTopics();
+      const chip = buttons(element, 'Currency risk')[0];
+
+      chip.click();
+      await settle(harness);
+      backend.expectOne({ method: 'GET', url: `${url}/topics/Currency` }).flush(topic());
+      await settle(harness);
+
+      expect(chip.getAttribute('aria-pressed')).toBe('true');
+      const panel = panelOf(element, chip);
+      expect(text(panel.querySelector('h4'))).toBe(
+        'Eligible funds whose prospectus discusses Currency risk most closely',
+      );
+      const rows = [...panel.querySelectorAll('li')];
+      expect(rows.map((r) => text(r.querySelector('.fund')))).toEqual([
+        'TSTP · TSTP Example Fund Your primary pick',
+        'TSA1 · TSA1 Example Fund In your shortlist',
+        'TSXA · TSXA Example Fund',
+      ]);
+      expect(text(rows[0].querySelector('.section'))).toBe('Principal risks');
+      expect(rows[0].querySelector('blockquote i')).toBeNull();
+      expect(text(rows[0].querySelector('blockquote'))).toBe('<i>Risk</i> excerpt of TSTP.');
+      expect(text(panel.querySelector('.attribution'))).toBe(meta.attribution);
+      expect(text(panel.querySelector('[role="note"]'))).toBe(
+        '2 eligible fund(s) were left out because their prospectus analysis is not current.',
+      );
+      expect(panel.textContent).not.toMatch(/distance|score|%/i);
+    });
+
+    it('shows the empty text and no excluded note when nothing matches', async () => {
+      const { harness, element } = await openWithTopics();
+      const chip = buttons(element, 'Credit risk')[0];
+
+      chip.click();
+      await settle(harness);
+      backend
+        .expectOne(`${url}/topics/Credit`)
+        .flush(topic({ topic: 'Credit', items: [], excludedWithoutCurrentEmbeddings: 0 }));
+      await settle(harness);
+
+      const panel = panelOf(element, chip);
+      expect(text(panel)).toContain('No other eligible fund has a current prospectus analysis.');
+      expect(panel.querySelector('[role="note"]')).toBeNull();
+    });
+
+    it('shows the error of a failed topic request', async () => {
+      const { harness, element } = await openWithTopics();
+      const chip = buttons(element, 'Liquidity risk')[0];
+
+      chip.click();
+      await settle(harness);
+      backend
+        .expectOne(`${url}/topics/Liquidity`)
+        .flush(
+          { title: 'Too many requests.', status: 429, code: 'RateLimit.Exceeded' },
+          { status: 429, statusText: 'Too Many Requests' },
+        );
+      await settle(harness);
+
+      expect(panelOf(element, chip).querySelector('[role="alert"]')).not.toBeNull();
+    });
+
+    it('offers "Similar funds" on the primary and every shortlist card, as a keyboard disclosure', async () => {
+      const { harness, element } = await openWithTopics();
+      const all = buttons(element, 'Similar funds');
+      const primary = all[0];
+      const panel = panelOf(element, primary);
+
+      expect(all).toHaveLength(6);
+      expect(primary.getAttribute('type')).toBe('button');
+      expect(primary.getAttribute('aria-expanded')).toBe('false');
+      expect(panel.hidden).toBe(true);
+
+      primary.focus();
+      primary.click();
+      await settle(harness);
+      expect(text(panel.querySelector('[role="status"]'))).toBe('Loading similar funds…');
+      backend.expectOne({ method: 'GET', url: similarUrl }).flush(similar());
+      await settle(harness);
+
+      expect(document.activeElement).toBe(primary);
+      expect(primary.getAttribute('aria-expanded')).toBe('true');
+      expect(panel.hidden).toBe(false);
+      expect(text(panel.querySelector('h4'))).toBe(
+        'Eligible funds whose prospectus reads most like TSTP',
+      );
+      expect([...panel.querySelectorAll('li')].map((r) => text(r.querySelector('.fund')))).toEqual([
+        'TSA2 · TSA2 Example Fund In your shortlist',
+        'TSXA · TSXA Example Fund',
+      ]);
+
+      // Closing and opening again keeps the loaded result.
+      primary.click();
+      await settle(harness);
+      expect(primary.getAttribute('aria-expanded')).toBe('false');
+      primary.click();
+      await settle(harness);
+      expect(primary.getAttribute('aria-expanded')).toBe('true');
+      backend.expectNone(similarUrl);
+    });
+
+    it('says when the source fund itself is not current instead of the empty text', async () => {
+      const { harness, element } = await openWithTopics();
+      const primary = buttons(element, 'Similar funds')[0];
+
+      primary.click();
+      await settle(harness);
+      backend
+        .expectOne(similarUrl)
+        .flush(
+          similar({
+            sourceHasCurrentEmbeddings: false,
+            items: [],
+            excludedWithoutCurrentEmbeddings: 0,
+          }),
+        );
+      await settle(harness);
+
+      const panel = panelOf(element, primary);
+      expect(text(panel)).toContain(
+        "The prospectus analysis for TSTP is not current, so similar funds can't be shown.",
+      );
+      expect(text(panel)).not.toContain('No other eligible fund');
+    });
+
+    it('shows the error of a failed similar request', async () => {
+      const { harness, element } = await openWithTopics();
+      const primary = buttons(element, 'Similar funds')[0];
+
+      primary.click();
+      await settle(harness);
+      backend
+        .expectOne(similarUrl)
+        .flush(
+          { title: 'Not found', status: 404, code: 'Exploration.InstrumentNotRecommended' },
+          { status: 404, statusText: 'Not Found' },
+        );
+      await settle(harness);
+
+      expect(panelOf(element, primary).querySelector('[role="alert"]')).not.toBeNull();
+    });
   });
 });

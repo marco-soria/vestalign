@@ -45,3 +45,10 @@ deterministic (ADR-0002). The universe is small (37 funds, a few hundred prospec
   never the text); a vector counts only while both match the chunk the Api rebuilds from the current document with
   the current chunking policy, so staleness is decided at query time, not at import. The importer rejects a seed whose
   chunking policy or risk topic version differs from the code.
+- 2026-12-08 — VA-D-308 to VA-D-317 (Brief #18): both features are scoped to one recommendation. Candidates are the
+  funds eligible in its stored snapshot that are active now; "similar" starts only from its primary pick or a
+  shortlisted fund (which may have been deactivated since). Similarity of funds is the cosine distance between per-fund
+  centroids (the average of a fund's usable chunk vectors), top 3; a topic ranks funds by their chunk closest to the
+  topic vector, top 5; ties break by ticker (ordinal). Queries are exact: distances are computed over the filtered ids,
+  so the HNSW index is not used. Responses carry the rank only, never a distance or score, and are computed on request,
+  never stored with the recommendation.

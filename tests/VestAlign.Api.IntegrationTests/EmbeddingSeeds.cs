@@ -28,12 +28,14 @@ internal static class EmbeddingSeeds
     public static EmbeddingSeedFile Create(string fileHash, params (string Id, float[] Vector)[] chunks) =>
         Create(fileHash, [.. chunks.Select(c => (c.Id, ChunkFingerprint.Of(c.Id), c.Vector))]);
 
-    public static EmbeddingSeedFile Create(string fileHash, IReadOnlyList<(string Id, string Fingerprint, float[] Vector)> chunks) =>
+    /// <summary>Topic <c>i</c> of the V1 list gets <paramref name="topic"/>(i), or its own axis from 700 up.</summary>
+    public static EmbeddingSeedFile Create(
+        string fileHash, IReadOnlyList<(string Id, string Fingerprint, float[] Vector)> chunks, Func<int, float[]>? topic = null) =>
         new($"prospectus-embeddings-{fileHash[..4]}.json", fileHash, new EmbeddingSeed(
             new EmbeddingSeedHeader(Model, new string('d', 64), EmbeddingModelInfo.StoredDimension, 1, 1,
                 new DateTimeOffset(2026, 12, 7, 0, 0, 0, TimeSpan.Zero), new DateOnly(2026, 12, 5)),
             [.. chunks.Select(c => new SeedChunk(c.Id, c.Fingerprint, VectorEncoding.Encode(c.Vector)))],
-            [.. RiskTopics.V1.Topics.Select((t, i) => new SeedTopic(t.Code, VectorEncoding.Encode(Axis(700 + i))))]));
+            [.. RiskTopics.V1.Topics.Select((t, i) => new SeedTopic(t.Code, VectorEncoding.Encode(topic?.Invoke(i) ?? Axis(700 + i))))]));
 
     public static Action<IWebHostBuilder> Ship(EmbeddingSeedFile? seed) =>
         builder => builder.ConfigureServices(services => services.AddSingleton<IEmbeddingSeedSource>(new Fixed(seed)));

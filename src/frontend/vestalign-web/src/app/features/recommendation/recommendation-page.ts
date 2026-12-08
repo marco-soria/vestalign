@@ -15,8 +15,10 @@ import { ApiError } from '../../core/http/api-error';
 import { errorMessage } from '../../core/http/problem-details.interceptor';
 import { horizonBandLabel, recommendationText } from '../../core/recommendations/reason-text';
 import { levelName } from '../../core/suitability/reason-text';
+import { ExploreFurther } from './explore-further';
 import { InstrumentCard } from './instrument-card';
 import { SeeMatchingFunds } from './see-matching-funds';
+import { SimilarFunds } from './similar-funds';
 
 /**
  * The recommendation of one assessment as the Api ranked it (ADR-0002): notices, the primary pick, the shortlist in
@@ -35,6 +37,8 @@ import { SeeMatchingFunds } from './see-matching-funds';
     MatSortHeader,
     InstrumentCard,
     SeeMatchingFunds,
+    SimilarFunds,
+    ExploreFurther,
   ],
   templateUrl: './recommendation-page.html',
   styleUrl: './recommendation-page.css',

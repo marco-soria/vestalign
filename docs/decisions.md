@@ -4,6 +4,73 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-08 (Brief #18 execution: similar funds and risk-topic exploration; Phase 3b closed)
+
+Brief #18 executed on `feat/semantic-exploration`. Below a recommendation, "Explore further" shows the eligible funds
+whose summary prospectus reads most like a recommended fund, and the funds that discuss a chosen risk topic most
+closely, each with an excerpt of its best-matching chunk. Everything comes from the vectors imported in Brief #17
+through exact pgvector queries over the usable chunks; nothing changes the profile, eligibility, ranking or the stored
+recommendation. Owner approved the plan with four adjustments (VA-D-318 to VA-D-320, VA-R-035). Tests: backend 880
+(28 new), frontend 243 (8 new), E2E 27 twice. Phase 3b is done.
+
+### Planning decisions (brief)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-308 | Both features are recommendation-scoped: candidates are the funds eligible in the stored snapshot and active now; "similar" starts only from the primary pick or a shortlisted fund | Catalog-wide exploration rejected (later, if wanted) |
+| VA-D-309 | Similarity of funds: cosine distance between per-fund centroids (pgvector `avg` of the usable chunk vectors), ascending, ties by ticker (ordinal), top 3, the source fund excluded. Catalog-wide on the dev seed the centroid top 3 differs from the #17 average-pairwise sanity check for all three: VOO centroid VTI, VIG, VUG (pairwise VIG, VYM, VUG); BND centroid BSV, VCIT, VGSH (pairwise VBIAX, VGSH, VGLT); VWINX centroid VWELX, VSCGX, VASIX (pairwise VBIAX, VWELX, VSMGX). Pairwise reproduces VA-D-293 | Average pairwise rejected (O(n²)) |
+| VA-D-310 | Topic search: cosine distance between the topic vector and each usable candidate chunk; a fund ranks by its closest chunk; top 5, ties by ticker | Free-text search is Phase 6 |
+| VA-D-311 | Exactness: results are complete and exact with the filters. Distances are computed over a materialized CTE of the given chunk ids, never in an `ORDER BY embedding <=> …` on the table, so the HNSW index is not used and no iterative scan is needed (about 440 rows). Oracle integration tests compare the SQL with a brute-force C# computation on synthetic vectors, ties included | Approximate search with filters rejected |
+| VA-D-312 | Evidence: each result carries its best-matching chunk (for "similar": the candidate chunk closest to the source centroid), the section and an excerpt rebuilt from the stored section with `ChunkingPolicies.V1` and cut with the citation rules (500 characters, sentence keep 200, "…"), plus `Citation.Attribution` | The seed has no text |
+| VA-D-313 | Responses expose the rank only, never distances or scores; tested in the API (no `distance`/`score` in the JSON) and the SPA | ADR-0002 spirit |
+| VA-D-314 | A candidate without usable chunks is left out and counted in `excludedWithoutCurrentEmbeddings`; the UI shows "{n} eligible fund(s) were left out because their prospectus analysis is not current." only when n > 0 | VA-R-031 applied |
+| VA-D-315 | Results are computed on request and never stored; responses carry `model`, `chunkingPolicyVersion`, `riskTopicsVersion`, `attribution`, `disclaimer`; `Cache-Control: private, no-store`; `reads` rate-limit policy | |
+| VA-D-316 | The usable-chunk set (ids, ticker, section and rebuilt text, plus the stored model) is one HybridCache entry with tag `usable-chunks` and a 15-minute absolute expiry, local and distributed (owner); invalidated after an ingestion or upload that creates or reinstates a current document and after a seed import that replaces the vectors. Query results are not cached | Per-request cache rejected |
+| VA-D-317 | The Api returns topic codes; the SPA owns the labels, equal to the `RiskTopics.V1` labels. `StockMarketDeclines` is "Stock market risk" (V1), not the brief's "Stock market declines" (owner confirmed) | Labels from the API rejected |
+
+### Owner decisions (plan review)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-318 | When the source fund itself has no usable chunks, "similar" answers 200 with `sourceHasCurrentEmbeddings: false` and no items (true otherwise); the UI says "The prospectus analysis for {ticker} is not current, so similar funds can't be shown." instead of the empty text. Tested in the API and the SPA | |
+| VA-D-319 | Ingestion saves a new (`Created`) or reinstated (`Reinstated`) current document in the handler (`IUnitOfWork.SaveChangesAsync`), then invalidates the usable-chunk cache; `Unchanged` invalidates nothing. The unit-of-work behavior's later save is a no-op. Same order as `InstrumentStateChange` | Unit test checks save before invalidate |
+| VA-D-320 | A source fund deactivated after the recommendation still works for "similar" (it is in the snapshot); its name then comes from the snapshot, otherwise from the active catalog. Result items are always active, so their names come from the catalog | Unit and integration test |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-321 | Endpoints: `GET /api/v1/risk-topics` (`{ version, codes }`), `GET …/recommendation/similar/{ticker}`, `GET …/recommendation/topics/{code}`, tag `Exploration`. A missing or foreign recommendation is checked first (`Recommendation.NotFound`, 404), then `Exploration.InstrumentNotRecommended` (404) or `RiskTopic.NotFound` (404). Tickers and codes match exactly (ordinal): `voo` is 404 | AGENTS.md error codes |
+| VA-D-322 | The similar response also carries `source` (`ticker`, `name`, `role`) so the UI and VA-D-320 have the name | Addition to the brief's shape |
+| VA-D-323 | Application: ports `IUsableChunkCache` and `IExplorationQueries` in `Features/Exploration` (no Pgvector types); `ExplorationScope` filters candidates, maps roles from the snapshot, assigns ranks 1..n in query order and builds excerpts. Infrastructure: `HybridUsableChunkCache` (rebuild with `Chunker`, filter with `UsableChunks.Ids`) and `ExplorationQueries` (raw SQL through `Database.SqlQuery`). No OpenAPI snapshot exists, so none was updated | Architecture tests unchanged and green |
+| VA-D-324 | Integration test databases close idle pooled connections after 2 seconds (`TestDatabase`): every test database has its own pool, and the ten new tests pushed the shared container past `max_connections` ("53300: too many clients") | Test-only |
+| VA-D-325 | SPA: `core/api/exploration-api.ts`, labels and texts in `core/exploration/exploration-text.ts`, `ExploreFurther` (note, topic chips as `aria-pressed` buttons, one result panel), `SimilarFunds` (disclosure button with `aria-expanded`/`aria-controls`, loads once on first open, focus stays on the button) projected into the primary and shortlist cards, shared `ExplorationResults` (Api order, role badges, plain-text excerpts). The badge reuses `--va-note-bg`/`--va-note-fg`, an existing pair: no new colour pairs, no new contrast ratios | |
+| VA-D-326 | The methodology page gets a short "Exploring further" paragraph under "How funds are matched"; it went into the docs commit with the baseline, as the brief's task 6 lists it there | |
+
+### Real seed (dev database, ids only)
+| Query | Result |
+| --- | --- |
+| Similar VOO (Balanced 6–10, shortlist) | VTI, VIG, VUG |
+| Similar VOO (AggressiveGrowth GT20, shortlist) | VTI, VIG, VUG (1 eligible fund excluded: no current analysis) |
+| Similar BND (Moderate 3–5, shortlist) | BSV, VCIT, VGSH |
+| Similar VWINX (Moderate 3–5, shortlist) | VSCGX, VASIX, VTHRX |
+| InterestRate, Balanced | BND, BNDX, BSV, VBIAX, VCIT |
+| Currency, Balanced | BNDX, VTINX, VASIX, VSCGX, VASGX |
+| InterestRate, AggressiveGrowth | VFIFX, VTTSX, BND, BNDX, BSV (1 excluded) |
+| Currency, AggressiveGrowth | VWO, VXUS, VFIFX, VTTSX, BNDX (1 excluded) |
+
+### Risks and flags
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-031 | Closed: every semantic result is filtered with `UsableChunks` (hash prefix and fingerprint) through the usable-chunk set | Brief #18 |
+| VA-R-032 | The seed did not change in Brief #18, so it was not regenerated | Stays open for the next regeneration |
+| VA-R-033 | Closed: the first real `images.yml` run after #17a succeeded (owner, 2026-12-08) | |
+| VA-R-035 | A read that started before an ingestion committed can store the old usable-chunk set after the invalidation. Worst case: 15 minutes of stale exploration results after an ingestion (the absolute expiry). Never affects profiles, eligibility, ranking or stored recommendations | Owner accepted |
+| VA-R-036 | `model` in the responses is read from the stored chunk rows; it is right because every seed import replaces all rows with one model | Revisit if vectors of two models ever coexist |
+
+### Open questions
+None.
+
+### Next step
+Owner: push `feat/semantic-exploration`, open the PR, merge. Then Phase 4, Brief #19 (template narrator).
+
 ## Delta 2026-12-08 (Brief #17a execution: release version, build once with smoke before publish, joint contract v5)
 
 Brief #17a executed on `feat/release-verification`, inserted before Phase 3b's Brief #18 so FinGuard can start the

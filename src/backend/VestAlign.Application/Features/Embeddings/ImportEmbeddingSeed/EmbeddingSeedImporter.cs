@@ -1,4 +1,5 @@
 using System.Globalization;
+using VestAlign.Application.Features.Exploration;
 using VestAlign.Domain.Common;
 using VestAlign.Domain.Embeddings;
 
@@ -14,7 +15,7 @@ public sealed record EmbeddingSeedImportResult(string FileName, bool Imported, i
 /// (<see cref="UsableChunks"/>, ADR-0009). The seed is validated even when it was
 /// already imported, so a broken file never goes unnoticed. Callers serialise imports (the startup advisory lock).
 /// </summary>
-public sealed class EmbeddingSeedImporter(IEmbeddingSeedRepository repository, TimeProvider time)
+public sealed class EmbeddingSeedImporter(IEmbeddingSeedRepository repository, IUsableChunkCache usableChunks, TimeProvider time)
 {
     public const string DimensionMismatchCode = "Embeddings.DimensionMismatch";
     public const string VersionMismatchCode = "Embeddings.VersionMismatch";
@@ -43,6 +44,7 @@ public sealed class EmbeddingSeedImporter(IEmbeddingSeedRepository repository, T
         var import = new EmbeddingSeedImport(
             file.FileHash, file.FileName, file.Seed.Header.Model, time.GetUtcNow(), chunks.Count, topics.Count);
         await repository.ReplaceAllAsync(chunks, topics, import, cancellationToken);
+        await usableChunks.InvalidateAsync(cancellationToken);
         return new EmbeddingSeedImportResult(file.FileName, true, chunks.Count, topics.Count);
     }
 

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Time.Testing;
 using VestAlign.Application.Features.Prospectuses;
 using VestAlign.Application.Features.Prospectuses.IngestProspectus;
 using VestAlign.Application.UnitTests.Features.Catalog;
+using VestAlign.Application.UnitTests.Features.Exploration;
 using VestAlign.Domain.Catalog;
 using VestAlign.Domain.Prospectuses;
 
@@ -15,13 +16,18 @@ public sealed class IngestProspectusTests
     private readonly FakeProspectusRepository _documents = new();
     private readonly FakeProspectusFetcher _fetcher = new();
     private readonly FakePdfTextExtractor _extractor = new();
+    private readonly List<string> _journal = [];
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeUsableChunkCache _usableChunks;
     private readonly IngestProspectusCommandHandler _handler;
 
     public IngestProspectusTests()
     {
         _instruments.Add(Instrument.Create(Ticker.Create("VBIAX").Value, Manifests.Attributes(Manifests.Entry("VBIAX")), Manifests.First));
+        _unitOfWork.OnSave = () => _journal.Add("save");
+        _usableChunks = new FakeUsableChunkCache(_journal);
         _handler = new IngestProspectusCommandHandler(
-            _instruments, _documents, _fetcher, _extractor, new FakeTimeProvider(new DateTimeOffset(2026, 12, 6, 9, 0, 0, TimeSpan.Zero)),
+            _instruments, _documents, _fetcher, _extractor, _unitOfWork, _usableChunks, new FakeTimeProvider(new DateTimeOffset(2026, 12, 6, 9, 0, 0, TimeSpan.Zero)),
             NullLogger<IngestProspectusCommandHandler>.Instance);
     }
 
@@ -38,6 +44,32 @@ public sealed class IngestProspectusTests
             (document.IsCurrent, document.Source.Kind, document.Source.Url));
         Assert.Equal("VBIAX", _fetcher.Requested!.Ticker.Value);
         Assert.Equal(document.Hash.Prefix, result.Value.HashPrefix);
+    }
+
+    [Fact]
+    public async Task Handle_NewCurrentDocument_SavesThenInvalidatesUsableChunks()
+    {
+        await _handler.Handle(IngestProspectusCommand.FromSource("VBIAX"), _ct);
+
+        Assert.Equal(["save", "invalidate"], _journal);
+    }
+
+    [Fact]
+    public async Task Handle_UnchangedThenReinstated_InvalidatesOnlyForTheReinstatement()
+    {
+        await _handler.Handle(IngestProspectusCommand.FromSource("VBIAX"), _ct);
+        _fetcher.Result = SyntheticPdf.Bytes("v2");
+        await _handler.Handle(IngestProspectusCommand.FromSource("VBIAX"), _ct);
+        _journal.Clear();
+
+        await _handler.Handle(IngestProspectusCommand.FromSource("VBIAX"), _ct); // unchanged
+        var unchanged = _usableChunks.Invalidations;
+        _fetcher.Result = SyntheticPdf.Bytes("v1");
+        var reinstated = await _handler.Handle(IngestProspectusCommand.FromSource("VBIAX"), _ct);
+
+        Assert.Equal(IngestionStatus.Reinstated, reinstated.Value.Status);
+        Assert.Equal(2, unchanged);
+        Assert.Equal(["save", "invalidate"], _journal);
     }
 
     [Fact]

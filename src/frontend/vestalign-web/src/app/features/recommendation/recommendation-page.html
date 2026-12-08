@@ -21,7 +21,9 @@
     @if (r.primary; as primary) {
       <section aria-labelledby="primary-title">
         <h2 id="primary-title">Primary pick</h2>
-        <app-instrument-card [ranked]="primary" />
+        <app-instrument-card [ranked]="primary">
+          <app-similar-funds [assessmentId]="r.assessmentId" [ticker]="primary.instrument.ticker" />
+        </app-instrument-card>
       </section>
     }
 
@@ -30,7 +32,14 @@
       @if (r.shortlist.length > 0) {
         <ol class="shortlist">
           @for (item of r.shortlist; track item.instrument.ticker) {
-            <li><app-instrument-card [ranked]="item" [compact]="true" /></li>
+            <li>
+              <app-instrument-card [ranked]="item" [compact]="true">
+                <app-similar-funds
+                  [assessmentId]="r.assessmentId"
+                  [ticker]="item.instrument.ticker"
+                />
+              </app-instrument-card>
+            </li>
           }
         </ol>
       } @else {
@@ -80,6 +89,8 @@
         </div>
       </mat-expansion-panel>
     </section>
+
+    <app-explore-further [assessmentId]="r.assessmentId" />
 
     <p class="attribution">{{ r.attribution }}</p>
     <p class="disclaimer" role="note">{{ r.disclaimer }}</p>

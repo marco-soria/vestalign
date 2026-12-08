@@ -119,3 +119,45 @@ test('the recommendation page can be used with the keyboard only', async ({ page
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: /Ticker/ })).toBeFocused();
 });
+
+test('exploration: similar funds of the primary pick and a risk topic, by rank with excerpts @exploration', async ({
+  page,
+}) => {
+  await signInAs(page, 'investor');
+  await recommend(page, P10);
+
+  const explore = page.getByRole('region', { name: 'Explore further' });
+  await expect(explore.getByRole('note')).toContainText('Exploration only.');
+
+  const similar = page
+    .getByRole('region', { name: 'Primary pick' })
+    .getByRole('button', { name: 'Similar funds' });
+  await expect(similar).toHaveAttribute('aria-expanded', 'false');
+  await similar.click();
+  await expect(similar).toHaveAttribute('aria-expanded', 'true');
+  const similarPanel = page.getByRole('region', {
+    name: 'Eligible funds whose prospectus reads most like VBIAX',
+  });
+  await expect(similarPanel.getByRole('status')).toHaveCount(0);
+  const similarItems = similarPanel.getByRole('listitem');
+  expect(await similarItems.count()).toBeLessThanOrEqual(3);
+  expect(await similarItems.count()).toBeGreaterThan(0);
+  for (const item of await similarItems.all()) {
+    await expect(item.locator('blockquote')).not.toBeEmpty();
+    await expect(item).not.toContainText('VBIAX ·');
+  }
+
+  const chip = explore.getByRole('button', { name: 'Interest rate risk' });
+  await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  const topicPanel = page.getByRole('region', {
+    name: 'Eligible funds whose prospectus discusses Interest rate risk most closely',
+  });
+  await expect(topicPanel.getByRole('status')).toHaveCount(0);
+  const topicItems = topicPanel.getByRole('listitem');
+  expect(await topicItems.count()).toBeLessThanOrEqual(5);
+  expect(await topicItems.count()).toBeGreaterThan(0);
+  for (const item of await topicItems.all()) {
+    await expect(item.locator('blockquote')).not.toBeEmpty();
+  }
+});
