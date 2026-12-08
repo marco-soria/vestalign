@@ -11,8 +11,12 @@
                   `Entra__TenantId` is blanked for `aspire start` only, and public/runtime-config.local.json is moved
                   to runtime-config.local.json.devauth-bak while Aspire runs. A failed start restores it at once;
                   otherwise -Stop restores it. User secrets are never touched.
-                  Add -WithAi to start the local Ollama model and the development embedding tool too
-                  (VestAlign:Ai:Enabled=true, ADR-0009, Brief #17); off by default. The tool starts from the dashboard.
+                  Add -WithAi to start the local Ollama with its two pinned models and the development tools too
+                  (VestAlign:Ai:Enabled=true); off by default. The first start pulls nomic-embed-text:v1.5 (about
+                  274 MB) and phi4-mini:3.8b (about 2.5 GB) into the vestalign-ollama-data volume. Both tools start
+                  from the dashboard: embedding-tool writes samples/embeddings/ (ADR-0009, Brief #17) and
+                  context-catalog-tool writes a draft context catalog for review (ADR-0010, Brief #20,
+                  docs/runbooks/context-catalog.md).
     -Report       (default) List this repo's AppHosts, Api / ng serve / dcp processes, Playwright browsers,
                   Testcontainers and Aspire session containers, marked baseline / agent / new / unknown owner.
     -Stop         Stop agent-recorded AppHosts (any session) gracefully, then every other "new" item, then run

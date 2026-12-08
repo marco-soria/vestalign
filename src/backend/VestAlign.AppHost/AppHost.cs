@@ -49,7 +49,7 @@ static void AddLocalResources(IDistributedApplicationBuilder builder, IResourceB
 
     if (builder.Configuration.GetValue(AiSettings.EnabledKey, defaultValue: false))
     {
-        AddEmbeddingTool(builder, database);
+        AddAiTools(builder, database);
     }
 
     // The Angular dev server; proxy.conf.js forwards /api, /health and /alive to the Api (no CORS).
@@ -61,18 +61,19 @@ static void AddLocalResources(IDistributedApplicationBuilder builder, IResourceB
         .WaitFor(api);
 }
 
-// Offline embeddings (ADR-0009, Brief #17): a local Ollama with the pinned embedding model and the development tool that
-// writes samples/embeddings/. Opt in with VestAlign:Ai:Enabled=true (`dev-session.ps1 -StartAspire -WithAi`). The Api
-// never references the model: it only imports the committed seed.
-static void AddEmbeddingTool(IDistributedApplicationBuilder builder, IResourceBuilder<PostgresDatabaseResource> database)
+// Offline AI tools: a local Ollama with two pinned models and two development tools. The embedding tool writes
+// samples/embeddings/ (ADR-0009, Brief #17); the context catalog tool writes the draft context catalog the owner reviews
+// (ADR-0010, Brief #20). Opt in with VestAlign:Ai:Enabled=true (`dev-session.ps1 -StartAspire -WithAi`). The Api never
+// references a model: it only imports the committed seed and embeds the reviewed catalog.
+static void AddAiTools(IDistributedApplicationBuilder builder, IResourceBuilder<PostgresDatabaseResource> database)
 {
-    // The data volume keeps the downloaded model (about 274 MB) across sessions; never remove it to "clean up".
-    var model = builder.AddOllama("ollama")
+    // The data volume keeps the downloaded models (about 274 MB and 2.5 GB) across sessions; never remove it to "clean up".
+    var ollama = builder.AddOllama("ollama")
         .WithDataVolume("vestalign-ollama-data")
         // Unload the model after two idle minutes instead of Ollama's default five (as FinGuard).
-        .WithEnvironment("OLLAMA_KEEP_ALIVE", "2m")
-        // The tag the tool pins by digest (tools/VestAlign.EmbeddingTool/NomicEmbedder.cs).
-        .AddModel(AiSettings.ModelConnectionName, AiSettings.ModelName);
+        .WithEnvironment("OLLAMA_KEEP_ALIVE", "2m");
+    // The tag the tool pins by digest (tools/VestAlign.EmbeddingTool/NomicEmbedder.cs).
+    var model = ollama.AddModel(AiSettings.ModelConnectionName, AiSettings.ModelName);
 
     builder.AddDotnetProject("embedding-tool", "../../../tools/VestAlign.EmbeddingTool/VestAlign.EmbeddingTool.csproj")
         .WithReference(database)
@@ -82,6 +83,16 @@ static void AddEmbeddingTool(IDistributedApplicationBuilder builder, IResourceBu
         .WithEnvironment("EmbeddingTool__OutputDirectory",
             Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "../../../samples/embeddings")))
         // Runs only when started from the dashboard: it calls the model for every chunk of every prospectus.
+        .WithExplicitStart();
+
+    // The tag the tool pins by digest (tools/VestAlign.ContextCatalogTool/Program.cs). No database: the input is enums.
+    var contextModel = ollama.AddModel(AiSettings.ContextModelConnectionName, AiSettings.ContextModelName);
+    builder.AddDotnetProject("context-catalog-tool", "../../../tools/VestAlign.ContextCatalogTool/VestAlign.ContextCatalogTool.csproj")
+        .WithReference(contextModel)
+        .WaitFor(contextModel)
+        .WithEnvironment("ContextCatalogTool__OutputPath",
+            Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "../VestAlign.Infrastructure/Narrative/context-catalog.json")))
+        // Runs only when started from the dashboard: it writes a new draft the owner must review.
         .WithExplicitStart();
 }
 
@@ -168,12 +179,14 @@ internal static class EntraSettings
     public const string ApiClientIdKey = "Entra:ApiClientId";
 }
 
-// The development embedding tool (environment variable VestAlign__Ai__Enabled, set by dev-session.ps1 -WithAi).
+// The development AI tools (environment variable VestAlign__Ai__Enabled, set by dev-session.ps1 -WithAi).
 internal static class AiSettings
 {
     public const string EnabledKey = "VestAlign:Ai:Enabled";
     public const string ModelConnectionName = "embeddings";
     public const string ModelName = "nomic-embed-text:v1.5";
+    public const string ContextModelConnectionName = "context-model";
+    public const string ContextModelName = "phi4-mini:3.8b";
 }
 
 internal sealed record EntraParameters(

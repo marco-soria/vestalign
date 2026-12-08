@@ -3,12 +3,12 @@ using System.Xml.Linq;
 
 namespace VestAlign.ArchitectureTests;
 
-// ADR-0009 and Brief #17: the embedding model runs only in the development tool. The deployed Api carries no model
-// client, and nothing but the AppHost (by path, with -WithAi) knows the tool.
+// ADR-0009 (Brief #17) and ADR-0010 (Brief #20): models run only in the development tools. The deployed Api carries no
+// model client, and nothing but the AppHost (by path, with -WithAi) knows the tools.
 public sealed class EmbeddingToolRulesTests
 {
     private static readonly string[] ModelPackages =
-        ["OllamaSharp", "Microsoft.Extensions.AI", "CommunityToolkit.Aspire.", "VestAlign.EmbeddingTool"];
+        ["OllamaSharp", "Microsoft.Extensions.AI", "CommunityToolkit.Aspire.", "VestAlign.EmbeddingTool", "VestAlign.ContextCatalogTool"];
 
     [Fact]
     public void Api_RuntimeDependencies_HaveNoModelClientNorTheTool()
@@ -22,8 +22,10 @@ public sealed class EmbeddingToolRulesTests
         Assert.DoesNotContain(libraries, name => ModelPackages.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase)));
     }
 
-    [Fact]
-    public void Projects_NoneReferencesTheTool()
+    [Theory]
+    [InlineData("VestAlign.EmbeddingTool")]
+    [InlineData("VestAlign.ContextCatalogTool")]
+    public void Projects_NoneReferencesTheTool(string tool)
     {
         var root = RepositoryRoot();
         var projects = Directory.EnumerateFiles(root, "*.csproj", SearchOption.AllDirectories)
@@ -32,11 +34,11 @@ public sealed class EmbeddingToolRulesTests
 
         var referencing = projects
             .Where(path => XDocument.Load(path).Descendants("ProjectReference")
-                .Any(r => ((string?)r.Attribute("Include") ?? "").Contains("VestAlign.EmbeddingTool", StringComparison.OrdinalIgnoreCase)))
+                .Any(r => ((string?)r.Attribute("Include") ?? "").Contains(tool, StringComparison.OrdinalIgnoreCase)))
             .Select(path => Path.GetRelativePath(root, path))
             .ToList();
 
-        Assert.Contains(projects, path => path.EndsWith("VestAlign.EmbeddingTool.csproj", StringComparison.Ordinal));
+        Assert.Contains(projects, path => path.EndsWith($"{tool}.csproj", StringComparison.Ordinal));
         Assert.Empty(referencing);
     }
 
