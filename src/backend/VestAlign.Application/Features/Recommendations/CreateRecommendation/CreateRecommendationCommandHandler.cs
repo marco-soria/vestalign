@@ -4,6 +4,7 @@ using VestAlign.Application.Abstractions.Messaging;
 using VestAlign.Application.Features.Assessments;
 using VestAlign.Application.Features.Catalog;
 using VestAlign.Application.Features.Prospectuses;
+using VestAlign.Application.Features.Recommendations.Narrative;
 using VestAlign.Domain.Assessments;
 using VestAlign.Domain.Catalog;
 using VestAlign.Domain.Citations;
@@ -17,7 +18,8 @@ namespace VestAlign.Application.Features.Recommendations.CreateRecommendation;
 /// assessment is <see cref="Assessment.NotFound"/>; no imported catalog is <see cref="CatalogSnapshot.NotImported"/>.
 /// The row is written at once and race-safe, so two concurrent first requests store one recommendation. Citations are
 /// built after ranking from the documents captured in the snapshot, with one sections query for the recommended
-/// instruments only, and stored with it (Brief #15).
+/// instruments only, and stored with it (Brief #15). The response is read back through
+/// <see cref="IRecommendationReadService"/>, which renders the narrative (Brief #19).
 /// </summary>
 public sealed partial class CreateRecommendationCommandHandler(
     ICurrentUser currentUser,
@@ -74,7 +76,8 @@ public sealed partial class CreateRecommendationCommandHandler(
             now.Year,
             snapshots,
             inactive,
-            createdAt);
+            createdAt,
+            NarrativeTemplates.Current.Version);
 
         var citationPolicy = CitationPolicies.Current;
         var documentIds = draft.Recommended.Select(i => i.ProspectusDocumentId).OfType<Guid>().ToHashSet();
@@ -82,17 +85,20 @@ public sealed partial class CreateRecommendationCommandHandler(
         var recommendation = draft.Cite(
             citationPolicy, cited, active.ToDictionary(i => i.Ticker, i => i.SummaryProspectusUrl, StringComparer.Ordinal));
 
-        if (!await recommendations.AddIfAbsentAsync(recommendation, cancellationToken))
+        // False: a concurrent first request inserted the row between the lookup and the insert.
+        var created = await recommendations.AddIfAbsentAsync(recommendation, cancellationToken);
+
+        // Read back through the read service, so create and get render the same response and narrative.
+        var stored = await recommendationReads.GetAsync(assessmentId, cancellationToken)
+            ?? throw new InvalidOperationException("The recommendation row vanished after it was written.");
+        if (!created)
         {
-            // A concurrent first request inserted the row between the lookup and the insert.
-            var winner = await recommendationReads.GetAsync(assessmentId, cancellationToken)
-                ?? throw new InvalidOperationException("The recommendation row vanished after a conflicting insert.");
-            return new CreateRecommendationResponse(RecommendationOutcome.Existing, winner);
+            return new CreateRecommendationResponse(RecommendationOutcome.Existing, stored);
         }
 
         var counts = recommendation.Details.Counts;
         LogCreated(logger, recommendation.Id.Value, assessmentId.Value, counts.Evaluated, counts.Eligible, counts.InactiveSkipped, recommendation.PrimaryTicker);
-        return new CreateRecommendationResponse(RecommendationOutcome.Created, RecommendationResponse.From(recommendation));
+        return new CreateRecommendationResponse(RecommendationOutcome.Created, stored);
     }
 
     [LoggerMessage(Level = LogLevel.Information,

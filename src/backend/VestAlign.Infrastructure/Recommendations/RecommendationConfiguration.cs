@@ -50,6 +50,8 @@ internal sealed class RecommendationConfiguration : IEntityTypeConfiguration<Rec
         builder.Property(r => r.PrimaryTicker).HasMaxLength(8);
         // Null for recommendations created before citations (Brief #15).
         builder.Property(r => r.CitationPolicyVersion);
+        // Rows created before the narrative (Brief #19) were migrated to version 1; there is no database default.
+        builder.Property(r => r.NarrativeTemplateVersion).IsRequired();
         builder.Property(r => r.Details)
             .HasColumnType("jsonb")
             .HasConversion(

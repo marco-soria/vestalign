@@ -44,4 +44,18 @@ public sealed class ApiDocsTests(PostgresFixture postgres)
         Assert.Equal("VestAlign API", info.GetProperty("title").GetString());
         Assert.Equal("v1", info.GetProperty("version").GetString());
     }
+
+    [Fact]
+    public async Task OpenApi_RecommendationResponse_DescribesTheNarrative()
+    {
+        await using var factory = new VestAlignApiFactory(postgres.ConnectionString, docsEnabled: true);
+        using var client = factory.CreateClient();
+
+        using var document = JsonDocument.Parse(await client.GetStringAsync(OpenApiDocument, TestContext.Current.CancellationToken));
+
+        var schemas = document.RootElement.GetProperty("components").GetProperty("schemas");
+        Assert.Contains("narrative", schemas.GetProperty("RecommendationResponse").GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+        var narrative = schemas.GetProperty("NarrativeResponse").GetProperty("properties");
+        Assert.Equal(["templateVersion", "paragraphs", "context"], narrative.EnumerateObject().Select(p => p.Name));
+    }
 }
