@@ -59,8 +59,10 @@ This is the only direct commit to `main`. Everything after it goes through PRs.
   ask for `packages: write` per job, as FinGuard's `images.yml` does); leave "Allow GitHub Actions to create and
   approve pull requests" off.
 - GHCR packages `vestalign-api` and `vestalign-web` appear after the first `images.yml` run (Brief #7). They start
-  private; link them to the repository (package settings → "Manage Actions access" / "Connect repository"). Making
-  them public or giving the VPS a read token is decided in the joint V1 brief.
+  private; link them to the repository (package settings → "Manage Actions access" / "Connect repository"). Contract v5
+  makes them public (FinGuard D-473); the visibility change happens in the joint V1. `images.yml` builds each image
+  once, smoke-tests it and only then pushes the full-SHA tag and moves `main` (Brief #17a, `docs/ci-cd.md`); watch
+  the first run's job summary for both digests.
 
 ## 5. Security (all free for public repositories)
 Settings → Advanced Security (or "Code security"):

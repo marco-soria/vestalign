@@ -36,13 +36,25 @@ docker run --rm -v "${PWD}:/repo" -w /repo rhysd/actionlint@sha256:b1934ee5f1c50
 From Git Bash, prefix it with `MSYS_NO_PATHCONV=1` and use `$(pwd -W)`, or the `/repo` paths are rewritten.
 
 ## Compose readiness (Brief #7, ADR-0008)
-- `hygiene` also runs actionlint (pinned image digest, as above) and `40-vestalign-config.test.sh` (bash).
+- `hygiene` also runs actionlint (pinned image digest, as above), `40-vestalign-config.test.sh` and
+  `scripts/ghcr-tag-state.test.sh` (bash).
 - `compose-smoke` job, when both `dotnet` and `frontend` are true: `scripts/compose-smoke.ps1` builds both images,
   starts `deploy/compose/docker-compose.yaml` with `compose.local.yml` and checks the stack through the web entry
-  container; it always ends with `docker compose down`. `ci-gate` needs it.
-- `.github/workflows/images.yml`: runs on `workflow_run` of CI, only when CI succeeded for a `push` to `main` in this
-  repository, checks out the commit CI tested and pushes `ghcr.io/marco-soria/vestalign-api` and `vestalign-web`
-  tagged with the SHA and `main` (`packages: write` on that job only). Also `workflow_dispatch` (platform input). The
-  deployment step comes with the joint Phase 6 briefs. After the first run, link both GHCR packages to the repository.
+  container, including both version endpoints and image labels against the commit SHA; it always ends with
+  `docker compose down`. `ci-gate` needs it.
+- `.github/workflows/images.yml` (Brief #17a, build once): runs on `workflow_run` of CI, only when CI succeeded for a
+  `push` to `main` in this repository, and on `workflow_dispatch`; checks out the commit CI tested; `linux/amd64` only;
+  `packages: write` on that job only, `GITHUB_TOKEN` only. Steps:
+  1. `scripts/ghcr-tag-state.sh` checks each full-SHA tag: `exists`, `missing` (`not found` / `manifest unknown`), any
+     other error fails the job. Both exist: no build, only `main` is moved.
+  2. Otherwise both images are built once into the runner's engine with the SHA baked in (`-p:VestAlignSha`,
+     `VESTALIGN_SHA`), and `scripts/compose-smoke.ps1 -ApiImage -WebImage -Sha` tests those exact images.
+  3. Only after a green smoke, the missing full-SHA tags are pushed (an existing one is never overwritten).
+  4. `main` is moved with `docker tag` + `docker push` of the image behind the full-SHA tag (pulled first when it
+     already existed in GHCR, never this run's rebuild; never `imagetools create`, FinGuard D-490). The job fails unless
+     both tags resolve to the same digest; digests go to the job summary.
+
+  The deployment step comes with the joint V1-V3 briefs. After the first run, link both GHCR packages to the
+  repository.
 
 No CD to any cloud: VestAlign is deployed only on the shared VPS (ADR-0005).
