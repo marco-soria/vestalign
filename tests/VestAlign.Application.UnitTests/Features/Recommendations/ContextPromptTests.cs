@@ -14,7 +14,7 @@ public sealed class ContextPromptTests
     private static readonly ContextParagraphValidator Validator = new([], []);
 
     [Fact]
-    public void Version_IsThree() => Assert.Equal(3, ContextPrompt.Version);
+    public void Version_IsFour() => Assert.Equal(4, ContextPrompt.Version);
 
     [Theory]
     [InlineData(AssetClass.Cash, "Kind of fund: money market funds, which hold very short-term, high-quality debt.")]
@@ -77,6 +77,9 @@ public sealed class ContextPromptTests
         Assert.EndsWith("Answer with the paragraph only.", ContextPrompt.Instructions, StringComparison.Ordinal);
         Assert.Contains("why the time horizon matters for it", ContextPrompt.Instructions, StringComparison.Ordinal);
         Assert.Contains("third person", ContextPrompt.Instructions, StringComparison.Ordinal);
+        Assert.Contains("Describe the fund type only; never mention investors, people, or who it suits.", ContextPrompt.Instructions, StringComparison.Ordinal);
+        // The validator cannot check facts: nothing in the prompt says how inflation acts over time (owner review).
+        Assert.DoesNotContain("inflation", ContextPrompt.Instructions + string.Concat(ContextKeys.All.Select(ContextPrompt.Input)), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("2 to 4 sentences and 200 to 700 characters", ContextPrompt.Instructions, StringComparison.Ordinal);
         Assert.DoesNotContain("{", ContextPrompt.Instructions, StringComparison.Ordinal);
     }

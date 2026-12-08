@@ -6,8 +6,8 @@ namespace VestAlign.Application.Features.Recommendations.Narrative;
 /// The output rules of a context paragraph (ADR-0010), used by the offline tool on every attempt and by the loader on
 /// every entry. <see cref="Validate"/> returns the codes of the broken rules, never the text; empty means valid. Fund
 /// names are forbidden as full names (case-insensitive), so ordinary words such as "total" or "index" pass; tickers are
-/// forbidden as whole words, case-sensitive, as they are written. Profile words match by stem, advice words as whole
-/// words, both case-insensitive.
+/// forbidden as whole words, case-sensitive, as they are written. Profile words match by stem; advice and audience
+/// words ("investor") as whole words; all case-insensitive.
 /// </summary>
 public sealed partial class ContextParagraphValidator
 {
@@ -19,7 +19,9 @@ public sealed partial class ContextParagraphValidator
     private static readonly string[] MarkupTokens = ["<", ">", "*", "#", "`", "[", "]"];
     private static readonly Regex Brand = WholeWords(["Vanguard"]);
     private static readonly Regex AdviceWords = WholeWords(
-        ["should", "recommend", "buy", "sell", "guarantee", "guaranteed", "suitable", "suitability", "appropriate", "ideal", "aligns"]);
+        ["should", "recommend", "buy", "sell", "guarantee", "guaranteed", "suitable", "suitability", "appropriate", "ideal", "aligns",
+            "attractive", "prefer", "prefers", "preferred"]);
+    private static readonly Regex AudienceWords = WholeWords(["investor", "investors"]);
 
     private readonly string[] _fundNames;
     private readonly Regex? _tickers;
@@ -56,6 +58,7 @@ public sealed partial class ContextParagraphValidator
             MarkupTokens.Any(t => text.Contains(t, StringComparison.Ordinal)) || text.Contains("http", StringComparison.OrdinalIgnoreCase),
             ContextRules.Markup);
         Check(broken, AdviceWords.IsMatch(text), ContextRules.AdviceWord);
+        Check(broken, AudienceWords.IsMatch(text), ContextRules.AudienceWord);
         return broken;
     }
 
@@ -93,4 +96,5 @@ public static class ContextRules
     public const string ProfileWord = "Context.ProfileWord";
     public const string Markup = "Context.Markup";
     public const string AdviceWord = "Context.AdviceWord";
+    public const string AudienceWord = "Context.AudienceWord";
 }

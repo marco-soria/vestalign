@@ -13,7 +13,7 @@
                   otherwise -Stop restores it. User secrets are never touched.
                   Add -WithAi to start the local Ollama with its two pinned models and the development tools too
                   (VestAlign:Ai:Enabled=true); off by default. The first start pulls nomic-embed-text:v1.5 (about
-                  274 MB) and phi4-mini:3.8b (about 2.5 GB) into the vestalign-ollama-data volume. Both tools start
+                  274 MB) and qwen2.5:7b (about 4.7 GB) into the vestalign-ollama-data volume. Both tools start
                   from the dashboard: embedding-tool writes samples/embeddings/ (ADR-0009, Brief #17) and
                   context-catalog-tool writes a draft context catalog for review (ADR-0010, Brief #20,
                   docs/runbooks/context-catalog.md).

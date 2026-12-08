@@ -12,9 +12,9 @@ using VestAlign.Infrastructure.Narrative;
 // src/backend/VestAlign.Infrastructure/Narrative/context-catalog.json for the owner to review. Started from the Aspire
 // dashboard (dev-session.ps1 -WithAi). Prints keys, attempts and rule codes only: never paragraph text.
 const string ModelConnectionName = "context-model";
-const string ModelName = "phi4-mini:3.8b";
-// The Ollama digest of ModelName (sha256 of its registry manifest, checked on 2026-12-08). MIT, about 2.5 GB.
-const string ModelDigest = "78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753";
+const string ModelName = "qwen2.5:7b";
+// The Ollama digest of ModelName (sha256 of its registry manifest, checked on 2026-12-08). Apache-2.0, about 4.7 GB.
+const string ModelDigest = "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e";
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddOllamaApiClient(ModelConnectionName).AddChatClient();

@@ -67,7 +67,7 @@ static void AddLocalResources(IDistributedApplicationBuilder builder, IResourceB
 // references a model: it only imports the committed seed and embeds the reviewed catalog.
 static void AddAiTools(IDistributedApplicationBuilder builder, IResourceBuilder<PostgresDatabaseResource> database)
 {
-    // The data volume keeps the downloaded models (about 274 MB and 2.5 GB) across sessions; never remove it to "clean up".
+    // The data volume keeps the downloaded models (about 274 MB and 4.7 GB) across sessions; never remove it to "clean up".
     var ollama = builder.AddOllama("ollama")
         .WithDataVolume("vestalign-ollama-data")
         // Unload the model after two idle minutes instead of Ollama's default five (as FinGuard).
@@ -186,7 +186,7 @@ internal static class AiSettings
     public const string ModelConnectionName = "embeddings";
     public const string ModelName = "nomic-embed-text:v1.5";
     public const string ContextModelConnectionName = "context-model";
-    public const string ContextModelName = "phi4-mini:3.8b";
+    public const string ContextModelName = "qwen2.5:7b";
 }
 
 internal sealed record EntraParameters(

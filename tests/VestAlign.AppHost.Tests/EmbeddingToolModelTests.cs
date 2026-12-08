@@ -55,7 +55,7 @@ public sealed class EmbeddingToolModelTests
         var waits = tool.Annotations.OfType<WaitAnnotation>().Select(w => w.Resource.Name).ToList();
         Assert.Contains("context-model", waits);
         Assert.DoesNotContain("vestalign", waits);
-        Assert.Equal("phi4-mini:3.8b", model.ModelName);
+        Assert.Equal("qwen2.5:7b", model.ModelName);
         Assert.Same(Assert.Single(resources, r => r.Name == "ollama"), model.Parent);
         var api = Assert.Single(resources, r => r.Name == "api");
         Assert.DoesNotContain(api.Annotations.OfType<WaitAnnotation>(), w => w.Resource.Name == "context-model");

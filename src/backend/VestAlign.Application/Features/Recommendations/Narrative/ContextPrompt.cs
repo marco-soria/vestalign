@@ -10,8 +10,11 @@ namespace VestAlign.Application.Features.Recommendations.Narrative;
 /// </summary>
 public static class ContextPrompt
 {
-    /// <summary>3: the key is the asset class alone, with descriptions true for this catalog (owner decision, Brief #20).</summary>
-    public const int Version = 3;
+    /// <summary>
+    /// 3: the key is the asset class alone, with descriptions true for this catalog. 4: the fund type only, never
+    /// investors or people (owner decisions, Brief #20).
+    /// </summary>
+    public const int Version = 4;
 
     /// <summary>The sampling temperature of each attempt: a retry is not a repeat of the same request.</summary>
     public static IReadOnlyList<float> Temperatures { get; } = [0.2f, 0.5f, 0.8f];
@@ -34,12 +37,12 @@ public static class ContextPrompt
         "You write one short educational paragraph for an investment learning app. You get a description of a kind of " +
         "fund. The paragraph explains, as general education, how this kind of fund tends to behave over time, its main " +
         "trade-off, and why the time horizon matters for it. It is neutral and written in the third person. It does not " +
-        "address the reader, gives no instructions and no advice, and says nothing about who holds it, who it suits or " +
-        "which investor it fits. " +
+        "address the reader and gives no instructions and no advice. Describe the fund type only; never mention " +
+        "investors, people, or who it suits. " +
         "Rules: one paragraph of 2 to 4 sentences and 200 to 700 characters. No digits, no percentages, no fund names, " +
         "no tickers and no brand names. No profile labels and no risk levels: never the words conservative, moderate, " +
         "balanced, aggressive or risk level in any form. Never the words should, recommend, buy, sell, guarantee, " +
-        "guaranteed, suitable, suitability, appropriate, ideal or aligns. Plain text only: no lists, headings, markdown, " +
+        "guaranteed, suitable, suitability, appropriate, ideal, aligns, attractive or prefer. Plain text only: no lists, headings, markdown, " +
         "quotes or links. Answer with the paragraph only.";
 
     /// <summary>One fixed sentence per rule code; a retry names what the previous answer broke, never its text.</summary>
@@ -56,6 +59,7 @@ public static class ContextPrompt
         [ContextRules.ProfileWord] = "The previous answer used a profile label; avoid it.",
         [ContextRules.Markup] = "The previous answer used markup, symbols or a link; write plain text.",
         [ContextRules.AdviceWord] = "The previous answer used an advice word; describe without advising or saying who it suits.",
+        [ContextRules.AudienceWord] = "The previous answer mentioned investors; describe the fund type only.",
     };
 
     /// <summary>The input of one key: its fixed description in a fixed sentence.</summary>

@@ -67,6 +67,12 @@ public sealed class ContextParagraphValidatorTests
         { Good.Replace("usually accepts", "is appropriate and accepts", StringComparison.Ordinal), ContextRules.AdviceWord },
         { Good.Replace("usually accepts", "is ideal and accepts", StringComparison.Ordinal), ContextRules.AdviceWord },
         { Good.Replace("usually accepts", "aligns with and accepts", StringComparison.Ordinal), ContextRules.AdviceWord },
+        { Good.Replace("usually accepts", "is attractive and accepts", StringComparison.Ordinal), ContextRules.AdviceWord },
+        { Good.Replace("usually accepts", "may prefer to accept", StringComparison.Ordinal), ContextRules.AdviceWord },
+        { Good.Replace("usually accepts", "Prefers to accept", StringComparison.Ordinal), ContextRules.AdviceWord },
+        { Good.Replace("usually accepts", "is preferred and accepts", StringComparison.Ordinal), ContextRules.AdviceWord },
+        { Good.Replace("A portfolio built", "An investor portfolio built", StringComparison.Ordinal), ContextRules.AudienceWord },
+        { Good.Replace("A portfolio built", "INVESTORS hold a portfolio built", StringComparison.Ordinal), ContextRules.AudienceWord },
     };
 
     [Theory]
@@ -81,6 +87,9 @@ public sealed class ContextParagraphValidatorTests
     [InlineData("a short-term bond")]
     // Advice and profile words are whole words: longer words that contain them pass.
     [InlineData("a buyer's broad")]
+    // "investor" is a whole word: "investment" is ordinary text; "preference" is not "prefer".
+    [InlineData("an investment in a broad")]
+    [InlineData("a preference for a broad")]
     [InlineData("an unbalanced broad")]
     // "balanced" is a whole word: "balance" and "balances" are ordinary text.
     [InlineData("a balance of the broad")]
