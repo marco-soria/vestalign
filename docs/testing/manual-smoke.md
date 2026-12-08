@@ -17,6 +17,28 @@ Leave the development database as you found it: every instrument you touch ends 
 (re-fetch with `pwsh scripts/ingest-prospectuses.ps1 -Tickers <ticker>`, VA-R-025), and the smoke users' data is
 deleted through "Your data" (`DELETE /api/v1/me`). Never upload a real prospectus by hand; use a synthetic PDF.
 
+## Last run
+
+**2026-12-08, Windows.** The owner ran Local L1–L13 and Compose C1–C6 against `main` at
+`318717f253122ccd8661c25e5b9332331ef7b192`.
+
+- **Findings:** two UI issues, both fixed by the PR "fix: readable dark-mode select options and aligned methodology
+  tables".
+  - `/catalog` (L6): in dark mode the native options of the *Asset class* and *Maximum risk* filters showed dark
+    text on a dark popup.
+  - `/methodology` (L10): the *Points* column of the per-question *Answer* | *Points* tables did not line up
+    across questions.
+- **After the fix, `[auto]` steps re-run on the PR branch:**
+  - Local API L2–L5 and L7–L11: 16 of 16 pass.
+  - L12: no answer codes, narrative, excerpt text or synthetic PDF text in the api logs, and SQL parameters show as
+    `?`.
+  - `compose-smoke.ps1` with the branch SHA: 22 of 22 PASS, then "compose stack down: yes" (C1, C2, C4).
+  - `/health` and `/alive` through `web` answer 200 (C3). Only `web` publishes a host port, and only through
+    `compose.local.yml` (C5).
+- **After the fix, owner re-check:** L6 and L10 passed by hand in light and dark themes.
+- **VPS V1–V8:** pending. They run during the coordinated VPS deployment, which is driven from the FinGuard
+  repository.
+
 ## Local (Aspire)
 
 | # | Step | Expected result | Who |
