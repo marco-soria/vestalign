@@ -14,7 +14,7 @@ using VestAlign.Infrastructure.Narrative;
 const string ModelConnectionName = "context-model";
 const string ModelName = "phi4-mini:3.8b";
 // The Ollama digest of ModelName (sha256 of its registry manifest, checked on 2026-12-08). MIT, about 2.5 GB.
-const string ModelDigest = "78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f48736375";
+const string ModelDigest = "78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753";
 const int MaxAttempts = 3;
 
 var builder = Host.CreateApplicationBuilder(args);
