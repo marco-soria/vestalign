@@ -63,7 +63,17 @@ export interface InstrumentOutcome {
   readonly reasons: readonly Reason[];
 }
 
-/** An immutable recommendation snapshot: codes and numbers only (ADR-0002). */
+/**
+ * The server-written summary (ADR-0002's one exception), rendered from the stored facts with `templateVersion`.
+ * Plain text: bind it with interpolation only. `context` is the optional paragraph of Brief #20; null until then.
+ */
+export interface Narrative {
+  readonly templateVersion: number;
+  readonly paragraphs: readonly string[];
+  readonly context: string | null;
+}
+
+/** An immutable recommendation snapshot: codes and numbers, plus the template `narrative` (ADR-0002). */
 export interface Recommendation {
   readonly id: string;
   readonly assessmentId: string;
@@ -89,6 +99,7 @@ export interface Recommendation {
   readonly outcomes: readonly InstrumentOutcome[];
   readonly attribution: string;
   readonly disclaimer: string;
+  readonly narrative: Narrative;
 }
 
 @Injectable({ providedIn: 'root' })

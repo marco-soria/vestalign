@@ -128,6 +128,14 @@ export const BALANCED: Recommendation = {
   ],
   attribution: 'Sample attribution line.',
   disclaimer: 'Sample disclaimer.',
+  narrative: {
+    templateVersion: 1,
+    paragraphs: [
+      'Your risk profile is Balanced for a horizon of 6 to 10 years.',
+      'The primary pick is Test Primary Fund (TSTP).',
+    ],
+    context: null,
+  },
 };
 
 export const NO_PRIMARY: Recommendation = {

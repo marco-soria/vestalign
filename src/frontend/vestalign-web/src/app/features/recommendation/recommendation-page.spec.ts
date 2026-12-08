@@ -233,6 +233,29 @@ describe('RecommendationPage', () => {
     expect(rows()).toEqual(['TSZB', 'TSXA']);
   });
 
+  it('shows the summary paragraphs above the primary pick, with no context paragraph when it is null', async () => {
+    const { element } = await open(ok(BALANCED));
+
+    const summary = element.querySelector('section[aria-labelledby="summary-title"]')!;
+    expect(text(summary.querySelector('h2'))).toBe('Summary');
+    expect([...summary.querySelectorAll('p')].map(text)).toEqual(BALANCED.narrative.paragraphs);
+    expect(summary.querySelector('.context')).toBeNull();
+    const primary = element.querySelector('section[aria-labelledby="primary-title"]')!;
+    expect(summary.compareDocumentPosition(primary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('renders summary text as text, never as markup', async () => {
+    const injected: Recommendation = {
+      ...BALANCED,
+      narrative: { ...BALANCED.narrative, paragraphs: ['A <b>bold</b> claim.'] },
+    };
+    const { element } = await open(ok(injected));
+
+    const summary = element.querySelector('section[aria-labelledby="summary-title"]')!;
+    expect(summary.querySelector('b')).toBeNull();
+    expect(text(summary.querySelector('p'))).toBe('A <b>bold</b> claim.');
+  });
+
   it('shows the attribution and the disclaimer at the bottom', async () => {
     const { element } = await open(ok(BALANCED));
 
