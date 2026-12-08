@@ -4,6 +4,69 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-08 (Brief #20 execution: precomputed context paragraph; Phase 4 closed)
+
+Brief #20 executed on `feat/precomputed-context`. Every recommendation's narrative carries one optional context
+paragraph, written offline by a local model, validated, reviewed and partly edited by the author, embedded in the Api as
+`Narrative/context-catalog.json` and shown under the Summary with its label. The Api never runs a model (ADR-0010).
+Owner decisions during execution changed the key (20 → 5), the prompt (v1 → v4) and the model (phi4-mini →
+qwen2.5:7b). Tests: backend 995 (90 new), frontend 247 (2 new), E2E 27 twice, compose-smoke passed locally.
+
+### Planning decisions (brief, as executed)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-347 | **Catalog only**: a versioned JSON catalog embedded in the Api; no runtime model path in any environment. New ADR-0010 supersedes the runtime `IContextNarrator` of baseline section 6; ADR-0002 amended | A runtime provider for local runs rejected |
+| VA-D-348 | Catalog shape `version`, `promptVersion`, `model`, `modelDigest`, `generatedOn`, `reviewedOn`, `entries` (`assetClass`, `text`). Loading never throws: a missing or unreadable file gives an empty catalog, an invalid or repeated entry is dropped and counted, a missing key gives `context: null` | `entries` lost `profile` with VA-D-361 |
+| VA-D-349 | The context is read from the current catalog on every read, not frozen in the recommendation snapshot; the response carries the catalog version | Storing a catalog version per recommendation rejected |
+| VA-D-350 | `narrative.context` is `null` or `{ text, model, catalogVersion, reviewedOn }` (`NarrativeContext`); OpenAPI follows | A bare string rejected |
+| VA-D-351 | Startup log `Context catalog: version {v}, {n} entries, {d} dropped, reviewed {date}` (never the text) from a hosted service; `compose-smoke.ps1` requires `5 entries, 0 dropped` and a review date | |
+| VA-D-352 | Generator `tools/VestAlign.ContextCatalogTool`: development only, Aspire resource `context-catalog-tool` with explicit start under `-WithAi`, `IChatClient` over OllamaSharp, model checked by digest, reuses the Api's `ContextPrompt` and `ContextParagraphValidator` (validator over the embedded manifest via `EmbeddedContextCatalog.CreateValidator()`), writes a draft with `reviewedOn: null`, prints keys, attempts and rule codes only. CI compiles it, never runs it; architecture tests keep model packages and both tools out of the Api | Calling a hosted API rejected |
+| VA-D-353 | Review gate: a unit test over the embedded catalog requires `reviewedOn`, the current `ContextPrompt.Version`, a 64-hex `modelDigest`, every key present and nothing dropped | |
+
+### Owner decisions (plan review)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-354 | The catalog file lives in Infrastructure (`src/backend/VestAlign.Infrastructure/Narrative/context-catalog.json`, logical name `VestAlign.Context.context-catalog.json`, embedded only when present); key, prompt, validator, catalog model and reader live in Application. The loaded `ContextCatalog` is a singleton passed to the pure `TemplateNarrator`; no separate loader interface was needed | The brief's table row ("application layer") was wrong; task 3 was right |
+| VA-D-355 | The review-gate tests (and the one real-catalog integration test) stay red from the loader commit until the review commit; the squash is green | Nothing is pushed in between |
+| VA-D-356 | One `-WithAi` switch starts both models and both tools; each model is pulled once into `vestalign-ollama-data` | A second switch rejected |
+| VA-D-357 | Validator matching: fund names as full names, case-insensitive (never single words such as "total" or "index"); tickers as whole words, case-sensitive; the word `Vanguard` rejected. Names and tickers come from the newest embedded instrument manifest | Tests include "total" and "index" passing |
+| VA-D-358 | The #19 golden narratives and the narrator unit tests use a fixed `TestContextCatalog`; exactly one integration test (`CreateAndGet_Balanced_ReturnTheSameNarrativeWithTheReviewedContext`) and the E2E read the embedded catalog, and never assert its text | Editing a paragraph never breaks a golden test |
+| VA-D-359 | A draft or an older prompt version serves nothing (`context: null`), so the "reviewed" label never shows on unreviewed text; both copies of a repeated key are dropped; profile words are matched case-insensitively | The agent's three choices, approved |
+
+### Owner decisions (generation and review)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-360 | Prompt v2: one of four fixed profile descriptions instead of the profile name; retries differ (temperature 0.2, 0.5, 0.8 and one fixed note per broken rule code, never the rejected text) | Prompt v1: phi4-mini repeated the profile name in 59 of 60 attempts, all 20 keys failed |
+| VA-D-361 | **Key 20 → 5**: the asset class of the primary pick or `None`; the profile is never part of the key or the prompt and stays in the template. Prompt v3 gives one fixed, factual description per key, true for this catalog, and asks for general education (behaviour over time, main trade-off, why the horizon matters) | Supersedes the brief's key row: profile × asset class produced suitability claims by a model (ADR-0002) and keys that cannot occur. The 20-key draft was rejected and never reviewed |
+| VA-D-362 | Validator (prompt v3): advice words add `suitable`, `suitability`, `appropriate`, `ideal`, `aligns`; profile words match by stem (`conservativ`, `moderat`, `aggressiv`, so "moderately" is rejected), `balanced` stays a whole word ("balance" passes), `risk level` kept | |
+| VA-D-363 | **Model: `qwen2.5:7b`** (Apache-2.0, 4,683,073,952 bytes, digest `845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e`) writes the whole catalog; `phi4-mini:3.8b` (MIT, digest `78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753`) removed from the tool, the AppHost and the volume. No mixed catalog, no per-entry model, no rerun-only option, no fallback switch. Docker Desktop memory checked first: 15.46 GiB | phi4-mini failed `MultiAsset` on prompt v3 (`AdviceWord`; `ProfileWord`; `ProfileWord AdviceWord`) |
+| VA-D-364 | Prompt v4: "Describe the fund type only; never mention investors, people, or who it suits." New rule `Context.AudienceWord` (`investor`, `investors`, whole words); advice words add `attractive`, `prefer`, `prefers`, `preferred`. Nothing in the prompt mentions inflation (a test guards it); facts are the author's review | |
+| VA-D-365 | Review of catalog version 2 (qwen2.5:7b, prompt v4) on 2026-12-08, `reviewedOn: 2026-12-08`: **Cash** and **None** replaced fully by the author's text (inflation erodes value most over long periods; short-term bond prices can dip when rates rise); **MultiAsset** opening edited ("These funds combine stock funds", dropping "aim for a balance"); **FixedIncome** holdings phrase ("government bonds, corporate bonds or both") and last sentence (rates and the horizon) edited; **Equity** unchanged. Every paragraph passes the validator; model and digest unchanged | |
+| VA-D-366 | The author may edit a paragraph during review if it still passes the validator (runbook `docs/runbooks/context-catalog.md`). The SPA label reads "Context written offline by an AI model ({model}) and reviewed, and where needed edited, by the author. It contains no figures, fund names or advice; everything above comes from fixed rules." | Supersedes the brief's label row |
+
+### Generation report
+| Run | Model, prompt | Result |
+| --- | --- | --- |
+| 1 | phi4-mini:3.8b, v1 (20 keys) | 0 of 20; 59 of 60 attempts `ProfileWord`, some also `AdviceWord`, one `SentenceCount`; no draft committed |
+| 2 | phi4-mini:3.8b, v2 (20 keys) | 20 of 20 (16 on attempt 1, 4 on attempt 2 after `ProfileWord`); committed as draft, rejected in review (VA-D-361) |
+| 3 | phi4-mini:3.8b, v3 (5 keys) | 4 of 5; `MultiAsset` failed all three attempts; draft discarded |
+| 4 | qwen2.5:7b, v4 (5 keys) | 5 of 5: Cash attempt 3 (`Digit`; `AdviceWord`), FixedIncome attempt 2 (`AdviceWord AudienceWord`), MultiAsset attempt 2 (`ProfileWord`), Equity and None attempt 1; reviewed and edited (VA-D-365) |
+
+### FinGuard ADR-0023
+Adopted: catalog embedded and loaded once, never throwing; invalid and repeated entries dropped and counted; validator
+and prompt version enforced at build time; generator reuses the runtime prompt and validator, retries up to three times
+and writes a draft with `reviewedOn: null`; CI compiles it, never runs it; startup log line checked by compose-smoke;
+the label says the text is precomputed by a model. Left out: the provider switch and the "exactly one provider" rule (no
+runtime model path exists), stored provenance columns and outcome metrics (nothing is stored per recommendation),
+serving drafts with a draft label (D-477), an OpenAI-compatible HTTP endpoint and `-KeepExisting` (the tool runs one
+pinned Ollama model through Aspire and always writes all keys).
+
+### Deviations from the brief
+- Key, prompt input, model and label changed by the owner (VA-D-360 to VA-D-366).
+- The commit plan gained `fix: pin the full phi4-mini manifest digest` (the first pin had 63 characters), two prompt
+  commits (v2, v3), the model switch with prompt v4, the label commit and `test: match the context label anywhere in
+  its paragraph` (Angular collapses the template's whitespace to a leading space).
+
 ## Delta 2026-12-08 (Brief #19 execution: template narrator; Phase 4 started)
 
 Brief #19 executed on `feat/template-narrator`. Every recommendation response carries `narrative`
