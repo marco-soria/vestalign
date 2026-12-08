@@ -1,22 +1,21 @@
 using System.Text;
 using VestAlign.Application.Features.Recommendations.Narrative;
 using VestAlign.Domain.Catalog;
-using VestAlign.Domain.Suitability;
 
 namespace VestAlign.Application.UnitTests.Features.Recommendations;
 
 /// <summary>The loader of ADR-0010 never throws: bad input drops entries (counted) or gives an empty catalog.</summary>
 public sealed class ContextCatalogTests
 {
-    private static readonly ContextKey Key = new(ProfileLevel.Balanced, AssetClass.Equity);
+    private static readonly ContextKey Key = new(AssetClass.Equity);
 
     [Fact]
-    public void Keys_AreTwentyDerivedFromTheEnums_IncludingNoPrimaryPick()
+    public void Keys_AreFiveDerivedFromTheEnum_IncludingNoPrimaryPick()
     {
-        Assert.Equal(20, ContextKeys.All.Count);
-        Assert.Equal(20, ContextKeys.All.Distinct().Count());
-        Assert.All(Enum.GetValues<ProfileLevel>(), p => Assert.Contains(new ContextKey(p, null), ContextKeys.All));
-        Assert.Equal(Enum.GetValues<ProfileLevel>().Length * (Enum.GetValues<AssetClass>().Length + 1), ContextKeys.All.Count);
+        Assert.Equal(5, ContextKeys.All.Count);
+        Assert.Equal(5, ContextKeys.All.Distinct().Count());
+        Assert.Contains(new ContextKey(null), ContextKeys.All);
+        Assert.All(Enum.GetValues<AssetClass>(), a => Assert.Contains(new ContextKey(a), ContextKeys.All));
     }
 
     [Fact]
@@ -24,7 +23,7 @@ public sealed class ContextCatalogTests
     {
         var catalog = TestContextCatalog.Instance;
 
-        Assert.Equal(20, catalog.Count);
+        Assert.Equal(5, catalog.Count);
         Assert.Equal(0, catalog.Dropped);
         Assert.Equal(TestContextCatalog.Expected(Key), catalog.For(Key));
     }
@@ -58,12 +57,12 @@ public sealed class ContextCatalogTests
     {
         var catalog = TestContextCatalog.Read([
             TestContextCatalog.Entry(Key, TestContextCatalog.Text(Key)),
-            TestContextCatalog.Entry(new ContextKey(ProfileLevel.Moderate, null), "Too short. It fails."),
-            new ContextCatalogEntry("Reckless", "Equity", TestContextCatalog.Text(Key)),
-            new ContextCatalogEntry("Balanced", "Crypto", TestContextCatalog.Text(Key)),
-            new ContextCatalogEntry("Balanced", "", TestContextCatalog.Text(Key)),
-            new ContextCatalogEntry(null!, "Equity", TestContextCatalog.Text(Key)),
-            new ContextCatalogEntry("Balanced", "Cash", null!),
+            TestContextCatalog.Entry(new ContextKey(null), "Too short. It fails."),
+            new ContextCatalogEntry("Crypto", TestContextCatalog.Text(Key)),
+            new ContextCatalogEntry("", TestContextCatalog.Text(Key)),
+            new ContextCatalogEntry("1", TestContextCatalog.Text(Key)),
+            new ContextCatalogEntry(null!, TestContextCatalog.Text(Key)),
+            new ContextCatalogEntry("Cash", null!),
         ]);
 
         Assert.Equal(1, catalog.Count);
@@ -74,7 +73,7 @@ public sealed class ContextCatalogTests
     [Fact]
     public void Read_RepeatedKey_DropsBothCopies()
     {
-        var other = new ContextKey(ProfileLevel.Moderate, AssetClass.Cash);
+        var other = new ContextKey(AssetClass.Cash);
         var catalog = TestContextCatalog.Read([
             TestContextCatalog.Entry(Key, TestContextCatalog.Text(Key)),
             TestContextCatalog.Entry(Key, TestContextCatalog.Text(other)),
@@ -94,7 +93,7 @@ public sealed class ContextCatalogTests
         var catalog = TestContextCatalog.Read(file);
 
         Assert.Equal(0, catalog.Count);
-        Assert.Equal(20, catalog.Dropped);
+        Assert.Equal(5, catalog.Dropped);
         Assert.Null(catalog.For(Key));
     }
 
@@ -107,6 +106,6 @@ public sealed class ContextCatalogTests
         var catalog = TestContextCatalog.Read(file);
 
         Assert.Equal(0, catalog.Count);
-        Assert.Equal(20, catalog.Dropped);
+        Assert.Equal(5, catalog.Dropped);
     }
 }

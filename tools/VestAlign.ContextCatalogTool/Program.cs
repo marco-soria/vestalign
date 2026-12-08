@@ -66,18 +66,17 @@ foreach (var key in ContextKeys.All)
         }
     }
 
-    var assetClass = key.AssetClass?.ToString() ?? ContextCatalogFile.NoAssetClass;
     if (accepted is null)
     {
         failed++;
     }
     else
     {
-        entries.Add(new ContextCatalogEntry(key.Profile.ToString(), assetClass, accepted));
+        entries.Add(new ContextCatalogEntry(key.ToString(), accepted));
     }
 
     var outcome = accepted is null ? "FAILED" : $"ok after {rejections.Count + 1}";
-    Console.WriteLine($"{key.Profile,-16} {assetClass,-11} {outcome}{(rejections.Count > 0 ? $"  rejected {string.Join("; ", rejections)}" : "")}");
+    Console.WriteLine($"{key,-11} {outcome}{(rejections.Count > 0 ? $"  rejected {string.Join("; ", rejections)}" : "")}");
 }
 
 // 3. The draft: the next version, never reviewed here (the owner sets reviewedOn after the review).

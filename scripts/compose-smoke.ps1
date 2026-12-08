@@ -173,8 +173,8 @@ try {
     # The precomputed context catalog (ADR-0010): the smoke cannot sign in to read a recommendation, so the Api's startup
     # line stands in for it. A draft, an old prompt version or a missing key would show fewer entries or some dropped.
     $apiLogs = docker compose --project-name $project @files logs --no-color api | Out-String
-    Check 'The Api loaded the reviewed context catalog (20 entries, none dropped)' (
-        $apiLogs -match 'Context catalog: version \d+, 20 entries, 0 dropped, reviewed \d{4}-\d{2}-\d{2}')
+    Check 'The Api loaded the reviewed context catalog (5 entries, none dropped)' (
+        $apiLogs -match 'Context catalog: version \d+, 5 entries, 0 dropped, reviewed \d{4}-\d{2}-\d{2}')
 
     # Memory of the contract's row 12: informational, no threshold yet.
     $apiContainer = docker compose --project-name $project @files ps --quiet api

@@ -6,7 +6,8 @@ namespace VestAlign.Application.Features.Recommendations.Narrative;
 /// The output rules of a context paragraph (ADR-0010), used by the offline tool on every attempt and by the loader on
 /// every entry. <see cref="Validate"/> returns the codes of the broken rules, never the text; empty means valid. Fund
 /// names are forbidden as full names (case-insensitive), so ordinary words such as "total" or "index" pass; tickers are
-/// forbidden as whole words, case-sensitive, as they are written.
+/// forbidden as whole words, case-sensitive, as they are written. Profile words match by stem, advice words as whole
+/// words, both case-insensitive.
 /// </summary>
 public sealed partial class ContextParagraphValidator
 {
@@ -17,8 +18,8 @@ public sealed partial class ContextParagraphValidator
 
     private static readonly string[] MarkupTokens = ["<", ">", "*", "#", "`", "[", "]"];
     private static readonly Regex Brand = WholeWords(["Vanguard"]);
-    private static readonly Regex ProfileWords = WholeWords(["Conservative", "Moderate", "Balanced", "Aggressive", "risk level"]);
-    private static readonly Regex AdviceWords = WholeWords(["should", "recommend", "buy", "sell", "guarantee", "guaranteed"]);
+    private static readonly Regex AdviceWords = WholeWords(
+        ["should", "recommend", "buy", "sell", "guarantee", "guaranteed", "suitable", "suitability", "appropriate", "ideal", "aligns"]);
 
     private readonly string[] _fundNames;
     private readonly Regex? _tickers;
@@ -50,7 +51,7 @@ public sealed partial class ContextParagraphValidator
         Check(broken, _tickers?.IsMatch(text) == true, ContextRules.Ticker);
         Check(broken, _fundNames.Any(n => text.Contains(n, StringComparison.OrdinalIgnoreCase)), ContextRules.FundName);
         Check(broken, Brand.IsMatch(text), ContextRules.Brand);
-        Check(broken, ProfileWords.IsMatch(text), ContextRules.ProfileWord);
+        Check(broken, ProfileWords().IsMatch(text), ContextRules.ProfileWord);
         Check(broken,
             MarkupTokens.Any(t => text.Contains(t, StringComparison.Ordinal)) || text.Contains("http", StringComparison.OrdinalIgnoreCase),
             ContextRules.Markup);
@@ -68,6 +69,10 @@ public sealed partial class ContextParagraphValidator
 
     private static Regex WholeWords(string[] words) =>
         new($@"\b(?:{string.Join('|', words.Select(Regex.Escape))})\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    // Stems catch every form ("moderately", "aggressively"); "balanced" stays a whole word, so "balance" passes.
+    [GeneratedRegex(@"\b(?:conservativ|moderat|aggressiv)\w*|\b(?:balanced|risk level)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ProfileWords();
 
     // A sentence ends at '.', '!' or '?' followed by whitespace or the end of the text.
     [GeneratedRegex(@"[.!?](?=\s|$)", RegexOptions.CultureInvariant)]

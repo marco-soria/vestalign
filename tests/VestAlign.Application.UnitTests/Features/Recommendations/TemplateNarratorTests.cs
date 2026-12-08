@@ -120,22 +120,22 @@ public sealed partial class TemplateNarratorTests
     }
 
     [Theory]
-    [InlineData(BalancedSixToTen, ProfileLevel.Balanced, AssetClass.MultiAsset)]
-    [InlineData(CautiousStrongCapacity, ProfileLevel.Conservative, AssetClass.MultiAsset)]
-    [InlineData(TwoCaps, ProfileLevel.Moderate, null)]
-    [InlineData(UnderOneYear, ProfileLevel.Conservative, null)]
-    public void Narrate_Context_IsTheEntryOfTheProfileAndThePrimaryAssetClass(string answers, ProfileLevel profile, AssetClass? assetClass)
+    [InlineData(BalancedSixToTen, AssetClass.MultiAsset)]
+    [InlineData(CautiousStrongCapacity, AssetClass.MultiAsset)]
+    [InlineData(TwoCaps, null)]
+    [InlineData(UnderOneYear, null)]
+    public void Narrate_Context_IsTheEntryOfThePrimaryAssetClass(string answers, AssetClass? assetClass)
     {
         var narrative = NarrativeCases.Narrate(answers);
 
-        Assert.Equal(TestContextCatalog.Expected(new ContextKey(profile, assetClass)), narrative.Context);
+        Assert.Equal(TestContextCatalog.Expected(new ContextKey(assetClass)), narrative.Context);
     }
 
     [Fact]
     public void Narrate_KeyMissingFromTheCatalog_HasNoContext()
     {
         var catalog = TestContextCatalog.Read(ContextKeys.All
-            .Where(k => k != new ContextKey(ProfileLevel.Balanced, AssetClass.MultiAsset))
+            .Where(k => k != new ContextKey(AssetClass.MultiAsset))
             .Select(k => TestContextCatalog.Entry(k, TestContextCatalog.Text(k))));
 
         var narrative = NarrativeCases.Narrate(BalancedSixToTen, catalog: catalog);

@@ -46,6 +46,10 @@ public sealed class ContextParagraphValidatorTests
         { Good.Replace("steady growth", "moderate growth", StringComparison.Ordinal), ContextRules.ProfileWord },
         { Good.Replace("steady growth", "aggressive growth", StringComparison.Ordinal), ContextRules.ProfileWord },
         { Good.Replace("some ups", "a higher Risk Level of ups", StringComparison.Ordinal), ContextRules.ProfileWord },
+        { Good.Replace("steady growth", "moderately steady growth", StringComparison.Ordinal), ContextRules.ProfileWord },
+        { Good.Replace("steady growth", "conservatively managed growth", StringComparison.Ordinal), ContextRules.ProfileWord },
+        { Good.Replace("steady growth", "aggressively pursued growth", StringComparison.Ordinal), ContextRules.ProfileWord },
+        { Good.Replace("steady growth", "Moderation-minded growth", StringComparison.Ordinal), ContextRules.ProfileWord },
         { Good.Replace("Shares of", "*Shares* of", StringComparison.Ordinal), ContextRules.Markup },
         { Good.Replace("Shares of", "<b>Shares</b> of", StringComparison.Ordinal), ContextRules.Markup },
         { Good.Replace("Shares of", "# Shares of", StringComparison.Ordinal), ContextRules.Markup },
@@ -58,6 +62,11 @@ public sealed class ContextParagraphValidatorTests
         { Good.Replace("usually accepts", "can SELL", StringComparison.Ordinal), ContextRules.AdviceWord },
         { Good.Replace("usually accepts", "is a guarantee of", StringComparison.Ordinal), ContextRules.AdviceWord },
         { Good.Replace("usually accepts", "is guaranteed", StringComparison.Ordinal), ContextRules.AdviceWord },
+        { Good.Replace("usually accepts", "is suitable and accepts", StringComparison.Ordinal), ContextRules.AdviceWord },
+        { Good.Replace("usually accepts", "has a Suitability that accepts", StringComparison.Ordinal), ContextRules.AdviceWord },
+        { Good.Replace("usually accepts", "is appropriate and accepts", StringComparison.Ordinal), ContextRules.AdviceWord },
+        { Good.Replace("usually accepts", "is ideal and accepts", StringComparison.Ordinal), ContextRules.AdviceWord },
+        { Good.Replace("usually accepts", "aligns with and accepts", StringComparison.Ordinal), ContextRules.AdviceWord },
     };
 
     [Theory]
@@ -73,6 +82,9 @@ public sealed class ContextParagraphValidatorTests
     // Advice and profile words are whole words: longer words that contain them pass.
     [InlineData("a buyer's broad")]
     [InlineData("an unbalanced broad")]
+    // "balanced" is a whole word: "balance" and "balances" are ordinary text.
+    [InlineData("a balance of the broad")]
+    [InlineData("a broad mix that balances")]
     public void Validate_WordsThatOnlyResembleForbiddenOnes_Pass(string replacement) =>
         Assert.Empty(Validator.Validate(Good.Replace("a broad index", replacement, StringComparison.Ordinal)));
 }

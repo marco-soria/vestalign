@@ -1,12 +1,11 @@
 using System.Text.Json;
 using VestAlign.Domain.Catalog;
-using VestAlign.Domain.Suitability;
 
 namespace VestAlign.Application.Features.Recommendations.Narrative;
 
 /// <summary>
 /// The file the offline tool writes and the Api embeds (ADR-0010). <c>assetClass</c> is an <see cref="AssetClass"/>
-/// name or <c>None</c>; <c>reviewedOn</c> is null in a draft.
+/// name or <c>None</c> (the key); <c>reviewedOn</c> is null in a draft.
 /// </summary>
 public sealed record ContextCatalogFile(
     int Version,
@@ -22,7 +21,7 @@ public sealed record ContextCatalogFile(
     public static JsonSerializerOptions Options { get; } = new(JsonSerializerDefaults.Web);
 }
 
-public sealed record ContextCatalogEntry(string Profile, string AssetClass, string Text);
+public sealed record ContextCatalogEntry(string AssetClass, string Text);
 
 /// <summary>The context paragraph of a narrative and its provenance; the SPA labels it as written by a model.</summary>
 public sealed record NarrativeContext(string Text, string Model, int CatalogVersion, DateOnly ReviewedOn);
@@ -112,18 +111,19 @@ public sealed class ContextCatalog
 
     private static ContextKey? Parse(ContextCatalogEntry? entry)
     {
-        if (entry is null || !Enum.TryParse<ProfileLevel>(entry.Profile, out var profile) || !Enum.IsDefined(profile))
+        if (entry is null)
         {
             return null;
         }
 
         if (entry.AssetClass == ContextCatalogFile.NoAssetClass)
         {
-            return new ContextKey(profile, null);
+            return new ContextKey(null);
         }
 
-        return Enum.TryParse<AssetClass>(entry.AssetClass, out var assetClass) && Enum.IsDefined(assetClass)
-            ? new ContextKey(profile, assetClass)
+        // Names only: a number such as "1" is not a key.
+        return Enum.GetNames<AssetClass>().Contains(entry.AssetClass, StringComparer.Ordinal)
+            ? new ContextKey(Enum.Parse<AssetClass>(entry.AssetClass))
             : null;
     }
 }
