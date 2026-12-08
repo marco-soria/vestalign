@@ -4,6 +4,87 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-08 (Brief #22 execution: README, architecture overview, manual smoke; Phase 5 closed)
+
+Brief #22 executed on `docs/readme-closeout`. The README is rewritten with a container diagram. The architecture
+overview and the manual smoke checklist are new. The README screenshots are regenerated. The ADRs, baseline, CI/CD,
+development environment and contract status are reconciled for the joint deployment. Phase 5 is Done; VestAlign is
+ready for FinGuard's V2. Code changes are limited to the screenshot spec. Tests: backend 1014 (unit 761,
+integration 222, architecture 14, AppHost 17), Vitest 263, E2E 29, compose-smoke 22 of 22; counts unchanged from
+Brief #21.
+
+### Planning decisions (brief, as executed)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-385 | The README follows FinGuard's structure. Its sections are short and link to ADRs and docs: status per phase (0 to 6), screenshots, how it works, architecture at a glance, try it, sign-in and privacy, API with rate limits, Compose and CI/CD, quality, repository map, working with AI agents, documentation | |
+| VA-D-386 | Diagrams are Mermaid only, never images. The README has one container diagram. `docs/architecture/overview.md` has the containers, the layers with their architecture tests, the recommendation flow as a sequence diagram and the VPS deployment | |
+| VA-D-387 | The `@screenshots` spec makes the screenshots from sample data and the development users only. Kept: questionnaire, result, catalog, instrument and recommendation, in light and dark. Added: `summary-{theme}` (the Summary with the context paragraph) and `explore-{theme}` ("Explore further" with Interest rate risk open). `recommendation-320.png` and its spec step are removed. Every image has descriptive alt text | |
+| VA-D-388 | `docs/testing/manual-smoke.md` has `[auto]` and `[owner]` steps in three sections: Local (L1 to L13), Compose (C1 to C6), and VPS after FinGuard's V3 (V1 to V8). It requires that the development database ends as it was found | |
+
+### Owner decisions (plan review)
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-389 | The test file over 10 MB is made in the scratchpad. It is never committed and is deleted at the end | |
+| VA-D-390 | Where the docs and the code differ, the docs follow the code and each difference is reported. A difference that breaks a recorded decision is flagged as a possible defect, not documented as intended. No code changes | None found |
+| VA-D-391 | The development database ends as it started. Every instrument is active with its real prospectus (`VHT` re-fetched with `scripts/ingest-prospectuses.ps1`, VA-R-025). The smoke users' data is deleted with `DELETE /api/v1/me`. Mermaid is validated before commit with `pnpm dlx @mermaid-js/mermaid-cli` in the scratchpad | The `VHT` fetch is the only Vanguard call of the brief (owner-approved) |
+
+### Execution decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-392 | The new screenshots capture only the `Summary` and `Explore further` regions: the spec's `capture` takes an optional locator. The recommendation screenshot stays full-page | Readable at README width |
+| VA-D-393 | Reconciliation. ADR-0009: status "Accepted, amended" (it had amendments, but its status did not say so). ADR-0005: an amendment for contract v5 rows 1 to 16 (it cited v3 rows 1 to 14). Baseline: contract v5, an ADR-0010 row, `DELETE /api/v1/me` (it said `/me/data`, superseded by VA-D-369), Phase 5 Done, a Phase 6 row, verified facts rechecked against the repository. `ci-cd.md`: lists the NuGet and pnpm audits; the pre-Brief #2 note is removed. `dev-environment.md`: notes the E2E side effects and the new screenshots. Contract: the status heading names Brief #22; rows unchanged | |
+| VA-D-394 | The overview names the generated Compose app network as the code does: `aspire`, subnet `10.90.0.0/24`, with the Compose project name as prefix. `dokploy-network`, `vestalign-db-net` and the Traefik labels are added on the VPS, so they appear in the deployment view only | The brief called the app network `vestalign` |
+| VA-D-395 | Mermaid check: the README diagram and the four overview diagrams render with mermaid-cli 12.2.0 and the installed Chrome (no browser download); exit 0 for all five | |
+| VA-D-396 | Link check with a scratchpad script: relative links and GitHub anchors; external URLs are not fetched. It covered the README, the overview, the smoke checklist, the ADR index, ADR-0005, the baseline, CI/CD, the development environment, the Compose README and the contract. 82 links resolve. 3 links to FinGuard files are broken; all are in the part of the contract copied from FinGuard, which VestAlign does not edit | Reported to the owner |
+
+### Manual smoke results (2026-12-08)
+Local (Aspire with `-DevAuth`, branch at `2c7f7f6`): 20 of 20 `[auto]` API checks PASS.
+- The five golden rankings match baseline section 5.
+- The Balanced recommendation has the narrative, the context paragraph, 2 citations and `Ineligible.*` reasons.
+- Similar funds for VBIAX and topic InterestRate answer 200. Another user gets 404 on all four URLs.
+- `If-Match` answers 428, 412, 204 and 204, and VHT ends active. `investor` gets 403.
+- The synthetic upload answers 201 `Created`; the 11 MB upload answers 413.
+- Methodology works anonymously.
+- The 429 answer has `Retry-After: 60` and code `RateLimit.Exceeded`.
+- For both users, deletion answers 204; the old assessment is then 404 and the history starts empty.
+- Log scan: no answer codes, narrative sentences, excerpt text or synthetic PDF title. SQL parameter values are masked.
+- L1, L6 and L13 are `[owner]` steps; the E2E suite (29 passed) covers L6.
+
+Compose (images built with SHA `2c7f7f6…`):
+- compose-smoke: 22 of 22 PASS.
+- `/version.json`, `/api/v1/version` and both revision labels equal the SHA.
+- `/alive` through `web` answers 200.
+- Only `web` publishes a host port, and only through `compose.local.yml`.
+- 23 of 23 api log lines are JSON, including the migration and startup lines.
+- C6 is an `[owner]` step.
+
+### Risk triage
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-002, 003, 006, 010, 011, 013, 014, 015, 016, 017, 020, 021, 023, 025, 026, 027, 028, 030, 032, 034, 035, 036, 037, 039, 040 | Kept as recorded | |
+| VA-R-041 | New: in Compose, the api logs a Data Protection warning at startup. Its keys are stored in a container directory and are not persisted | Observation only. Bearer token validation does not use Data Protection. Decide in V2: silence the warning or mount a key directory |
+
+### Status for FinGuard
+`.git/vestalign-status-for-finguard.md` (untracked) is now the "ready for V2" message. It contains:
+- rows 1 to 16;
+- the GHCR digests of Brief #21's run 48147819820 (`1a4ef1c`) and of the latest `main` run 48149163474 (`edb4c1a`),
+  whose full-SHA and `main` tags have the same digest;
+- the JSON logs and the memory tables;
+- what VestAlign waits for: `TRUSTED_PROXY_CIDR` in V2, and the owner's Entra redirect URI registration for
+  `https://vestalign.marcosoria.dev` before V3.
+
+### Deviations from the brief
+- One call to Vanguard: the owner required the `VHT` re-fetch (VA-D-391). The brief's environment rule said no calls.
+- The `/alive` and host-port Compose checks ran in a second, short stack, because compose-smoke does not check them.
+- The README status table and the baseline roadmap add a Phase 6 row.
+
+### Open questions
+None.
+
+### Next step
+Owner: push `docs/readme-closeout`, open the PR and merge. Then send `.git/vestalign-status-for-finguard.md` to the
+FinGuard planning project for V2.
+
 ## Delta 2026-12-08 (Brief #21 execution: readiness hardening; Phase 5 started)
 
 Brief #21 executed on `feat/readiness-hardening`. Outside Development the api writes JSON lines to stdout; a signed-in
