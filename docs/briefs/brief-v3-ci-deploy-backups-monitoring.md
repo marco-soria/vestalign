@@ -134,4 +134,4 @@ prospecto de ~9 MB (debajo del límite) y anota cuánto tardó; si pasa de ~40 s
 | D-508 | FinGuard api `mem_limit` 768m (330 MiB at rest on the VPS)                                                                                                                                | Watch in maintenance    |
 | R-74  | Still open: 11 MB was rejected by the API (413) as designed; a ~9 MB upload time through Traefik is measured in B8                                                                        |                         |
 
-TEST FOR V3-B4
+test for v3-b4
