@@ -4,6 +4,24 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-09 (V3 Part A3: CI deploy to the VPS)
+
+Branch `feat/vps-deploy`. Brief `docs/briefs/brief-v3-ci-deploy-backups-monitoring.md`, Part A3, with the owner's
+addendum from FinGuard's Part A2 review. Planning decisions for V3 are FinGuard's: FinGuard D-502…D-508, R-74
+(V2 closed, CI deploy through Tailscale and Dokploy, `IMAGE_TAG=main` with rollback by full SHA, backups, monitoring,
+the 9 MB upload measurement). `marcosoria-infra` Part A1 is merged as `d03b584`; FinGuard's deploy job as `a586cdb`
+(FinGuard D-509), copied and adapted here.
+
+### Implementation decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-401 | `images.yml` `deploy` job: `needs: images`, runs on `workflow_run` or `workflow_dispatch` with `deploy: true`, environment `production`, concurrency `ms-prod-vestalign` without cancelling. `DEPLOY_ENABLED` is read by the first step, not a job-level `if` (environment variables are not available there); the step writes "disabled", "stale commit" or "Deploying <sha>" to the summary and later steps run only when `go` is `true`. Tailscale action v4.4.0 by SHA (OAuth, `tag:ci`; ephemeral, preauthorized nodes); Dokploy `POST /api/compose.deploy` with the `x-api-key` header and `curl --fail-with-body`; `verify-release.ps1` from `marcosoria-infra` at `d03b5843d346242ad469be6ca164f3de195c7835` with `-WaitSeconds 300`, receipt in the summary | `docs/runbooks/vps-deploy.md`; contract rows 14-15; README live link, Phase 6 in progress |
+
+### Results
+- actionlint (pinned image) clean. No workflow run, no call to Tailscale, Dokploy or the VPS: the owner checks the first
+  run in B4.
+- No backend or frontend code changed.
+
 ## Delta 2026-12-08 (fix: dark-mode select options and methodology tables; smoke record)
 
 The owner's manual smoke run on `main` (`318717f`) found two UI issues. Both are fixed on
