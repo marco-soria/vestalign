@@ -57,7 +57,11 @@ From Git Bash, prefix it with `MSYS_NO_PATHCONV=1` and use `$(pwd -W)`, or the `
      already existed in GHCR, never this run's rebuild; never `imagetools create`, FinGuard D-490). The job fails unless
      both tags resolve to the same digest; digests go to the job summary.
 
-  The deployment step comes with the joint V1-V3 briefs. After the first run, link both GHCR packages to the
-  repository.
+  5. The `deploy` job (`needs: images`, environment `production`, concurrency `ms-prod-vestalign`) deploys to the VPS
+     through Tailscale and Dokploy and verifies the live SHA with `marcosoria-infra`'s `verify-release.ps1`, gated by
+     the environment variable `DEPLOY_ENABLED` and the head of `main` (VA-D-401). By hand: `workflow_dispatch` with
+     `deploy: true`. Details and rollback: [VPS deploy runbook](runbooks/vps-deploy.md).
+
+  After the first run, link both GHCR packages to the repository.
 
 No CD to any cloud: VestAlign is deployed only on the shared VPS (ADR-0005).

@@ -8,6 +8,9 @@ primary pick, a ranked shortlist, the reasons, citations from the summary prospe
 > advice and is not affiliated with or endorsed by The Vanguard Group. Fund data is a snapshot of public information
 > and may be out of date.
 
+Live demo: [vestalign.marcosoria.dev](https://vestalign.marcosoria.dev) (VPS, deployed from `main` by CI;
+[VPS deploy runbook](docs/runbooks/vps-deploy.md)).
+
 **Videos:** recorded on the VPS after the joint deployment with FinGuard.
 
 ## Status
@@ -21,7 +24,7 @@ primary pick, a ranked shortlist, the reasons, citations from the summary prospe
 | 3b Semantic exploration | ✓ Done | Offline embeddings shipped as a seed and imported into pgvector; similar funds and risk topics among the eligible funds (Briefs #17–#18; [ADR-0009](docs/adr/0009-semantic-exploration-pgvector-offline-embeddings.md)) |
 | 4 Narrative | ✓ Done | Template narrative on every recommendation and one reviewed context paragraph per kind of primary fund, written offline (Briefs #19–#20; [ADR-0010](docs/adr/0010-precomputed-context-paragraph.md)) |
 | 5 Readiness | ✓ Done | JSON console logs, "Your data" deletion, public-surface and Production-surface tests, dependency audits, memory measured under load (Brief #21); this README, the architecture overview and the manual smoke checklist (Brief #22) |
-| 6 Joint VPS | Planned | Deployed beside FinGuard on one VPS behind the shared proxy, by FinGuard's V1–V3 briefs ([ADR-0005](docs/adr/0005-local-first-joint-vps-deployment.md), [contract](docs/vps-joint-deploy-contract.md)) |
+| 6 Joint VPS | In progress | Live beside FinGuard on one VPS behind the shared proxy since V2; V3 adds the CI deploy through Tailscale and Dokploy with live-SHA verification, backups and monitoring, by FinGuard's V1–V3 briefs ([ADR-0005](docs/adr/0005-local-first-joint-vps-deployment.md), [contract](docs/vps-joint-deploy-contract.md)) |
 
 ## Screenshots
 
