@@ -29,15 +29,24 @@ describe('recommendation reason texts', () => {
     }
   });
 
-  it('fills in parameters, percentages with two decimals and years as integers', () => {
+  it('fills in parameters, percentages without trailing zeros and years as integers', () => {
     expect(recommendationText('Eligible.RiskWithinProfile', { risk: '3', max: '4' })).toBe(
       'Risk level 3 of 5 is within your maximum of 4.',
     );
     expect(recommendationText('Ranked.EquityShareMatch', { share: '60', target: '60.0' })).toBe(
-      'About 60.00% in stocks, closest to your target of 60.00%.',
+      'About 60% in stocks, closest to your target of 60%.',
+    );
+    expect(recommendationText('Ranked.EquityShareMatch', { share: '40.00', target: '40' })).toBe(
+      'About 40% in stocks, closest to your target of 40%.',
     );
     expect(recommendationText('Ranked.LowCost', { expenseRatio: '0.07' })).toBe(
       'Expense ratio 0.07%.',
+    );
+    expect(recommendationText('Ranked.LowCost', { expenseRatio: '0.10' })).toBe(
+      'Expense ratio 0.1%.',
+    );
+    expect(recommendationText('Ranked.LowCost', { expenseRatio: '0.080' })).toBe(
+      'Expense ratio 0.08%.',
     );
     expect(
       recommendationText('Ineligible.HorizonTooShort', { minYears: '7', bandLowerBound: '6' }),
@@ -47,6 +56,21 @@ describe('recommendation reason texts', () => {
     ).toBe('Its target date is 9 years away, inside your horizon.');
     expect(recommendationText('Ranked.ShortlistFull')).toBe(
       'Eligible, but the shortlist already has five funds.',
+    );
+  });
+
+  it('words the risk distance by count', () => {
+    expect(recommendationText('Ranked.RiskDistance', { distance: '0' })).toBe(
+      'At your highest fund risk level.',
+    );
+    expect(recommendationText('Ranked.RiskDistance', { distance: '1' })).toBe(
+      '1 level below your highest fund risk level.',
+    );
+    expect(recommendationText('Ranked.RiskDistance', { distance: '3' })).toBe(
+      '3 levels below your highest fund risk level.',
+    );
+    expect(recommendationText('Ranked.RiskDistance', { distance: 'x' })).toBe(
+      UNKNOWN_RECOMMENDATION_TEXT,
     );
   });
 

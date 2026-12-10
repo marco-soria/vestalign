@@ -25,7 +25,7 @@ test('a Balanced 6-10 year profile gets VBIAX, the ordered shortlist, reasons, c
   const primary = page.getByRole('region', { name: 'Primary pick' });
   await expect(primary.getByRole('heading', { level: 3 })).toHaveText(cardTitle('VBIAX'));
   await expect(
-    primary.getByText(/^About 60\.00% in stocks, closest to your target of 60\.00%\.$/),
+    primary.getByText(/^About 60% in stocks, closest to your target of 60%\.$/),
   ).toBeVisible();
 
   const shortlist = page.getByRole('region', { name: 'Shortlist' });
