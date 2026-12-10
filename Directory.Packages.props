@@ -64,6 +64,9 @@
     <!-- Exact pin: frequent patch releases. 3.x is the current stable line; net10.0 target, no dependencies. -->
     <PackageVersion Include="Scalar.AspNetCore" Version="3.4.4" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(MicrosoftNet10Version)" />
+    <!-- Transitive pin: Microsoft.IdentityModel.Tokens 8.19.2 brings Microsoft.Bcl.Cryptography 10.0.2, affected by
+         GHSA-jhxf-6qff-p2jg (CVE-2026-128145, High, DoS through crafted JSON/CBOR; 10.0.0-10.0.15, fixed in 10.0.16). -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(MicrosoftNet10Version)" />
   </ItemGroup>
   <ItemGroup Label="Observability">
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />

@@ -3,6 +3,7 @@
 ## Prerequisites (Windows)
 - Docker Desktop, running (PostgreSQL for Aspire and for the integration tests).
 - .NET SDK from `global.json` (10.0.403, `rollForward: latestFeature`, Microsoft.Testing.Platform runner).
+  SDK 10.0.405 or later (runtime 10.0.16) is recommended because of CVE-2026-128145.
 - Node.js 24 LTS (`.node-version`).
 - pnpm through Corepack (`corepack enable`); from Brief #3 the version comes from `packageManager` in
   `src/frontend/vestalign-web/package.json`. Never npm, yarn or npx.
