@@ -118,7 +118,7 @@ describe('RecommendationPage', () => {
       'Share in stocks: 60%',
     ]);
     expect([...primary.querySelectorAll('.reasons li')].map(text)).toEqual([
-      'About 60.00% in stocks, closest to your target of 60.00%.',
+      'About 60% in stocks, closest to your target of 60%.',
       'Expense ratio 0.07%.',
     ]);
     expect(primary.querySelector('a[href="/catalog/TSTP"]')).not.toBeNull();

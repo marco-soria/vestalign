@@ -16,7 +16,7 @@ export const RECOMMENDATION_TEXT: Readonly<Record<string, string>> = {
     'Its target date is {yearsToTarget} years away, outside your horizon.',
   'Ranked.EquityShareMatch': 'About {share}% in stocks, closest to your target of {target}%.',
   'Ranked.LowCost': 'Expense ratio {expenseRatio}%.',
-  'Ranked.RiskDistance': '{distance} level(s) below your maximum risk.',
+  'Ranked.RiskDistance': '{distance} levels below your highest fund risk level.',
   'Ranked.Diversified': 'Broadly diversified.',
   'Ranked.Concentrated': 'Concentrated in one area, so it ranks after diversified funds.',
   'Ranked.CategoryAlreadyRepresented': 'Another fund of the same category is already listed.',
@@ -30,9 +30,15 @@ export const RECOMMENDATION_TEXT: Readonly<Record<string, string>> = {
   'Citation.SectionMissing': 'This section was not found in the prospectus.',
 };
 
+/** `Ranked.RiskDistance` for 0 and 1; larger distances use the template. */
+const RISK_DISTANCE_SINGULAR: Readonly<Record<string, string>> = {
+  '0': 'At your highest fund risk level.',
+  '1': '1 level below your highest fund risk level.',
+};
+
 export const UNKNOWN_RECOMMENDATION_TEXT = 'An additional rule applied to this fund.';
 
-/** How a parameter is shown: percentages with two decimals, years and levels as integers; others as sent. */
+/** How a parameter is shown: percentages as the fund card shows them (no trailing zeros), years and levels as integers; others as sent. */
 const PARAMETER_FORMAT: Readonly<Record<string, 'integer' | 'percent'>> = {
   risk: 'integer',
   max: 'integer',
@@ -59,7 +65,7 @@ const format = (name: string, value: string): string | undefined => {
   if (value.trim() === '' || !Number.isFinite(number)) {
     return undefined;
   }
-  return kind === 'percent' ? number.toFixed(2) : Math.trunc(number).toString();
+  return kind === 'percent' ? number.toString() : Math.trunc(number).toString();
 };
 
 export function recommendationText(
@@ -69,6 +75,12 @@ export function recommendationText(
   const template = Object.hasOwn(RECOMMENDATION_TEXT, code) ? RECOMMENDATION_TEXT[code] : undefined;
   if (template === undefined) {
     return UNKNOWN_RECOMMENDATION_TEXT;
+  }
+  if (code === 'Ranked.RiskDistance' && Object.hasOwn(parameters, 'distance')) {
+    const distance = format('distance', parameters['distance']);
+    if (distance !== undefined && Object.hasOwn(RISK_DISTANCE_SINGULAR, distance)) {
+      return RISK_DISTANCE_SINGULAR[distance];
+    }
   }
   let complete = true;
   const text = template.replace(PLACEHOLDER, (_, name: string) => {

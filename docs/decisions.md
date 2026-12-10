@@ -4,6 +4,21 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-10 (fix: clearer risk-distance and percentage wording in fund reasons)
+
+Branch `fix/reason-text-polish`, owner request after a video review of the live site. Web only.
+
+### Decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-414 | `Ranked.RiskDistance` reads "At your highest fund risk level." for 0, "1 level below your highest fund risk level." for 1 and "{n} levels below your highest fund risk level." otherwise (was "{n} level(s) below your maximum risk."). Percentages in reason texts (`share`, `target`, `expenseRatio`) are shown like the fund card, without trailing zeros (40%, 0.1%, 0.08%; were two decimals) | `core/recommendations/reason-text.ts` |
+
+### Results
+- `pnpm lint`: clean. `pnpm test`: 264 of 264 passed. `pnpm build`: succeeded. `pnpm e2e` (`-StartAspire -DevAuth`): 29 of 29 passed.
+
+### Next step
+Owner: push, open and merge the PR; check that the `deploy` job verifies the new SHA.
+
 ## Delta 2026-12-09 (fix: CVE-2026-128145 in .NET packages and the api base image)
 
 Branch `fix/cve-2026-128145`, owner request. CI's NuGet audit failed on GHSA-jhxf-6qff-p2jg (CVE-2026-128145, High,
