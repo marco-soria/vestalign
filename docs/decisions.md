@@ -4,6 +4,32 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-10 (chore: pace prospectus ingestion and document the VPS data bootstrap)
+
+Branch `chore/vps-data-bootstrap`, owner request after a video review of the live site: only VSCGX has a prospectus on
+the VPS, so citations and exploration are mostly empty.
+
+### Decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-415 | `scripts/ingest-prospectuses.ps1` gains `-PauseSeconds` (default 1, unchanged), `-PassThru` (one object per ticker: Ticker, Status, Pages, Sections, Warnings, Hash; without it a table for display) and `-SeedFile` (after the run, lists the ingested tickers whose hash prefix no longer matches any chunk id in the seed, or "none"). The fetch endpoint uses the `uploads` policy, a token bucket of 10 per minute per user: one-second pauses get 429 after the tenth call, so the VPS run uses `-PauseSeconds 7` | `scripts/ingest-prospectuses.test.ps1` with fakes and a synthetic seed |
+| VA-D-416 | `-Tickers` also accepts one comma-separated string: `pwsh <script> -Tickers VTI,VOO` passed `VTI,VOO` as a single ticker, so the documented commands fetched nothing | Found while writing the runbook |
+| VA-D-417 | `docs/runbooks/vps-deploy.md` gains "Data bootstrap after the first deploy": masked token prompt (never on the command line), the run, how to read 422, 429 and the excluded list, and seed regeneration in its own PR (VA-R-032) | |
+
+### Risks
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-048 | Open: production has one ingested prospectus (VSCGX) of 37. Until the owner runs the bootstrap, citations link to the source and exploration is mostly empty. Funds whose PDF changed after the 2026-12-07 seed stay out of exploration until the seed is regenerated; a `422 Prospectus.*` means Vanguard served no PDF to the VPS | Owner runs the runbook step after this PR and `fix/reason-text-polish` are deployed |
+
+### Results
+- `pwsh scripts/ingest-prospectuses.test.ps1`: all 13 checks passed.
+- `-WhatIf -Tickers VTI,VOO`: two POSTs listed, both through `pwsh -File` and in-process.
+- Seed `prospectus-embeddings-2026-12-07.json`: 37 tickers, one hash prefix each.
+
+### Next step
+Owner: merge both PRs, let both deploy, then run the runbook step "Data bootstrap after the first deploy" and paste
+the excluded list (VA-R-048).
+
 ## Delta 2026-12-10 (fix: clearer risk-distance and percentage wording in fund reasons)
 
 Branch `fix/reason-text-polish`, owner request after a video review of the live site. Web only.

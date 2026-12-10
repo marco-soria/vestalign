@@ -32,6 +32,34 @@ Configuration (environment `production`; no values in the repository): secrets `
 
 To move the verification script, change the pinned `ref` of the `marcosoria-infra` checkout in `images.yml` in a PR.
 
+## Data bootstrap after the first deploy
+A new database has the catalog and the embeddings seed (both imported at startup) but no prospectuses: citations read
+"not loaded yet" and exploration finds nothing. Ingest them once, by hand, after the first deploy has been verified
+(VA-R-048):
+
+1. Copy your admin bearer token (an account with the `Catalog.Admin` role, for example from the browser's network tab).
+   Do not paste it on the command line: the PowerShell history would keep it.
+2. From the repository root:
+   ```powershell
+   $t = Read-Host -MaskInput 'Admin bearer token'
+   pwsh scripts/ingest-prospectuses.ps1 -BaseUrl https://vestalign.marcosoria.dev -Token $t `
+     -PauseSeconds 7 -SeedFile samples/embeddings/prospectus-embeddings-2026-12-07.json
+   Remove-Variable t
+   ```
+   The fetch endpoint uses the `uploads` rate limit (10 per minute per user), so `-PauseSeconds 7` keeps the run under
+   the limit; it takes about five minutes for 37 funds. Use the newest seed file in `samples/embeddings/`. The script
+   prints a table (ticker, status, pages, sections, warnings, hash) and never prints the token.
+3. Read the result:
+   - `Created`, `Unchanged` or `Reinstated` rows are done. A rerun is safe: an unchanged PDF answers `Unchanged`.
+   - A `422 Prospectus.*` row means Vanguard did not serve a PDF to the VPS. List those tickers and stop; do not retry
+     in a loop. Citations for them link to the source instead.
+   - A `429 RateLimit.Exceeded` row: wait a minute and rerun with `-Tickers` for those funds only.
+   - The last lines list the funds "Excluded from exploration (PDF changed since the seed)", or `none`. Their vectors
+     no longer match the stored document, so similar-fund and risk-topic exploration skips them. Citations still work.
+4. If any fund is excluded, regenerate the seed locally after ingesting the same PDFs (VA-R-032;
+   `docs/dev-environment.md`, "Regenerate the embeddings seed") and ship it in its own PR. The deploy imports the new
+   seed at startup; no rerun on the VPS is needed while the PDFs stay the same.
+
 ## Roll back
 Rollback is by full SHA in Dokploy, never by editing the workflow:
 1. Find the last good full SHA (an earlier green `deploy` receipt, or the GHCR full-SHA tags).
