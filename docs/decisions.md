@@ -4,6 +4,48 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-09 (Brief #23 execution: Phase 6 close-out)
+
+Branch `docs/phase-6-closeout`. Docs only. Phase 6 is Done for VestAlign. V3 is closed for both apps by FinGuard's
+planning (FinGuard D-510..D-513; INF delta in `marcosoria-infra`); this delta records VestAlign's own view of it.
+The tag and the v1.0.0 release wait for the videos.
+
+### Decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-402 | VestAlign runs on the VPS deployed from `main` by CI. `images.yml` run 48426010621 built, smoke-tested and pushed `9e022e0c99dec877bbf2b415140ebe81691b5877`; its `deploy` job reached Dokploy through Tailscale and `verify-release.ps1` passed 8/8 (HTTP 301, certificate, web and api version = SHA, health, alive, anonymous 401, CSP). Dokploy deploys `IMAGE_TAG=main`; rollback by full SHA (proven on FinGuard; same procedure, `docs/runbooks/vps-deploy.md`) | Run 48426010621 job log; FinGuard D-510..D-513 |
+| VA-D-403 | Backups: daily dump of the `vestalign` database to R2 `ms-prod-backups` with a 7-day lock; freshness check 3/3; restore proven into `vestalign_verify` (tables present) | INF delta; FinGuard D-510..D-513. Count comparison open (VA-R-042) |
+| VA-D-404 | Uptime: UptimeRobot checks `https://vestalign.marcosoria.dev/health` every 5 minutes; green on 2026-12-09 (smoke V7) | INF delta; DOWN/UP test alerts open (VA-R-043) |
+| VA-D-405 | VA-AR-002 verified: FinGuard R-74 is closed, a 9.0 MB prospectus upload went through Traefik in 1.96 s; an 11 MB upload returns 413 ProblemDetails from the api (smoke V4) | FinGuard R-74; owner, 2026-12-09 |
+| VA-D-406 | Manual smoke VPS V1–V8: all passed, run by the owner on 2026-12-09 against `9e022e0c…` (V1 and V5 also machine-checked by run 48426010621). V6 notes the open count comparison | `docs/testing/manual-smoke.md` |
+| VA-D-407 | Contract: header note "v5, final for Phase 6"; VestAlign status "after V3". Rows 1–11 and 13–16 Met, each naming its VPS evidence (run 48426010621, smoke V2, V3, V4, V7, V8, FinGuard R-74); row 11 is Met because image properties are build-time facts and row 16 guarantees the deployed digest is the smoke-tested one. Row 12 Partly: no `docker stats` on the VPS yet, the load figures are local (Brief #21) | `docs/vps-joint-deploy-contract.md` |
+| VA-D-408 | The real `TRUSTED_PROXY_CIDR` lives in Dokploy by design and is never recorded in the repository; the proof of contract row 7 is behavioural (smoke V3) | Owner decision |
+| VA-D-409 | README: Phase 6 Done with the runbook link, the live-demo line, a Deployment section linking `docs/runbooks/vps-deploy.md` and the public `marcosoria-infra` repository, the Videos line commented out until the links exist. Baseline: Phase 6 Done, verified facts rechecked 2026-12-09. Release notes draft `.github/release-notes/v1.0.0.md` with `## Videos` TODO; no tag, no release | |
+
+### Risks
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-016 | Closed. Two machines got separate rate-limit partitions behind Traefik and `web` (smoke V3, owner, 2026-12-09): the api trusts forwarded headers only through the configured path. The `TRUSTED_PROXY_CIDR` value stays in Dokploy (VA-D-408) | Supersedes the open VA-R-016 |
+| VA-R-042 | Open: the restore drill compares tables only; the row-count comparison between `vestalign` and `vestalign_verify` is not done yet | Tracked in `marcosoria-infra` `docs/operating-state.md` |
+| VA-R-043 | Open: UptimeRobot DOWN/UP test alerts have not been triggered, so alert delivery is unproven | Same |
+| VA-R-044 | Open: credentials expire 2027-12-09 (reminder 2027-11-09) | Same |
+| VA-R-045 | Open: memory on the VPS not measured (contract row 12 Partly); no `mem_limit` set | Measure with `docker stats` on the VPS |
+
+### Results
+- Machine evidence read with `gh` (read-only): run 48426010621 for `9e022e0c…`, jobs `images` and `deploy` green,
+  "Compose smoke passed", `RESULT: PASS (8/8)`.
+- Secret scan over the changed files (IPv4, GUIDs, token and key patterns): no match.
+- Local links in the changed files resolve, except three pre-existing FinGuard links in the copied contract text
+  above the line (`adr/0022…`, `adr/0023…`, `phase-6-handover.md`), which VestAlign does not edit.
+- No code changed; nothing started (`-Snapshot` showed nothing running).
+
+### Open questions
+None.
+
+### Next step
+Owner: push, open and merge the PR. Then record the two videos on the VPS; a later docs PR fills `## Videos`, the
+README Videos line, and creates the `v1.0.0` tag and release.
+
 ## Delta 2026-12-09 (V3 Part A3: CI deploy to the VPS)
 
 Branch `feat/vps-deploy`. Brief `docs/briefs/brief-v3-ci-deploy-backups-monitoring.md`, Part A3, with the owner's
