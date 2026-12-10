@@ -36,8 +36,22 @@ deleted through "Your data" (`DELETE /api/v1/me`). Never upload a real prospectu
   - `/health` and `/alive` through `web` answer 200 (C3). Only `web` publishes a host port, and only through
     `compose.local.yml` (C5).
 - **After the fix, owner re-check:** L6 and L10 passed by hand in light and dark themes.
-- **VPS V1–V8:** pending. They run during the coordinated VPS deployment, which is driven from the FinGuard
-  repository.
+- **VPS V1–V8, 2026-12-09: all passed, owner-run** on `https://vestalign.marcosoria.dev` with `main` at
+  `9e022e0c99dec877bbf2b415140ebe81691b5877` deployed by CI.
+  - Machine evidence: `images.yml` run 48426010621, `deploy` job, `verify-release.ps1` **PASS (8/8)**: HTTP 301 to
+    HTTPS, valid certificate, `/version.json` and `/api/v1/version` equal the SHA, `/health` and `/alive` 200,
+    anonymous API call 401, CSP header present (V1, V5).
+  - V1: also checked by the owner in the browser (certificate, redirect, security headers and CSP).
+  - V2: Entra External ID sign-in on the real URL returns to the app without an AADSTS error.
+  - V3: two machines got separate rate-limit partitions behind both proxies (Traefik, then `web`).
+  - V4: an 11 MB upload as `admin` returns 413 ProblemDetails from the api. FinGuard R-74: a 9.0 MB prospectus
+    upload went through Traefik in 1.96 s (VA-AR-002).
+  - V5: see the 8/8 receipt above.
+  - V6: daily dump of the `vestalign` database to off-site storage with a 7-day lock, freshness check 3/3; restore
+    proven into `vestalign_verify` (tables present). **Still open:** the row-count comparison of the restore drill
+    (FinGuard D-510..D-513, INF delta in `marcosoria-infra`).
+  - V7: UptimeRobot checks `/health` through the public hostname every 5 minutes; green.
+  - V8: api logs on the VPS are JSON lines only, with no answers, scores, narrative or excerpt text.
 
 ## Local (Aspire)
 
