@@ -4,6 +4,38 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-09 (fix: CVE-2026-128145 in .NET packages and the api base image)
+
+Branch `fix/cve-2026-128145`, owner request. CI's NuGet audit failed on GHSA-jhxf-6qff-p2jg (CVE-2026-128145, High,
+DoS through crafted JSON/CBOR), published 2026-12-09. Affected: `Microsoft.Bcl.Cryptography`, `System.Text.Json` and
+`System.Formats.Cbor` 10.0.0–10.0.15 and the .NET runtime 10.0.0–10.0.15; fixed in 10.0.16 (.NET 10.0.16, released
+2026-12-08, SDK 10.0.405).
+
+### Decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-410 | Transitive pin `Microsoft.Bcl.Cryptography` = `$(MicrosoftNet10Version)` (10.0.16) in `Directory.Packages.props`, with a comment naming the advisory. It came in as 10.0.2 through `Microsoft.IdentityModel.Tokens` 8.19.2 in `VestAlign.Api`, `VestAlign.Api.IntegrationTests` and `VestAlign.ArchitectureTests`; all three now resolve 10.0.16 | GHSA-jhxf-6qff-p2jg |
+| VA-D-411 | `System.Text.Json` and `System.Formats.Cbor` resolve as packages in no project (`project.assets.json`): they come from the shared framework, so the runtime that runs the code decides | |
+| VA-D-412 | Api base image `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra` moves from `sha256:34effe1d…` (runtime 10.0.15, affected) to `sha256:ec3eec86…` (runtime 10.0.16), tag kept beside the digest. Checked on both index digests (`DOTNET_VERSION`, `ASPNET_VERSION`) and on the built `vestalign-api:smoke` (`docker image inspect`: 10.0.16) | `VestAlign.Api.csproj` |
+| VA-D-413 | `global.json` stays at 10.0.403 with `rollForward: latestFeature`: CI already installs SDK 10.0.405 (runtime 10.0.16), and FinGuard shares this machine's toolchain (VA-R-008). `docs/dev-environment.md` recommends SDK 10.0.405 or later. The owner installs it; no machine-wide install by the agent | Owner decision |
+
+### Risks
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-046 | Closed: local tests re-run on runtime 10.0.16, all green (SDK 10.0.405 from the standalone installer; `dotnet --version` 10.0.405 in the repo; build 0 warnings; 1014 of 1014 passed). The first run of this fix was on SDK 10.0.403 with runtime 10.0.14; CI (SDK 10.0.405, runtime 10.0.16) and the new api image (runtime 10.0.16) were patched throughout | Owner installed SDK 10.0.405 on 2026-12-09 |
+| VA-R-047 | Open: the VPS runs the old api image (runtime 10.0.15) until this PR is merged and the CI deploy verifies the new SHA | Merge, then check the `deploy` job receipt |
+
+### Results
+- `dotnet list VestAlign.slnx package --vulnerable --include-transitive`: no vulnerable packages in any project (JSON
+  form as CI: `problems` null, 0 vulnerable).
+- `dotnet format --verify-no-changes`: clean. `dotnet build -c Release`: 0 warnings, 0 errors.
+- `dotnet test` (all backend): 1014 of 1014 passed (761 unit, 222 integration, 14 architecture, 17 AppHost) on runtime
+  10.0.14.
+- `scripts/compose-smoke.ps1`: 22 PASS, "Compose smoke passed", stack down.
+
+### Next step
+Owner: push, open and merge the PR; check that the `deploy` job verifies the new SHA (VA-R-047).
+
 ## Delta 2026-12-09 (Brief #23 execution: Phase 6 close-out)
 
 Branch `docs/phase-6-closeout`. Docs only. Phase 6 is Done for VestAlign. V3 is closed for both apps by FinGuard's
