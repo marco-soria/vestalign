@@ -268,12 +268,12 @@ four to five weeks.
 | 3b Semantic exploration | #17 offline chunk-embedding tool + seed import · #18 similar instruments + risk topics | Done (ADR-0009) |
 | 4 Narrative | #19 template narrator · #20 precomputed context paragraph | Done (ADR-0010) |
 | 5 Readiness | #21 hardening, data deletion, JSON logs, memory, status table rows 1–16 · #22 README, architecture overview, manual smoke, close-out | Done |
-| 6 Joint VPS | FinGuard's V1–V3 briefs (shared proxy, database bootstrap, deployment); VestAlign's part is configuration only | Planned |
+| 6 Joint VPS | FinGuard's V1–V3 briefs (shared proxy, database bootstrap, deployment); VestAlign's part is configuration only · V3 Part A3 CI deploy · #23 close-out | Done (live, VPS smoke V1–V8 passed 2026-12-09) |
 
 Cut order if time runs short: nothing left to cut (the context paragraph shipped with #20, the risk-topic explorer with
 #18).
 
-## 8. Verified facts (2026-12-05, rechecked against the repository 2026-12-08)
+## 8. Verified facts (2026-12-05, rechecked against the repository 2026-12-09)
 
 | Area | Finding | Source |
 | --- | --- | --- |

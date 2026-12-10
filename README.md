@@ -8,10 +8,9 @@ primary pick, a ranked shortlist, the reasons, citations from the summary prospe
 > advice and is not affiliated with or endorsed by The Vanguard Group. Fund data is a snapshot of public information
 > and may be out of date.
 
-Live demo: [vestalign.marcosoria.dev](https://vestalign.marcosoria.dev) (VPS, deployed from `main` by CI;
-[VPS deploy runbook](docs/runbooks/vps-deploy.md)).
+Live demo: https://vestalign.marcosoria.dev (VPS, deployed from main by CI)
 
-**Videos:** recorded on the VPS after the joint deployment with FinGuard.
+<!-- Videos: Product demo · Technical deep dive -->
 
 ## Status
 
@@ -24,7 +23,7 @@ Live demo: [vestalign.marcosoria.dev](https://vestalign.marcosoria.dev) (VPS, de
 | 3b Semantic exploration | ✓ Done | Offline embeddings shipped as a seed and imported into pgvector; similar funds and risk topics among the eligible funds (Briefs #17–#18; [ADR-0009](docs/adr/0009-semantic-exploration-pgvector-offline-embeddings.md)) |
 | 4 Narrative | ✓ Done | Template narrative on every recommendation and one reviewed context paragraph per kind of primary fund, written offline (Briefs #19–#20; [ADR-0010](docs/adr/0010-precomputed-context-paragraph.md)) |
 | 5 Readiness | ✓ Done | JSON console logs, "Your data" deletion, public-surface and Production-surface tests, dependency audits, memory measured under load (Brief #21); this README, the architecture overview and the manual smoke checklist (Brief #22) |
-| 6 Joint VPS | In progress | Live beside FinGuard on one VPS behind the shared proxy since V2; V3 adds the CI deploy through Tailscale and Dokploy with live-SHA verification, backups and monitoring, by FinGuard's V1–V3 briefs ([ADR-0005](docs/adr/0005-local-first-joint-vps-deployment.md), [contract](docs/vps-joint-deploy-contract.md)) |
+| 6 Joint VPS | ✓ Done | Live beside FinGuard on one VPS behind the shared proxy; CI deploy through Tailscale and Dokploy with live-SHA verification, backups and monitoring, by FinGuard's V1–V3 briefs; VPS smoke V1–V8 passed (Brief #23; [VPS deploy runbook](docs/runbooks/vps-deploy.md), [ADR-0005](docs/adr/0005-local-first-joint-vps-deployment.md), [contract](docs/vps-joint-deploy-contract.md)) |
 
 ## Screenshots
 
@@ -212,6 +211,17 @@ CI runs format, build, all backend tests, dependency audits, lint, Vitest, the f
 on every pull request. After CI passes on `main`, `images.yml` builds both images once with the commit SHA, smoke-tests
 those exact images and only then pushes them to GHCR by full SHA and `main`. `/version.json` (web) and
 `GET /api/v1/version` (api) return the SHA, so a deploy can prove which commit is live. Details: [CI/CD](docs/ci-cd.md).
+
+## Deployment
+
+VestAlign runs on one VPS beside FinGuard, behind the shared Traefik proxy (Dokploy) with its own `vestalign` database
+on the shared PostgreSQL 18 + pgvector server. Each image is built once, smoke-tested and only then published to GHCR;
+the `deploy` job in `images.yml` then reaches Dokploy through Tailscale, redeploys the Compose app (`IMAGE_TAG=main`)
+and verifies the release on the public URL (redirect, certificate, both version endpoints equal the SHA, health,
+alive, anonymous 401, CSP). Rollback is by full SHA in Dokploy. The `vestalign` database is dumped daily to off-site
+storage with a 7-day lock and a freshness check, and an uptime monitor checks `/health` every 5 minutes. Procedure:
+[VPS deploy runbook](docs/runbooks/vps-deploy.md); the shared server, backup, restore and monitoring runbooks live in
+[`marcosoria-infra`](https://github.com/marco-soria/marcosoria-infra).
 
 ## Quality
 
