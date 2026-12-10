@@ -124,6 +124,7 @@ the SHA-256, page count, source and the N-1A sections, never the PDF. Ingesting 
 pwsh scripts/dev-session.ps1 -StartAspire -DevAuth
 pwsh scripts/ingest-prospectuses.ps1 -WhatIf                     # lists the calls, sends nothing
 pwsh scripts/ingest-prospectuses.ps1 -Tickers VTI,VBIAX,VMFXX    # one call per ticker, one second apart
+pwsh scripts/ingest-prospectuses.test.ps1                        # checks the script with fakes, sends nothing
 pwsh scripts/dev-session.ps1 -Stop
 ```
 
