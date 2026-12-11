@@ -4,6 +4,25 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-10 (docs: record the VPS data bootstrap result)
+
+Branch `docs/vps-data-bootstrap-result`. The owner ran the runbook step "Data bootstrap after the first deploy" against
+`https://vestalign.marcosoria.dev` after #38 and #39 were deployed (`-PauseSeconds 7`, `-SeedFile
+samples/embeddings/prospectus-embeddings-2026-12-07.json`).
+
+### Decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-418 | Production prospectuses bootstrapped: 37 of 37, 36 `Created` and VSCGX `Unchanged`; no 422 and no 429 rows, no warnings. 35 documents have 11 sections; VMFXX and VUSXX have 10 (money market funds have no `PortfolioTurnover`, as in VA-D-290). Every hash prefix matches the 2026-12-07 seed (checked by the script and by hand), so the excluded list is "none" and no seed regeneration is needed | Owner run, output pasted in the session |
+
+### Risks
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-048 | Closed: every fund has its prospectus on the VPS and all 37 count for exploration (VA-D-418) | |
+
+### Next step
+Owner: open a recommendation on the live site and check the prospectus excerpts and the exploration lists.
+
 ## Delta 2026-12-10 (chore: pace prospectus ingestion and document the VPS data bootstrap)
 
 Branch `chore/vps-data-bootstrap`, owner request after a video review of the live site: only VSCGX has a prospectus on
