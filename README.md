@@ -10,7 +10,7 @@ primary pick, a ranked shortlist, the reasons, citations from the summary prospe
 
 Live demo: https://vestalign.marcosoria.dev (VPS, deployed from main by CI)
 
-<!-- Videos: Product demo · Technical deep dive -->
+Videos: [Product demo (90 s)](https://youtu.be/OB9nx-ZX1_0) · [Technical deep dive (4 min)](https://youtu.be/dGdyZHDIb6I)
 
 ## Status
 
