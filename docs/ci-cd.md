@@ -30,7 +30,8 @@ line is one deletion plus one addition, so appending passes and any edit or remo
 
 Dependabot (`.github/dependabot.yml`) opens monthly grouped minor and patch updates for NuGet and GitHub Actions;
 majors are adopted in dedicated briefs. The `npm` (pnpm) and `docker` (web Dockerfile base images) ecosystems cover the
-web app. `Aspire.*` is ignored until the coordinated Aspire bump (VA-R-008).
+web app. Aspire packages are updated like the others; the Aspire CLI is shared with FinGuard, so an Aspire update
+moves both repositories and the CLI together (`docs/dev-environment.md`).
 
 Lint workflow files locally with the pinned actionlint image (no npx, no pnpm dlx), from the repo root in PowerShell:
 ```powershell

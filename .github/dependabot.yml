@@ -16,9 +16,6 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-      # Aspire stays at 17.0.0, like FinGuard and the one Aspire CLI they share (VA-R-008, closed in Brief #21). A later
-      # move is coordinated by FinGuard; remove this rule in that brief.
-      - dependency-name: "Aspire.*"
 
   - package-ecosystem: github-actions
     directory: /

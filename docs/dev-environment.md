@@ -8,11 +8,11 @@
 - pnpm through Corepack (`corepack enable`); from Brief #3 the version comes from `packageManager` in
   `src/frontend/vestalign-web/package.json`. Never npm, yarn or npx.
 - Aspire CLI as a .NET global tool, at the AppHost's Aspire version (`AspireVersion` in `Directory.Packages.props`,
-  17.0.0 today). It must be the only Aspire CLI on the machine, and it is shared with FinGuard: both repositories move
+  17.0.1 today). It must be the only Aspire CLI on the machine, and it is shared with FinGuard: both repositories move
   to a new Aspire version together. Do not use `aspire update --self`: it is for the script and native installs, not
   for a .NET tool:
   ```powershell
-  dotnet tool install -g Aspire.Cli --version 17.0.0   # first install
+  dotnet tool install -g Aspire.Cli --version 17.0.1   # first install
   dotnet tool update  -g Aspire.Cli --version <new>    # when AspireVersion changes (both repos)
   aspire --version
   aspire doctor                                        # environment check

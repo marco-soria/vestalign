@@ -4,6 +4,40 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-13 (chore: update Aspire to 17.0.1)
+
+Branch `chore/aspire-17-0-1`, owner request. Aspire 17.0.1 (patch, released 2026-12-04), the coordinated move with
+FinGuard (same bump today) and the shared Aspire CLI, which the owner updated to 17.0.1 (`aspire --version`
+17.0.1+81f56a6b). Preflight: no `Aspire.AppHost.Sdk` (the AppHost uses `Microsoft.NET.Sdk` with
+`AspireUseCliBundle`), no underscore-prefixed MTP workaround property in any project, props, targets or `global.json`.
+
+### Decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-426 | `AspireVersion` moves from 17.0.0 to 17.0.1 (`Aspire.Hosting.AppHost`, `.Dotnet`, `.PostgreSQL`, `.JavaScript`, `.Docker`, `.Testing`). `AspireNpgsqlEfVersion` (already 17.0.1) is folded into `AspireVersion`. All seven are stable 17.0.1 on nuget.org (flat container index, 2026-12-13) | Owner approval of the plan |
+| VA-D-427 | `CommunityToolkit.Aspire.Hosting.Ollama` stays on stable 17.0.0, pinned literally instead of `$(AspireVersion)`: 17.0.1 exists only as beta (`17.0.1-beta.1093`, `-beta.1137`); 17.0.0 needs Aspire.Hosting >= 17.0.0, so it runs on 17.0.1. Back to `AspireVersion` when a stable 17.0.1 or later ships | Owner: no beta packages |
+| VA-D-428 | The `Aspire.*` ignore rule leaves `.github/dependabot.yml`; Aspire updates arrive in the monthly NuGet group. `docs/ci-cd.md` says an Aspire update moves both repositories and the shared CLI together; `docs/dev-environment.md` names 17.0.1 | Removal planned in the rule's own comment |
+
+### Risks
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-008 | Done: VestAlign, FinGuard and the shared Aspire CLI move to 17.0.1 together (VA-D-426) | Owner, 2026-12-13 |
+| VA-R-050 | Open: a monthly Dependabot group can now propose an Aspire version the shared CLI does not have yet; such a PR waits until FinGuard and the CLI move too | Check the CLI version before merging an Aspire bump |
+
+### Results
+- `dotnet list VestAlign.slnx package --include-transitive`: every `Aspire.*` package resolves to 17.0.1;
+  `CommunityToolkit.Aspire.Hosting.Ollama` 17.0.0. `--vulnerable`: no vulnerable packages.
+- `dotnet format VestAlign.slnx --verify-no-changes`: clean. `dotnet build -c Release`: 0 warnings, 0 errors.
+- `dotnet test --solution VestAlign.slnx -c Release`: 1014 of 1014 passed, 0 failed.
+- `dev-session.ps1 -StartAspire`: `/health` 200, `/alive` 200; then `-Stop`.
+- `scripts/compose-publish.ps1` with Aspire CLI 17.0.1: `deploy/compose/docker-compose.yaml` is byte-identical to the
+  17.0.0 output (no changes; the infra repo's `apps/vestalign` compose and check-drift are unaffected).
+- `scripts/compose-smoke.ps1 -Sha <HEAD>` (as CI): both images built, every check PASS, "Compose smoke passed".
+- Decisions guard: `git diff --numstat main...HEAD -- docs/decisions.md` shows 0 deletions.
+
+### Next step
+Owner: push, open and merge the PR together with FinGuard's 17.0.1 bump.
+
 ## Delta 2026-12-13 (docs: add the video links and finish the v1.0.0 release notes)
 
 Branch `docs/video-links`, owner request. Docs only; nothing started (`-Snapshot` showed nothing running).
