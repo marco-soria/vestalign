@@ -11,8 +11,8 @@ Branch `docs/video-links`, owner request. Docs only; nothing started (`-Snapshot
 ### Decisions
 | ID | Decision | Notes |
 | --- | --- | --- |
-| VA-D-423 | Both videos are published on YouTube: product demo (90 s) and technical deep dive (4 min) | Owner, 2026-12-13 |
-| VA-D-424 | Links recorded: the README Videos line under "Live demo" (titles only, no durations) replaces the commented placeholder (VA-D-409), and `## Videos` in `.github/release-notes/v1.0.0.md` lists both with one sentence each | |
+| VA-D-423 | Both videos are published on YouTube: product demo and technical deep dive | Owner, 2026-12-13 |
+| VA-D-424 | Links recorded: the README Videos line under "Live demo" replaces the commented placeholder (VA-D-409), and `## Videos` in `.github/release-notes/v1.0.0.md` lists both with one sentence each | |
 | VA-D-425 | Release notes final: "draft" removed; a "Changes since the draft (#37–#41)" section (CVE-2026-128145 and .NET 10.0.16 servicing in packages and the api base image, paced prospectus bootstrap 37 of 37 with the seed matched, reason-text polish); open items from VA-R-042..VA-R-045. The `v1.0.0` tag and GitHub release are pending the owner | Supersedes the "draft" status of VA-D-409 |
 
 ### Risks
