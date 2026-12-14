@@ -4,6 +4,32 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-13 (docs: add the video links and finish the v1.0.0 release notes)
+
+Branch `docs/video-links`, owner request. Docs only; nothing started (`-Snapshot` showed nothing running).
+
+### Decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-423 | Both videos are published on YouTube: product demo (90 s) and technical deep dive (4 min) | Owner, 2026-12-13 |
+| VA-D-424 | Links recorded: the README Videos line under "Live demo" replaces the commented placeholder (VA-D-409), and `## Videos` in `.github/release-notes/v1.0.0.md` lists both with one sentence each | |
+| VA-D-425 | Release notes final: "draft" removed; a "Changes since the draft (#37–#41)" section (CVE-2026-128145 and .NET 10.0.16 servicing in packages and the api base image, paced prospectus bootstrap 37 of 37 with the seed matched, reason-text polish); open items from VA-R-042..VA-R-045 and VA-R-047. The `v1.0.0` tag and GitHub release are pending the owner | Supersedes the "draft" status of VA-D-409 |
+
+### Risks
+| ID | Risk | Notes |
+| --- | --- | --- |
+| VA-R-049 | Open: the README Quality table says 263 Vitest tests, but VA-D-414 (#38) records 264. The release notes keep the README counts; the README needs a recount | Backend 1014 (761 + 222 + 14 + 17) matches VA-D-422's run |
+
+### Results
+- Both README links resolve: `youtu.be` redirects to `youtube.com/watch` with HTTP 200, and YouTube oEmbed returns
+  each video's title.
+- Secret scan over the added lines (IPv4, GUIDs, token and key patterns): no match.
+- Decisions guard: `git diff --numstat main...HEAD -- docs/decisions.md` shows 0 deletions.
+
+### Next step
+Owner: push, open and merge the PR, then create the `v1.0.0` tag and the GitHub release from
+`.github/release-notes/v1.0.0.md`.
+
 ## Delta 2026-12-13 (fix: apply the December 2026 .NET servicing release (10.0.16))
 
 Branch `fix/december-2026-security-update`, owner request. .NET 10.0.16 (2026-12-08, security release; SDK 10.0.405 in
