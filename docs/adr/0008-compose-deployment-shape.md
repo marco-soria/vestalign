@@ -71,3 +71,8 @@ it runs locally with Aspire and on the VPS with Compose.
 - **Baking the runtime config into the image**: one image per environment and ids in the registry.
 - **Appending to `X-Forwarded-For` in nginx**: with `ForwardLimit = 1` the Api would see the shared proxy's address for
   every visitor and the anonymous limit would become global.
+
+## Amendments
+- 2026-12-13 — VA-D-420: the tag kept beside the `ContainerBaseImage` digest names the exact servicing release
+  (`aspnet:10.0.16-noble-chiseled-extra`), not the moving `10.0` tag, so the pinned runtime is readable from the
+  project file. Same image family, still pinned by multi-arch index digest.
