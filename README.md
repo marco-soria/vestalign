@@ -10,7 +10,7 @@ primary pick, a ranked shortlist, the reasons, citations from the summary prospe
 
 Live demo: https://vestalign.marcosoria.dev (VPS, deployed from main by CI)
 
-Videos: [Product demo (90 s)](https://youtu.be/OB9nx-ZX1_0) · [Technical deep dive (4 min)](https://youtu.be/dGdyZHDIb6I)
+Videos: [Product demo](https://youtu.be/OB9nx-ZX1_0) · [Technical deep dive](https://youtu.be/dGdyZHDIb6I)
 
 ## Status
 
@@ -231,10 +231,10 @@ storage with a 7-day lock and a freshness check, and an uptime monitor checks `/
 | Backend integration (Testcontainers PostgreSQL, Docker required) | `dotnet test --project tests/VestAlign.Api.IntegrationTests` | 222 |
 | Architecture | `dotnet test --project tests/VestAlign.ArchitectureTests` | 14 |
 | AppHost (publish model, nothing starts) | `dotnet test --project tests/VestAlign.AppHost.Tests` | 17 |
-| Frontend (Vitest) | `pnpm test` in `src/frontend/vestalign-web` | 263 |
+| Frontend (Vitest) | `pnpm test` in `src/frontend/vestalign-web` | 264 |
 | End to end (Playwright, against `-StartAspire -DevAuth`) | `$env:E2E_BASE_URL = 'http://localhost:4200'; pnpm e2e` | 29 |
 
-Counts as of Brief #22 (2026-12-08); the E2E count excludes the README screenshot spec (`@screenshots`). Guards:
+Counts as of 2026-12-13; the E2E count excludes the README screenshot spec (`@screenshots`). Guards:
 architecture tests for the layer rules, banned APIs (`DateTime.UtcNow` and others) through
 `src/backend/BannedSymbols.txt`, a public-surface test over every endpoint, a Production-surface test (no API docs,
 no `/dev/token`), a log-privacy test, NuGet and pnpm audits in CI, and the Compose smoke on every pull request.

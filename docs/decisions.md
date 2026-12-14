@@ -12,13 +12,14 @@ Branch `docs/video-links`, owner request. Docs only; nothing started (`-Snapshot
 | ID | Decision | Notes |
 | --- | --- | --- |
 | VA-D-423 | Both videos are published on YouTube: product demo (90 s) and technical deep dive (4 min) | Owner, 2026-12-13 |
-| VA-D-424 | Links recorded: the README Videos line under "Live demo" replaces the commented placeholder (VA-D-409), and `## Videos` in `.github/release-notes/v1.0.0.md` lists both with one sentence each | |
-| VA-D-425 | Release notes final: "draft" removed; a "Changes since the draft (#37–#41)" section (CVE-2026-128145 and .NET 10.0.16 servicing in packages and the api base image, paced prospectus bootstrap 37 of 37 with the seed matched, reason-text polish); open items from VA-R-042..VA-R-045 and VA-R-047. The `v1.0.0` tag and GitHub release are pending the owner | Supersedes the "draft" status of VA-D-409 |
+| VA-D-424 | Links recorded: the README Videos line under "Live demo" (titles only, no durations) replaces the commented placeholder (VA-D-409), and `## Videos` in `.github/release-notes/v1.0.0.md` lists both with one sentence each | |
+| VA-D-425 | Release notes final: "draft" removed; a "Changes since the draft (#37–#41)" section (CVE-2026-128145 and .NET 10.0.16 servicing in packages and the api base image, paced prospectus bootstrap 37 of 37 with the seed matched, reason-text polish); open items from VA-R-042..VA-R-045. The `v1.0.0` tag and GitHub release are pending the owner | Supersedes the "draft" status of VA-D-409 |
 
 ### Risks
 | ID | Risk | Notes |
 | --- | --- | --- |
-| VA-R-049 | Open: the README Quality table says 263 Vitest tests, but VA-D-414 (#38) records 264. The release notes keep the README counts; the README needs a recount | Backend 1014 (761 + 222 + 14 + 17) matches VA-D-422's run |
+| VA-R-047 | Closed: `images.yml` run 49185805712 deployed `4d6ae09` (#41, api image on runtime 10.0.16) and its `deploy` job verified the live release, `RESULT: PASS (8/8)` | Read with `gh` (read-only), 2026-12-13 |
+| VA-R-049 | Closed: the README Quality table said 263 Vitest tests, stale since #38 (VA-D-414: 264). `pnpm test` recounted 264 of 264 passed; README and release notes now say 264, "Counts as of 2026-12-13". Backend 1014 (761 + 222 + 14 + 17) matches VA-D-422's run; E2E 29 matches VA-D-414 | Found and fixed in this branch |
 
 ### Results
 - Both README links resolve: `youtu.be` redirects to `youtube.com/watch` with HTTP 200, and YouTube oEmbed returns
