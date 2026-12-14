@@ -2,8 +2,7 @@
 
 ## Prerequisites (Windows)
 - Docker Desktop, running (PostgreSQL for Aspire and for the integration tests).
-- .NET SDK from `global.json` (10.0.403, `rollForward: latestFeature`, Microsoft.Testing.Platform runner).
-  SDK 10.0.405 or later (runtime 10.0.16) is recommended because of CVE-2026-128145.
+- .NET SDK from `global.json` (10.0.405, runtime 10.0.16; `rollForward: latestFeature`, Microsoft.Testing.Platform runner).
   Install the .NET 10 SDK with the standalone installer, because Visual Studio updates can remove the SDK it manages.
 - Node.js 24 LTS (`.node-version`).
 - pnpm through Corepack (`corepack enable`); from Brief #3 the version comes from `packageManager` in
@@ -49,12 +48,13 @@ The container base images (ADR-0008) are pinned by multi-arch index digest with 
 ```powershell
 docker buildx imagetools inspect nginxinc/nginx-unprivileged:stable-alpine           # web runtime
 docker buildx imagetools inspect node:24-alpine                                      # web build stage
-docker buildx imagetools inspect mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra   # api base
+docker buildx imagetools inspect mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled-extra  # api base (exact servicing tag)
 ```
 - `src/frontend/vestalign-web/Dockerfile` (`FROM` lines): Dependabot's `docker` ecosystem proposes updates monthly;
   refresh by hand the same way when needed.
 - `ContainerBaseImage` in `src/backend/VestAlign.Api/VestAlign.Api.csproj`: Dependabot does not read it. Refresh it in
-  each majors review and after a .NET security patch, with the resolved date in its comment.
+  each majors review and after a .NET security patch, with the resolved date in its comment (monthly routine:
+  `docs/runbooks/security-updates.md`).
 - After either: `pwsh scripts/compose-smoke.ps1` (both images rebuilt, stack checked through web).
 
 ## Secrets

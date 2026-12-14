@@ -4,6 +4,36 @@ Paste this file into the Claude Project knowledge and update it at the end of ev
 Newest delta first. Append-only: correct an entry with a new one that supersedes it. IDs: `VA-D-###` decisions,
 `VA-R-###` risks, `VA-Q-###` open questions. FinGuard entries are cited as "FinGuard D-###".
 
+## Delta 2026-12-13 (fix: apply the December 2026 .NET servicing release (10.0.16))
+
+Branch `fix/december-2026-security-update`, owner request. .NET 10.0.16 (2026-12-08, security release; SDK 10.0.405 in
+band 4xx, per `release-metadata/10.0/releases.json`). Read-only audit first: the runtime packages and the api base
+image digest were already on 10.0.16 since #37 (VA-D-410, VA-D-412); only the SDK pin and the image tag were behind.
+
+### Decisions
+| ID | Decision | Notes |
+| --- | --- | --- |
+| VA-D-419 | `global.json` moves from 10.0.403 to 10.0.405 (`rollForward: latestFeature` kept). Supersedes VA-D-413: the owner has SDK 10.0.405 installed since 2026-12-09 (VA-R-046), so the pin no longer forces an install, and FinGuard keeps its own `global.json` | Owner approval of the audit plan |
+| VA-D-420 | `ContainerBaseImage` tag changes from `aspnet:10.0-noble-chiseled-extra` to `aspnet:10.0.16-noble-chiseled-extra`, digest unchanged (`sha256:ec3eec86…`). `docker buildx imagetools inspect` of the 10.0.16 tag returns this index digest on 2026-12-13 | ADR-0008 amendment |
+| VA-D-421 | `MicrosoftNet10Version` stays 10.0.16 and the `Microsoft.Bcl.Cryptography` advisory pin (VA-D-410) stays; `MicrosoftExtensions10Version` 10.11.1 is a separate train and unchanged | |
+| VA-D-422 | Monthly security-update routine: `docs/runbooks/security-updates.md` (release metadata, SDK band, runtime packages, advisory pins, base image tag and digest, audits, image runtime check, record). Modelled on FinGuard D-519, written for VestAlign | `docs/dev-environment.md` links it |
+
+### Results
+- `dotnet --version` in the repo: 10.0.405.
+- `dotnet list VestAlign.slnx package --vulnerable --include-transitive`: no vulnerable packages in any of 14 projects.
+- `pnpm audit --audit-level high`: "No known vulnerabilities found".
+- `dotnet format VestAlign.slnx --verify-no-changes`: clean. The first run without the solution argument crashed
+  (`0xC0000005`, segfault in the format host); the retry with `VestAlign.slnx` exited 0.
+- `dotnet build -c Release`: 0 warnings, 0 errors.
+- `dotnet test --solution VestAlign.slnx`: 1014 of 1014 passed on runtime 10.0.16.
+- `dotnet publish src/backend/VestAlign.Api -c Release -t:PublishContainer -p:ContainerImageTag=secupdate`: built on
+  `aspnet:10.0.16-noble-chiseled-extra@sha256:ec3eec86…`; `docker run --rm --entrypoint dotnet vestalign-api:secupdate
+  --list-runtimes`: `Microsoft.AspNetCore.App 10.0.16`, `Microsoft.NETCore.App 10.0.16`.
+- Decisions guard: `git diff --numstat main...HEAD -- docs/decisions.md` shows 0 deletions.
+
+### Next step
+Owner: push, open and merge the PR; check that the `deploy` job verifies the new SHA.
+
 ## Delta 2026-12-10 (docs: record the VPS data bootstrap result)
 
 Branch `docs/vps-data-bootstrap-result`. The owner ran the runbook step "Data bootstrap after the first deploy" against
